@@ -24,10 +24,10 @@ export function villa(b,id,w,h){
   }
   if(white){
     // Bow window with individual bronze mullions and a curved plaster skirt.
-    const point=i=>[mid+(i-6)*w*.024,-.14-.84*Math.sin(Math.PI*i/12)];
+    const point=i=>[mid+(i-6)*w*.024,-.14-1.12*Math.sin(Math.PI*i/12)];
     for(let i=0;i<12;i++){
       const [a,z]=point(i),[c,u]=point(i+1);
-      for(const [y,t,col] of [[2.95,4.2,paint],[4.2,6.62,i%3?0x566164:0x677274],[6.62,7.38,paint]])
+      for(const [y,t,col] of [[2.95,4.2,paint],[4.2,6.62,i%3?0x647070:0x7a8580],[6.62,7.38,paint]])
         b.quad('plain',[c,y,u],[a,y,z],[a,t,z],[c,t,u],col);
       b.box('metal',a-.026,a+.026,4.18,6.65,z-.04,z+.04,0x393737);
     }
@@ -35,10 +35,10 @@ export function villa(b,id,w,h){
   for(const f of twin?[.12,.32,.68,.88]:[.243,.757]){
     const x=f*w,r=Math.min(w*(twin?.072:.088),1.32);
     if(white){
-      box(x-2,x+2,0,h+.3,.32,paint);
+      box(x-2.2,x+2.2,0,h+.3,.48,paint);
       for(let j=0;j<31;j++)for(let k=0;k<5;k++){
         const a=x-1.42+k*.568;
-        box(a,a+.56,.6+j*.21,.8+j*.21,.355,[0xbfb7aa,0xd6cfc2,0xcac6bf,0xe4dfd6][(j*7+k*k+j*k)%4],'stone');
+        box(a,a+.56,.6+j*.21,.8+j*.21,.52,[0xbfb7aa,0xd6cfc2,0xcac6bf,0xe4dfd6][(j*7+k*k+j*k)%4],'stone');
       }
     }
     if(modern){
@@ -49,7 +49,7 @@ export function villa(b,id,w,h){
       b.box('metal',x-1.7,x+1.7,4.9,4.96,-.94,-.87,0x353637);
     }
     for(const y of [1.08,4.42]){
-      const t=y+(white?1.86:1.32),d=white?.44:modern?.29:.12;
+      const t=y+(white?1.86:1.32),d=white?.57:modern?.29:.12;
       box(x-r-.12,x+r+.12,y-.12,t+.12,d,trim);
       box(x-r,x+r,y,t,d+.02,white?0x656663:0x455560,'plain');
       for(let j=0;j<=4;j++){const a=x-r+r*j/2;box(a-.032,a+.032,y,t,d+.05,0xe0ddd1,'metal')}
@@ -58,19 +58,28 @@ export function villa(b,id,w,h){
   }
 }
 export function frontage(b,id,w,h,cuts){
-  const pale=id===2311,ink=pale?0xe2d6be:0x262627;
+  const pale=id===2311,ink=0x262627;
   for(const [a,e] of cuts){
+    if(pale){
+      // Cream horizontal slats and a centre stile.
+      b.box('metal',a,e,.04,h,-.17,-.12,0xbaa681);
+      for(let y=.12;y<h;y+=.25)b.box('metal',a,e,y,y+.16,-.21,-.17,0xf6e6bf);
+      for(const x of [a+.06,(a+e)/2,e-.06])b.box('metal',x-.055,x+.055,0,h+.03,-.24,-.17,0xf3e3c0);
+      continue;
+    }
     b.box('metal',a,e,.03,h+.09,-.17,-.12,ink);
     for(let x=a+.14;x<e-.08;x+=.24)
-      b.box('metal',x,x+.032,.13,h,-.198,-.17,pale?0xffedc3:0xc9a050);
+      b.box('metal',x,x+.032,.13,h,-.198,-.17,0xc9a050);
     for(let y=.14;y<h;y+=.31){
-      b.box('metal',a,e,y,y+.045,-.21,-.17,pale?0xf5e6c6:0xc89d52);
-      if(!pale)for(let x=a+.15;x<e-.11;x+=.24)
+      b.box('metal',a,e,y,y+.045,-.21,-.17,0xc89d52);
+      for(let x=a+.15;x<e-.11;x+=.24)
         b.quad('plain',[x+.09,y,-.22],[x,y-.11,-.22],[x-.09,y,-.22],[x,y+.11,-.22],0xe8c57b);
     }
   }
   if(id===2229){
     b.flat('pave',0,w,-7,0,.035,0xe1c5a9);
+    b.flat('metal',w*.41,w*.41+.85,-4.12,-3.42,.048,0x8e8170);
+    b.flat('stone',w*.41+.05,w*.41+.8,-4.07,-3.47,.052,0xb5a58d);
     for(let i=0;i<12;i++)b.flat('pave',i*w/12,i*w/12+.28,-7,0,.039,0xc59581);
     b.box('metal',w-1.6,w-.91,.35,1.32,-.39,-.12,0xd2caba);
   }

@@ -143,6 +143,8 @@ CUT[2220]=[-1266,157,-1248.6,141.6,-1257,131.8,-1261.6,135.6,-1264.7,132,-1277.9
 CUT[2306]=[-1345.9,212.1,-1338.9,221.3,-1317.7,207.2,-1326.6,195.6,-1333.6,201,-1330.8,204.8,-1335.4,208.3,-1337.5,205.6];
 // Low houses separated by a gravel lot. The narrow mapped roof is open parking.
 set('twin',{floors:1,h:4.72},2330,2280);
+// Leave a return around the back corner of compound 825.
+CUT[2100]=[-798.2,16.02,-802.45,15.98,-803.3,15.5,-803.3,7.2,-810.4,7.2,-810.4,18,-810,15.9,-802.27,16.11,-802.1,18,-798.2,18];
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -179,7 +181,30 @@ export const YARDS = [];
   for (const q of take) { const g = {}; for (const s of ['x0', 'x1', 'z0', 'z1']) g[s] = clear(q, s); const Y = { L: q.L, id: q.L.id, x0: q.x0 - g.x0, x1: q.x1 + g.x1, z0: q.z0 - g.z0, z1: q.z1 + g.z1 }; YARDS.push(Y); }
   // a wall between two yards is one wall: pull back whichever overlaps
   for (const A of YARDS) for (const B2 of YARDS) if (A !== B2 && A.x0 < B2.x1 && A.x1 > B2.x0 && A.z0 < B2.z1 && A.z1 > B2.z0) { const ox = Math.min(A.x1, B2.x1) - Math.max(A.x0, B2.x0), oz = Math.min(A.z1, B2.z1) - Math.max(A.z0, B2.z0); if (ox < oz) { if (A.x0 < B2.x0) { const m = (Math.max(...A.L.p.map(p => p[0])) + Math.min(...B2.L.p.map(p => p[0]))) / 2; A.x1 = m; B2.x0 = m; } } else if (A.z0 < B2.z0) { const m = (Math.max(...A.L.p.map(p => p[1])) + Math.min(...B2.L.p.map(p => p[1]))) / 2; A.z1 = m; B2.z0 = m; } }
-  for (const Y of YARDS) { const r = rng(Y.L.seed + 5), C = [[Y.x0, Y.z0], [Y.x1, Y.z0], [Y.x1, Y.z1], [Y.x0, Y.z1]], n = [806,826].includes(Y.id)?[0,1]:Y.L.front.n; Y.h = r.r(1.9, 2.7); Y.sides = C.map((a, i) => { const b = C[(i + 1) % 4], N = [[0, -1], [1, 0], [0, 1], [-1, 0]][i]; return { a, b, n: N, len: Math.hypot(b[0] - a[0], b[1] - a[1]), dot: N[0] * n[0] + N[1] * n[1] }; });
+  // The neighbouring outbuilding tapers towards the northwest corner.
+  for(const yard of YARDS)if(yard.id===806)yard.x0=-743.3;
+  // Follow the angled kerb at tight corners instead of projecting a square
+  // corner into the carriageway. Keep the wall mesh and collision on one path.
+  const cornerOffsets={
+    39:[0,.36,0],65:[3,.39,0],108:[0,.58,0],
+    135:[3,0,-.45],137:[0,.3,0],138:[3,0,-.9]
+  };
+  for(const Y of YARDS){
+    const r=rng(Y.L.seed+5),C=[[Y.x0,Y.z0],[Y.x1,Y.z0],[Y.x1,Y.z1],[Y.x0,Y.z1]];
+    const offset=cornerOffsets[Y.id];
+    if(offset){
+      const [i,dx,dz]=offset;
+      C[i][0]+=dx; C[i][1]+=dz;
+    }
+    if(Y.id===108)C.push([89.26,-262]);
+    if(Y.id===135)C[2][1]-=.12;
+    const n=[806,826].includes(Y.id)?[0,1]:Y.L.front.n;
+    Y.h=r.r(1.9,2.7);
+    Y.sides=C.map((a,i)=>{
+      const b=C[(i+1)%C.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+      const N=[dz/len,-dx/len];
+      return {a,b,n:N,len,dot:N[0]*n[0]+N[1]*n[1]};
+    });
     const f = Y.sides.reduce((a, b) => b.dot > a.dot ? b : a); f.front = 1; const car = r.r(3.4, 4.2), door = 1.15, flip = r() < .5, u0 = r.r(1.2, 2.2); f.gate = flip ? [f.len - u0 - car, f.len - u0] : [u0, u0 + car]; const d0 = flip ? f.gate[0] - r.r(2, 3.5) - door : f.gate[1] + r.r(2, 3.5); f.door = [d0, d0 + door]; Y.open = r() < .16;
     if(Y.id===806||Y.id===826){
       Y.open=false;

@@ -520,3 +520,41 @@ test('paired villa gates sit at opposite ends and both shade bays stay usable',a
     assert.deepEqual(collide(a,b,.85),[a,b]);
   }
 });
+
+test('compound boundaries stay outside paved lanes and do not cross nearby homes',async()=>{
+  const {YARDS,residentialYards,PLOTS}=await import('../src/mabela/plan.js');
+  const {near,within}=await import('../src/mabela/ground.js');
+  const {drives}=await import('../src/mabela/drives.js');
+  const {toSeg}=await import('../src/mabela/ground.js');
+  const all=[...YARDS,...residentialYards];
+  const route=drives.west;
+  const onRoute=p=>route.some((b,i)=>i&&toSeg(...p,route[i-1],b)[0]<50);
+  const nearby=all.filter(y=>y.sides.some(s=>onRoute(s.a)));
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  function crosses(a,b,p){
+    return p.some((c,j)=>{
+      const d=p[(j+1)%p.length];
+      return cross(a,b,c)*cross(a,b,d)<-1e-7&&cross(c,d,a)*cross(c,d,b)<-1e-7;
+    });
+  }
+  for(const y of all)for(const {a,b,len} of y.sides){
+    for(let i=0,n=Math.ceil(len*2);i<=n;i++){
+      const t=i/n;
+      assert.ok(near(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,'',true).d>=0,'road at '+y.id);
+    }
+  }
+  for(const l of PLOTS.filter(l=>l.p.some(onRoute))){
+    for(const [i,a] of l.p.entries())
+      assert.ok(!crosses(a,l.p[(i+1)%l.p.length],l.p),'self-intersection '+l.id);
+  }
+  for(const y of nearby){
+    const perimeter=y.sides.map(s=>s.a);
+    for(const p of y.L.p)assert.ok(within(perimeter,...p),'outside '+y.id);
+    for(const {a,b} of y.sides){
+      for(const l of PLOTS)if(Math.abs(l.x-a[0])<100&&Math.abs(l.z-a[1])<100)
+        assert.ok(!crosses(a,b,l.p),'wall '+y.id+' crosses house '+l.id);
+      for(const other of nearby)if(y.id<other.id)
+        assert.ok(!crosses(a,b,other.sides.map(s=>s.a)),'walls '+y.id+' and '+other.id);
+    }
+  }
+});
