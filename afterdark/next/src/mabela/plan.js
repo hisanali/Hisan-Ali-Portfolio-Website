@@ -230,7 +230,7 @@ for(const [key,f] of Object.entries(compounds)){
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
   const roadSide=[2228,2248,2365].includes(L.id)?sides.find(s=>s.n.every(v=>v<-.5)&&s.len>11):[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
     ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
-    : [2298,2220,2355,2347,2223,2273,2263,2206,2407,3701].includes(L.id)
+    : [2224,2298,2220,2355,2347,2223,2273,2263,2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))
     : [2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
   const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
@@ -250,6 +250,7 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===2306){front.gate=[front.len-5.1,front.len-.45];front.door=[front.len-11,front.len-9.7];}
   if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
   if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
+  if(L.id===2224){front.gate=[11,16];front.door=[4,5.3];}
   if(L.id===2298){front.gate=[.5,4.35];front.door=[front.len/2-1.55,front.len/2-.4];}
   if(L.id===2355){front.gate=[.8,5.6];front.door=[front.len-2.6,front.len-1.4];}
   if(L.id===2225){

@@ -1576,3 +1576,35 @@ for(const id of [2298,2220])northWalls[id]=[(b,L,q,far)=>{
     if(!far)for(let u=x-r+.63;u<x+r-.6;u+=.16)b.box('metal',u,u+.026,4.5,5.4,-1.45,-1.41,0x353439);
   }
 },e=>e.n.every(v=>v>.5)&&e.len>12];
+
+// Gravel court at 1.46–1.50 km. The two wings have different elevations.
+for(const id of [3701,2224])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,m=w/2,low=id===2224&&w<15,white=id===3701;
+  const c=white?0xf4f0e9:low?0xd8bd8b:0xf3e4cf;
+  wall(b,L,w,[],c,far);
+  const trim=white?0xb8b3aa:0xd4c0a5;
+  b.box('stone',-.08,w+.08,7.95,8.18,-.22,0,trim);
+  if(white)for(const x of [.62,.98,w-.98,w-.62])b.box('metal',x-.05,x+.05,.1,8,-.18,0,0x423e37);
+  if(low)b.box('wall',m-1.66,m+1.66,0,8.76,-.85,0,c);
+  if(!white&&!low){
+    b.box('wall',w*.12,w*.87,8,9.48,-.07,3,c);
+    b.box('stone',w*.11,w*.88,9.42,9.61,-.26,3,trim);
+    b.box('stone',0,w,7.18,7.3,-.2,0,trim);
+  }
+  for(const x of white?[w*.28,w*.72]:[m,w*.18,w*.82]){
+    for(const y of [1.05,4.58]){
+      if(low&&x===m&&y<2)continue;
+      const t=y+1.72,r=low?.65:.91,d=low&&x===m?1:.25;
+      const bottom=low&&x===m?2.64:y;
+      b.box('stone',x-r-.1,x+r+.1,bottom-.12,t+.13,-d+.05,0,trim);
+      b.box('plain',x-r,x+r,bottom,t,-d,0,0x545456);
+      for(let u=-1;u<=1;u++)b.box('metal',x+u*r/2-.03,x+u*r/2+.03,bottom,t,-d-.04,-d,c);
+      for(let v=bottom+.46;v<t;v+=.46)b.box('metal',x-r,x+r,v,v+.04,-d-.05,-d,c);
+      if(!low&&!white&&x===m&&y>4){
+        b.box('stone',x-1.1,x+1.1,4.25,4.43,-.6,0,trim);
+        b.box('metal',x-1,x+1,5.14,5.2,-.56,-.5,0x393637);
+        for(let i=-7;i<=7;i++)b.box('metal',x+i*.14-.02,x+i*.14+.02,4.43,5.18,-.56,-.5,0x393637);
+      }
+    }
+  }
+},e=>e.n.every(v=>v>.5)&&e.len>9];

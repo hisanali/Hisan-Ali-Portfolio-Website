@@ -30,7 +30,8 @@ export function gardenCourt(b){
   b.at(null);
 }
 const rose=[[-1158,56,.89,2.7],[-1165,67,.89,2.9]];
-export const shadeFeet=[...shades,...rose,...garden,...twinShades].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
+const longRoof=[[-1375,279,.686,9.4]];
+export const shadeFeet=[...longRoof,...shades,...rose,...garden,...twinShades].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
   [-2.7,2.7].map(v=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)])));
 
 export function roseShades(b){canopies(b,rose);b.at(null)}
@@ -144,5 +145,23 @@ export function villaTruck(b){
     b.box('metal',-1.1,1.1,1.1,1.62,z-.035,z+.035,white);
     for(const y of [1.7,2.45,2.94,3.16])b.box('metal',-1.1,1.1,y,y+.05,z-.03,z+.03,steel);
   }
+  b.at(null);
+}
+
+// Corrugated carport outside the cream compound, facing the open gravel.
+export function longCanopy(b){
+  const [x,z,a,r]=longRoof[0];
+  b.at(place(x,0,z,a));
+  for(const u of [-r,r])for(const v of [-2.7,2.7])b.cyl('metal',u,0,v,.065,.065,2.87,8,iron);
+  for(const v of [-2.7,2.7])b.box('metal',-r,r,2.69,2.86,v-.06,v+.06,iron);
+  b.box('metal',-r-.24,r+.24,2.86,2.96,-3,3,0xd5d1c3);
+  for(let u=-r;u<r;u+=.24)b.box('metal',u,u+.065,2.95,3.025,-3,3,0xb4b2a7);
+  b.box('metal',-r-.24,r+.24,2.64,3.04,2.99,3.05,0xe1ded3);
+  for(let u=-r;u<r;u+=.24)b.box('metal',u,u+.04,2.64,3.04,3.05,3.08,0xada995);
+  b.flat('pave',-r,r,-3,3,.035,0xbcb2a1);
+  b.at(place(-1364,0,276,a));
+  b.box('metal',-.5,.5,0,1.48,-.29,.29,0xc7c8bf);
+  b.box('metal',-.54,.54,0,.24,-.31,.31,0xa39b8b);
+  b.box('metal',-.014,.014,.29,1.42,.29,.31,iron);
   b.at(null);
 }

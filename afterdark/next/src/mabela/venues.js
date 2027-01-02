@@ -46,6 +46,8 @@ PARKED.push([-1158,56,.89,'suv',WHT],[-1165,67,.89,'sedan',WHT]);
 PARKED.push([-1199,102,.95,'sedan',WHT],[-1202,104,.95,'pickup',WHT],
   [-1205,106,.95,'hatch',STEEL],[-1208,108,.95,'sedan',SIL],[-1223,119,.76,'sedan',SIL]);
 PARKED.push([-1252,155,.84,'sedan',WHT],[-1250,153,.84,'suv',SIL],[-1294,193,.74,'suv',INK],[-1291,190,.74,'sedan',WHT]);
+PARKED.push([-1380,283,.686,'sedan',WHT],[-1361,260,.78,'sedan',SIL],
+  [-1358,257,.78,'sedan',WHT],[-1355,254,.78,'sedan',INK],[-1352,251,.78,'sedan',[.33,.04,.03]]);
 export const KERB = [], YARDCARS = [];
 { const cars = [[...HOME], ...PARKED]; const fits = (x, z, a) => { const s = Math.sin(a), c = Math.cos(a); for (const v of [-2.3, -1.1, 0, 1.1, 2.3]) for (const u of [-.85, .85]) { const X = x + s * v + c * u, Z = z + c * v - s * u; if (near(X, Z).d < .25 || onFront(X, Z) || PLOTS.some(L => hyp(L.x - X, L.z - Z) < L.r && within(L.p, X, Z))) return 0; } const q = collide(x, z, 1.0); if (hyp(q[0] - x, q[1] - z) > .01) return 0; for (const t of [...TREES, ...POSTS, ...SKIPS]) if (hyp(t[0] - x, t[1] - z) < 2.1) return 0; return cars.every(([X,Z,A])=>{
     const dx=X-x,dz=Z-z;
