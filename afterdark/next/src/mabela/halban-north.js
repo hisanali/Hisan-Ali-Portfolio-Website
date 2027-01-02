@@ -1081,8 +1081,32 @@ for(const id of [806,826,2306,3042,3058,3059])northWalls[id]=[(b,L,q,far)=>{
     band(m,.31,1.4,6.76,.57,0x726f66);
     for(let i=0;i<5;i++)band(m,.28,3+i*.47,3.06+i*.47,.59,c);
   }else if(id===2306){
+    // Two deep porches and four pairs of narrow arched windows.
+    for(const x of [w*.25,w*.75]){
+      band(x,3.65,0,4.56,.28,x>m?0xded4c6:0xf3efe9);
+      band(x,3.76,4.52,4.71,.43,0xd5c9ba);
+      for(const a of [x-3.32,x+3.32])band(a,.18,0,4.6,.55,0xe7dfd3);
+      for(const a of [x,x-4.58,x+4.58]){
+        const door=a===x,r=door?1.69:.76,t=door?2.42:2.88;
+        band(a,r+.1,door?0:1.02,t,.49,0xe5dfd6);
+        band(a,r,door?0:1.1,t,.51,door?0x443c36:0x6d7371);
+        for(let j=-16;j<=16;j++){
+          const u=j/16,k=a+r*u,h=t+.02+Math.sqrt(1-u*u)*(door?.96:.44);
+          b.face('plain',k-r/31,k+r/31,t,h,-.52,door?0x443c36:0x6d7371);
+          b.face('stone',k-r/31,k+r/31,h,h+.12,-.54,0xd7cec1);
+        }
+        if(door){
+          band(a,.83,0,2.36,.55,0x524238);
+          band(a,.025,0,2.36,.56,0x2d2825);
+        }else{
+          for(const u of [-.4,0,.4])band(a+u,.035,1.1,3,.56,c);
+          for(let j=0;j<6;j++)band(a,1.14-j*.12,3.53+j*.066,3.6+j*.066,.61,0xb87964);
+        }
+      }
+    }
     band(m,3.1,4.5,6.47,.1,c);
     band(m,3.16,6.4,6.57,.24,0xd8cec2);
+    return;
   }else if(id===826||id===3042){
     const trim=id===826?0x92684d:0x8d9093;
     for(const x of [w*.22,w*.78])band(x,w*.16,3.5,8.17,.36,trim);
@@ -1099,7 +1123,7 @@ for(const id of [806,826,2306,3042,3058,3059])northWalls[id]=[(b,L,q,far)=>{
       b.pane(x-r,x+r,y,y+1.62,-.43,0,4);
       for(let j=-1;j<=1;j++)band(x+j*r/2,.026,y,y+1.62,.46,c);
       band(x,r,y+.81,y+.86,.47,c);
-      if(id===2306)for(let j=0;j<6;j++)band(x,r-j*.13,y+1.85+j*.055,y+1.91+j*.055,.47,0xbd8c76);
+
     }
   }
 },e=>e.n[1]>.5&&e.n[0]>-.1&&e.len>(id===3058||id===3059?5:9)];

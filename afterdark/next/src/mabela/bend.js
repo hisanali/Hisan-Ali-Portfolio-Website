@@ -107,3 +107,42 @@ export function bendDetails(b){
   for(const x of [-982.82,-982.18])b.cyl('metal',x,0,-27.71,.035,.035,1.62,7,iron);
   for(let y=.24;y<1.6;y+=.27)b.box('metal',-982.82,-982.18,y,y+.04,-27.76,-27.66,iron);
 }
+
+// White cage-body lorry between the ochre villa and the double porch.
+export function villaTruck(b){
+  const white=0xecebe3,steel=0xbabbb5,black=0x29292b;
+  b.at(null);
+  for(let i=0;i<8;i++){
+    const a=i*2.4;
+    b.geo('plain',new THREE.IcosahedronGeometry(.67,1),i%2?0x828343:0x717336,
+      place(-1328+.64*Math.sin(a),.52+.28*Math.sin(i),225+.65*Math.cos(a)));
+  }
+  b.at(place(-1309,0,211,Math.PI*.75));
+  b.box('metal',-.82,.82,.48,.89,-4.7,4.5,black);
+  b.box('metal',-1.13,1.13,.94,1.14,-4.78,2.38,steel);
+  b.box('metal',-1.08,1.08,.72,2.83,2.53,4.6,white);
+  b.box('plain',-1.02,1.02,1.71,2.66,2.51,4.62,0x364249);
+  b.box('metal',-1.12,1.12,.52,.79,4.53,4.74,steel);
+  b.box('metal',-.62,.62,.86,1.38,4.6,4.65,black);
+  for(const s of [-1,1]){
+    const x=s*1.08;
+    b.box('metal',x-.06,x+.06,1.1,1.61,-4.78,2.34,white);
+    b.box('plain',x-.018,x+.018,1.75,2.6,2.98,4.47,0x39454a);
+    b.box('metal',x-.08,x+.08,1.95,2.38,4.39,4.55,black);
+    b.box('plain',s*.85-.16,s*.85+.16,.91,1.15,4.6,4.67,0xfff5d2);
+    for(let i=0;i<=20;i++){
+      const z=-4.73+i*.35;
+      b.box('metal',x-.036,x+.036,1.6,3.19,z-.03,z+.03,steel);
+    }
+    for(const y of [1.7,2.45,2.94,3.16])b.box('metal',x-.04,x+.04,y,y+.047,-4.76,2.32,white);
+    for(const z of [-3.14,3.52]){
+      for(const [r,d,col] of [[.48,1,black],[.26,1.028,steel],[.13,1.05,iron]])
+        b.geo('plain',new THREE.CylinderGeometry(r,r,.29,20).rotateZ(Math.PI/2),col,place(s*d,.48,z));
+    }
+  }
+  for(const z of [-4.73,2.27]){
+    b.box('metal',-1.1,1.1,1.1,1.62,z-.035,z+.035,white);
+    for(const y of [1.7,2.45,2.94,3.16])b.box('metal',-1.1,1.1,y,y+.05,z-.03,z+.03,steel);
+  }
+  b.at(null);
+}

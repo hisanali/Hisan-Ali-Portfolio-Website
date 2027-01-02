@@ -56,7 +56,7 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
-  if(Math.hypot(x+1211.9,z-152)<.4||Math.hypot(x+1143.33,z-72.97)<.4){POSTS.splice(i,1);continue;}
+  if(Math.hypot(x+1323.91,z-243.13)<.4||Math.hypot(x+1211.9,z-152)<.4||Math.hypot(x+1143.33,z-72.97)<.4){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+1058.3,z+8.96)<.4||Math.hypot(x+1092.26,z-23.53)<.4){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+1007.22,z+54.94)<.3||Math.hypot(x+1024.33,z+41.44)<.3){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+602.31,z+46.04)<.5 || Math.hypot(x+442.64,z+41.88)<.5 || Math.hypot(x+512.81,z+43.54)<.5){POSTS.splice(i,1);continue;}
@@ -100,6 +100,8 @@ TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 TREES.push([-1095,47],[-1098,53],[-1103,58],[-1107,62],[-1089,50],[-1196,101],[-1217.61,116],[-1226,123],[-1221.97,128],[-1224.88,130],[-1233,137]);
 TREES.push([-982.96,-64],[-989.84,-66],[-992.6,-34],[-975.68,-28],[-1004.92,-22],[-888.91,-34],[-912.97,-34],[-833.91,-27],[-846,-30],[-855,-30],[-822,-62],[-838.7,-57],[-841.7,-57],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
 TREES.push([-1157.46,68],[-1161.7,73]);
+// Side-on cargo truck. Keep the diagonal body clear of the access lane.
+ring([[-1.13,-4.78],[1.13,-4.78],[1.13,4.74],[-1.13,4.74]].map(([u,v])=>[-1309+(v-u)*Math.SQRT1_2,211-(v+u)*Math.SQRT1_2]),3.2,'truck');
 post(-1221,131,.53,"cabinet");
 post(-1236,139,.86,"pallet");
 for (const [x, z] of TREES) post(x, z, .2, 'trees');

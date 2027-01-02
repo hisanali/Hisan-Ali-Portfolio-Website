@@ -299,7 +299,7 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
     const front=sides.filter(s=>s.front);
     assert.equal(front.length,1);
     const [{gate,door,len}]=front;
-    const [first,last]=[2099,2229,2311].includes(L.id)?[door,gate]:[gate,door];
+    const [first,last]=[2099,2229,2311,2306].includes(L.id)?[door,gate]:[gate,door];
     assert.ok(0<first[0]&&first[0]<first[1]&&first[1]<last[0]&&last[0]<last[1]&&last[1]<len);
     assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
   }
@@ -472,4 +472,16 @@ test('twin villa approach keeps the gravel access and side road clear',async()=>
   for(const [x,z,r] of banks)assert.ok(near(x,z).d>r);
   assert.ok(SKIPS.some(([x,z,,,style])=>style==='rust'&&near(x,z).d>1));
   for(const [x,z] of [[-1278,161],[-1271,168],[-1264,175]])assert.equal(solid(x,1,z),false);
+});
+
+test('double porch has a continuous front and the truck leaves the gravel lane clear',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  const {near}=await import('../src/mabela/ground.js');
+  const side=residentialYards.find(y=>y.id===2306).sides.find(s=>s.front);
+  assert.ok(side.len>27&&side.gate[0]>side.len-6);
+  for(const i of [-4,0,4]){
+    const x=-1309+i*Math.SQRT1_2,z=211-i*Math.SQRT1_2;
+    assert.ok(solid(x,1,z)&&near(x,z).d>1.2);
+  }
+  assert.equal(solid(-1339,1,236),false);
 });

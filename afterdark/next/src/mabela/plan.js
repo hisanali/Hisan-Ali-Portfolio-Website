@@ -139,6 +139,8 @@ CUT[2402]=[-1245,116.8,-1256,126.5,-1243,139.7,-1232.3,130];
 // Paired balcony villa and the shaded forecourt next to the stone house.
 CUT[2298]=[-1287.6,170.4,-1301.6,152.8,-1307.2,157.3,-1304.9,160,-1310.3,164.4,-1296.9,181.3];
 CUT[2220]=[-1266,157,-1248.6,141.6,-1257,131.8,-1261.6,135.6,-1264.7,132,-1277.9,143.2];
+// Straighten the white villa's road face while retaining the rear wings.
+CUT[2306]=[-1345.9,212.1,-1338.9,221.3,-1317.7,207.2,-1326.6,195.6,-1333.6,201,-1330.8,204.8,-1335.4,208.3,-1337.5,205.6];
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -245,7 +247,7 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===3058||L.id===3059){
     front.gate=[.52,3.7];front.door=[front.len-2,front.len-.9];
   }
-  if(L.id===2306){front.gate=[1.1,5.35];front.door=[9.2,10.4];}
+  if(L.id===2306){front.gate=[front.len-5.1,front.len-.45];front.door=[front.len-11,front.len-9.7];}
   if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
   if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
   if(L.id===2298){front.gate=[.5,4.35];front.door=[front.len/2-1.55,front.len/2-.4];}
