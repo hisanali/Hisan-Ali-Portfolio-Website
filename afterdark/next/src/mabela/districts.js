@@ -1,3 +1,4 @@
+import {bendDetails} from './bend.js';
 import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
@@ -49,15 +50,16 @@ for(const h of mappedBumps)(cell(h[0],h[1]).humps ||= []).push(h);
 const HUMPS = []; { const r = rng(88); for (const w of WAYS) if (w.k === 'r') for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < 55 || r() > .42) continue; const t = r.r(.35, .65), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (!onDelivery(x,z) && x > -692 && x < 330 && Math.abs(z) < 330 && HUMPS.every(h => hyp(h[0] - x, h[1] - z) > 60)) { HUMPS.push([x, z, (b[0] - a[0]) / l, (b[1] - a[1]) / l]); (cell(x, z).humps ||= []).push(HUMPS.at(-1)); } } }
 
 const ribbon = (b, m, x, z, dx, dz, l, w, y, c) => { const p = dx * l / 2, q = dz * l / 2, u = -dz * w / 2, v = dx * w / 2; b.quad(m, [x - p + u, y, z - q + v], [x + p + u, y, z + q + v], [x + p - u, y, z + q - v], [x - p - u, y, z - q - v], c); };
-function hump(b, [x, z, dx, dz, W=3.45]) { if(x===-292.5){
+function hump(b, [x, z, dx, dz, W=3.45]) { if(x===-292.5||x===-980.1){
     // Clip each faded diagonal stripe to the width of the asphalt.
     for(const [a,h,c,k] of [[-1.5,.006,-.7,.075],[-.7,.075,.7,.075],[.7,.075,1.5,.006]]){
       const p=(s,v,y)=>[x+dx*s-dz*v,y,z+dz*s+dx*v];
       b.quad('stone',p(a,W,h),p(c,W,k),p(c,-W,k),p(a,-W,h),0x69655e);
-      const edge=(s,u,y)=>p(s,Math.max(-W,Math.min(W,u+s*.68)),y+.003);
+      const edge=(s,u,y)=>p(s,Math.max(-W,Math.min(W,u+s*(x===-980.1?.14:.68))),y+.003);
       for(let u=-W-1.1;u<W+1.1;u+=.72){
-        if(u+.31+c*.68<=-W||u+a*.68>=W)continue;
-        b.quad('paint',edge(a,u+.31,h),edge(c,u+.31,k),edge(c,u,k),edge(a,u,h),0xc6a356);
+        const slope=x===-980.1?.14:.68;
+        if(u+.31+c*slope<=-W||u+a*slope>=W)continue;
+        b.quad('paint',edge(a,u+.31,h),edge(c,u+.31,k),edge(c,u,k),edge(a,u,h),x===-980.1?0xb49a61:0xc6a356);
       }
     }
     return;
@@ -99,6 +101,7 @@ function* detail(W, c, tier, g) {
     for(let i=0;i<8;i++)ribbon(b,'paint',-149.7-i*2.77,-18.55+i*.16,.066,.998,4.7,.065,.048,0xe2dcd0);
   }
   if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
+  if(c.plots.some(l=>l.id===2268))bendDetails(b);
   if(c.plots.some(l=>l.id===800))vergeSigns(b);
   if(c.plots.some(l=>l.id===447)){
     b.at(null);

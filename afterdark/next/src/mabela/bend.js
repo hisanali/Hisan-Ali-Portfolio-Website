@@ -1,0 +1,66 @@
+// July 2024 roadside details before the bend. Positions are in local metres.
+import {place} from '../build.js';
+import * as THREE from "three";
+
+const iron=0x494947, ivory=0xd7cfba;
+const shades=[[-1000,-18,.91,2.12],[-1013,-8,.87,2.12],[-1047.5,-40.5,Math.PI/4,3.8]];
+export const shadeFeet=shades.flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
+  [-2.7,2.7].map(v=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)])));
+
+export function bendDetails(b){
+  for(const [x,z,a,r] of shades){
+    b.at(place(x,0,z,a));
+    for(const u of [-r,r]){
+      for(const v of [-2.7,2.7])b.cyl('metal',u,0,v,.045,.045,2.55,8,ivory);
+      b.box('metal',u-.05,u+.05,2.45,2.56,-2.85,2.85,ivory);
+    }
+    for(let j=0;j<10;j++){
+      const p=(k,z)=>[(k-5)*(r+.18)/5,2.54+(r>3?.86:.43)*Math.sin(k*Math.PI/10),z];
+      b.quad('fabric',p(j,2.88),p(j+1,2.88),p(j+1,-2.88),p(j,-2.88),0xc8bda2);
+    }
+  }
+  // Weathered collection container. Lettering is too small to resolve.
+  b.at(place(-1010,0,-62,Math.PI));
+  b.box('metal',-.8,.8,.08,1.8,-.58,.58,0x688695);
+  b.box('metal',-.81,.81,.05,.18,-.6,.6,iron);
+  b.box('metal',-.58,.58,.35,1.25,-.61,-.58,0x96a5a0);
+  b.face('plain',-.36,.36,1.39,1.62,-.61,0x29373c);
+  for(let i=0;i<16;i++){
+    const x=Math.sin(i*6.9)*.49,y=.39+.1*Math.cos(i*4)+.02*i;
+    b.face('plain',x,x+.06,y,y+.085,-.63,0x825737);
+  }
+  // Low trailer with two loading ramps, drawbar and tandem axle.
+  b.at(place(-1003.5,0,-69));
+  b.box('metal',-2.5,2.5,.41,.54,-1,1,iron);
+  for(let i=0;i<8;i++)b.box('wood',-2.45,2.45,.54,.58,-.98+i*.25,-.75+i*.25,0x958970);
+  b.box('metal',-3.75,-2.45,.39,.48,-.07,.07,iron);
+  for(const s of [-1,1]){
+    for(const x of [.46,1.24]){
+      for(const [r,z,c] of [[.34,1,0x272724],[.17,1.12,0x85857c]])
+        b.geo('metal',new THREE.CylinderGeometry(r,r,.19,14).rotateX(Math.PI/2),c,place(-1003.5+x,.34,-69+s*z));
+    }
+    for(const z of [.42,.94])b.box('metal',2.41,2.49,.52,2.09,s*z-.03,s*z+.03,iron);
+    for(let i=0;i<6;i++)b.box('metal',2.42,2.48,.68+i*.26,.73+i*.26,s*.68-.26,s*.68+.26,iron);
+  }
+  b.at(null);
+  b.box('plain',-989.5,-979.5,.01,.06,-33,-25,0x718454);
+  for(const z of [-33,-25]){
+    for(let x=-989.5;x<=-979.5;x+=.25)b.box('metal',x,x+.024,.04,.7,z,z+.025,0x32513b);
+    b.box('metal',-989.5,-979.5,.66,.72,z,z+.05,0x385842);
+  }
+  for(const x of [-989.5,-979.5]){
+    for(let z=-33;z<=-25;z+=.25)b.box('metal',x,x+.024,.04,.7,z,z+.025,0x32513b);
+    b.box('metal',x,x+.05,.66,.72,-33,-25,0x385842);
+  }
+  for(const x of [-987,-984]){
+    for(const s of [-1,1])b.geo('metal',new THREE.BoxGeometry(.05,2.4,.05).rotateX(s*.36),ivory,place(x,1.18,-29+s*.42));
+  }
+  b.box('metal',-987.1,-983.9,2.26,2.32,-29.04,-28.96,ivory);
+  for(const x of [-986.3,-984.8]){
+    for(const u of [-.2,.2])b.cyl('metal',x+u,.51,-29,.012,.012,1.77,6,iron);
+    b.box('plain',x-.25,x+.25,.47,.53,-29.14,-28.86,0x333b38);
+  }
+  b.geo('plain',new THREE.BoxGeometry(.74,.14,3).rotateX(-.52),0xe3e2d9,place(-982.5,.85,-29));
+  for(const x of [-982.82,-982.18])b.cyl('metal',x,0,-27.71,.035,.035,1.62,7,iron);
+  for(let y=.24;y<1.6;y+=.27)b.box('metal',-982.82,-982.18,y,y+.04,-27.76,-27.66,iron);
+}

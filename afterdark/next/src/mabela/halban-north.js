@@ -1298,3 +1298,61 @@ northWalls[801]=(b,L,q,far)=>{
   b.box('metal',m-2.8,m-2.73,.1,6.9,-.14,0,0x89847a);
   b.box('metal',m-2.42,m-1.83,5.64,6.1,-.14,0,0x434440);
 };
+
+// Villa and rooftop equipment on the outside of the residential bend.
+northWalls[3041]=(b,L,q,far)=>{
+  wall(b,L,q.len,[],0xe9d9bc,far);
+  if(q.e.n[1]<.95)return;
+  for(const x of [2.1,3.5,8.3,9.7])b.face('plain',x,x+.85,2.38,2.78,-.06,0x4e584c);
+  b.box('stone',0,q.len,4.33,4.52,-.18,0,0xc9ae85);
+  for(const x of [5.84,6.37])b.box('metal',x,x+.04,1.7,4.99,-.24,-.15,0x776b59);
+  for(let y=1.93;y<5;y+=.28)b.box('metal',5.84,6.41,y,y+.027,-.24,-.2,0x776b59);
+};
+northWalls[2212]=[(b,L,q,far)=>{
+  wall(b,L,q.len,[],0xd8c49a,far);
+  for(const x of [1.1,4.96])for(const y of [1.18,4.52]){
+    b.face('plain',x,x+1.26,y,y+1.25,-.08,0x62655c);
+    for(let i=1;i<5;i++)b.face('plain',x+i*.25,x+i*.25+.035,y,y+1.26,-.1,0xdad6c7);
+  }
+  for(const x of [1.12,5.7]){
+    b.box('metal',x,x+.073,L.h,L.h+3.85,2,2.08,0x595952);
+    for(let j=0;j<2;j++)b.box('metal',x-.12+j*.31,x+.03+j*.31,L.h+2.22,L.h+3.58,1.85,2,0xaaa79d);
+  }
+},e=>e.n[1]>.95&&e.len>7];
+
+// Paired pergolas beside the fenced play area. The long face turns with the road.
+northWalls[2268]=[(b,L,q,far)=>{
+  const w=q.len,m=w/2,stone=w>12,white=0xf3eee2,timber=0x64402b;
+  wall(b,L,w,[],stone?0xb39a7d:white,far);
+  if(stone&&!far){
+    const tones=[0xbfa78b,0x98846f,0xaf9981,0xc3af97,0xad9276];
+    for(let i=0;i<25;i++){
+      const y=i*.32;
+      for(let j=0;j<26;j++){
+        const a=j*.65-(i%2)*.32;
+        if(a<0||a+.63>w)continue;
+        b.face('plain',a,a+.63,y,y+.304,-.026,tones[(j*j+3*i+j*i)%5]);
+      }
+    }
+  }
+  for(const x of [w*.16,m,w*.84]){
+    const r=w*.095;
+    for(const y of [1.05,4.76]){
+      b.box('render',x-r-.15,x+r+.15,y-.14,y+1.99,-.14,0,stone?0xb6a38b:0xd1c9bc);
+      b.face('plain',x-r,x+r,y,y+1.88,-.16,0x52605c);
+      for(let i=1;i<4;i++){
+        const u=x-r+i*r*.5;
+        b.face('plain',u,u+.045,y,y+1.88,-.18,white);
+        b.face('plain',x-r,x+r,y+i*.46,y+i*.46+.04,-.19,white);
+      }
+    }
+  }
+  const r=w*.185;
+  b.box('stone',m-r,m+r,3.74,3.94,-1.54,0,white);
+  for(const x of [m-r,m+r-.15])b.box('wood',x,x+.15,3.94,7.2,-1.34,-1.19,timber);
+  b.box('wood',m-r-.15,m+r+.15,6.94,7.12,-1.42,-1.21,timber);
+  for(let x=m-r;x<m+r;x+=.45)b.box('wood',x,x+.1,7.1,7.24,-1.68,0,timber);
+  for(let x=m-r;x<m+r;x+=.16)b.box('metal',x,x+.026,3.94,4.9,-1.47,-1.42,0x383737);
+  b.box('metal',m-r,m+r,4.88,4.95,-1.5,-1.4,0x383737);
+  b.box('render',m-w*.29,m+w*.29,8,8.58,-.21,0,white);
+},e=>e.n[1]<-.75&&e.len>8];

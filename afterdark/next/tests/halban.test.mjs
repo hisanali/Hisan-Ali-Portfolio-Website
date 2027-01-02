@@ -426,3 +426,17 @@ test('palm court entrances face the road with open space between walls and house
   const {infill}=await import("../src/mabela/housing.js");
   for(const [id] of infill)assert.ok(byId.has(id),String(id));
 });
+
+test('bend parking is open beneath the shades, clear of the road and solid at the posts',async()=>{
+  const {near}=await import('../src/mabela/ground.js');
+  const {shadeFeet}=await import('../src/mabela/bend.js');
+  for(const [x,z] of shadeFeet){
+    assert.ok(near(x,z).d>1);
+    const [cx,cz]=collide(x,z,.27,undefined,.8);
+    assert.ok(Math.hypot(cx-x,cz-z)>.27);
+  }
+  for(const [x,z] of [[-1000,-18],[-1013,-8],[-1047.5,-40.5]])assert.equal(solid(x,1,z),false);
+  assert.ok(solid(-1010,1,-62));
+  assert.ok(solid(-1003.5,.4,-69));
+  for(const id of [2263,3090])assert.ok(byId.get(id).front.n[1]>.6);
+});

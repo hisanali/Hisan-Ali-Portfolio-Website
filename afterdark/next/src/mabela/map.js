@@ -1,3 +1,4 @@
+import {shadeFeet} from "./bend.js";
 import {arkanWarnings,binSites,warning,separators} from './west-street.js';
 // What stands and lies on the land of Al Ma'bela apart from the buildings: paving, poles, trees, bins, dumped rubble. Worked out from the real streets and outlines, so nothing stands on tarmac or in a doorway.
 import { COURTS, YARDS, BEDS, STOP, masjid, PLOTS as REAL } from './plan.js';
@@ -51,6 +52,7 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
+  if(Math.hypot(x+1007.22,z+54.94)<.3||Math.hypot(x+1024.33,z+41.44)<.3){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+602.31,z+46.04)<.5 || Math.hypot(x+442.64,z+41.88)<.5 || Math.hypot(x+512.81,z+43.54)<.5){POSTS.splice(i,1);continue;}
   if ((Math.abs(x+1109.58)<.2&&Math.abs(z-40.26)<.2)||
       (Math.abs(x+736.11)<.2&&Math.abs(z+49.66)<.2)||
@@ -87,11 +89,11 @@ TREES.push([-149.9,-17.5],[-149.1,-12.8]);
 TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 // Western side lane and the planted strip behind the compound wall.
 TREES.push([-1095,47],[-1098,53],[-1103,58],[-1107,62],[-1089,50],[-1199,112],[-1206,117],[-1211,121]);
-TREES.push([-888.91,-34],[-912.97,-34],[-833.91,-27],[-846,-30],[-855,-30],[-822,-62],[-838.7,-57],[-841.7,-57],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
+TREES.push([-982.96,-64],[-989.84,-66],[-992.6,-34],[-975.68,-28],[-1004.92,-22],[-888.91,-34],[-912.97,-34],[-833.91,-27],[-846,-30],[-855,-30],[-822,-62],[-838.7,-57],[-841.7,-57],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
-SKIPS.push(...binSites,[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full'],[-1010,-62,.1,1,'grey']);
+SKIPS.push(...binSites,[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full']);
 box(-717.7,-716.15,-30.94,-29.82,2.06);
 box(-722.18,-721.82,-34.13,-31.87,.105);
 for(const z of [-33.71,-32.29])post(-722,z,.055,'poles');
@@ -105,6 +107,11 @@ ring([[-1117.94,42.45],[-1119.69,44.15],[-1128.06,35.55],[-1126.31,33.85]],2.61)
 for(const [x,z] of [warning,...arkanWarnings,...separators])post(x,z,.052);
 box(-56,-52.4,-48,-46.2,1.18);
 for(const [x,z] of [[-775,-24],[-807,-22],[-882,-62]])box(x-.84,x+.84,z-.55,z+.55,.75);
+for(const [x,z] of shadeFeet)post(x,z,.045,"poles");
+box(-1010.8,-1009.2,-62.58,-61.42,1.82);
+box(-1006.7,-1000.3,-70.1,-67.9,.67);
+for(const z of [-33,-25])box(-989.5,-979.5,z-.04,z+.04,.71);
+for(const x of [-989.5,-979.5])box(x-.04,x+.04,-33,-25,.71);
 box(-844.1,-802.5,-67.5,-65.9,1.8);
 for(let z=630;z<=671;z+=4.1)post(-1528.24,z,.1);
 

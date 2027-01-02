@@ -1,7 +1,7 @@
 // Street View references supplied for the western road. Lot matches are approximate.
-export const villas = new Map([[2229,0xfffaf0],[2311,0xf5d59f],[3090,0xead2a7],[2266,0xeee6d7]]);
+export const villas = new Map([[2263,0xead2a7],[2229,0xfffaf0],[2311,0xf5d59f],[3090,0xead2a7],[2266,0xeee6d7]]);
 export function villa(b,id,w,h){
-  const white=id===2229, twin=id===3090, modern=id===2266;
+  const white=id===2229, twin=id===3090||id===2263, modern=id===2266;
   const paint=villas.get(id),trim=white?0xece6dc:modern?0xb6b2ac:0xd39961;
   const box=(a,c,y,t,d,col,m='wall')=>b.box(m,a,c,y,t,-d,.006,col,'s');
   const mid=w/2;
