@@ -1,4 +1,4 @@
-import {longCanopy,villaTruck,twinDrive,gardenCourt,bendDetails,roseShades,roseBush} from './bend.js';
+import {gravelCourt,longCanopy,villaTruck,twinDrive,gardenCourt,bendDetails,roseShades,roseBush} from './bend.js';
 import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
@@ -119,6 +119,7 @@ function* detail(W, c, tier, g) {
   if(c.plots.some(l=>l.id===2298))twinDrive(b);
   if(c.plots.some(l=>l.id===2306))villaTruck(b);
   if(c.plots.some(l=>l.id===2224))longCanopy(b);
+  if(c.plots.some(l=>l.id===2330))gravelCourt(b);
   if(c.plots.some(l=>l.id===800))vergeSigns(b);
   if(c.plots.some(l=>l.id===447)){
     b.at(null);

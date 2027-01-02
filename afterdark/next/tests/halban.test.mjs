@@ -496,3 +496,15 @@ test('long carport leaves its parking bay and gravel access clear',async()=>{
     assert.ok(near(x,z).d>1);
   }
 });
+
+test('low villas flank an open gravel lot and a clear paved driveway',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  assert.ok(!byId.has(2433));
+  for(const id of [2280,2330]){
+    assert.equal(byId.get(id).floors,1);
+    const front=residentialYards.find(y=>y.id===id).sides.find(s=>s.front);
+    assert.ok(front.n.every(v=>v>.5));
+  }
+  for(const [x,z] of [[-1413,297],[-1429,311],[-1428,315]])
+    assert.deepEqual(collide(x,z,.8),[x,z]);
+});

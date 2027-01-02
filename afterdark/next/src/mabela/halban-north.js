@@ -1608,3 +1608,29 @@ for(const id of [3701,2224])northWalls[id]=[(b,L,q,far)=>{
     }
   }
 },e=>e.n.every(v=>v>.5)&&e.len>9];
+
+// White villa and sand-coloured house on either side of the vacant lot.
+for(const id of [2330,2280])northWalls[id]=[(b,L,q,far)=>{
+  const white=id===2330,w=q.len,m=w/2,c=white?0xf7f1e8:0xe1d0b6;
+  wall(b,L,w,[],c,far);
+  b.box('stone',-.11,w+.11,4.49,4.74,-.23,0,white?0xe1dacf:0xc2ac90);
+  b.box('wall',m-1.52,m+1.52,4.65,5.66,.05,3,c);
+  b.box('stone',m-1.62,m+1.62,5.62,5.77,-.03,3.1,0xd2bfaa);
+  if(!white)b.cyl('metal',m,5.76,1.45,.64,.63,.69,16,0xb69968);
+  for(const x of [w*.2,w*.8]){
+    const porch=!white&&x<m,r=porch?1.94:w*.115;
+    b.box('stone',x-r-.12,x+r+.12,.94,2.94,-.14,0,0xd9cbbc);
+    b.box('plain',x-r,x+r,porch?.1:1.08,2.81,-.19,0,porch?0x493a30:0x53616a);
+    if(!porch){
+      for(let i=-2;i<=2;i++)b.box('metal',x+r*i/3-.035,x+r*i/3+.035,1.08,2.82,-.24,-.19,c);
+      for(const y of [1.58,2.14])b.box('metal',x-r,x+r,y,y+.055,-.25,-.19,c);
+    }
+  }
+  b.box('plain',m-1.04,m+1.04,0,2.66,-.28,0,0x392c25);
+  for(let i=-14;i<=14;i++){
+    const x=m+i*.074,h=2.68+.69*Math.sqrt(1-(i/14)**2);
+    b.face('plain',x-.039,x+.039,2.65,h,-.29,0x392c25);
+    b.face('stone',x-.039,x+.039,h,h+.13,-.3,0xd6c8b5);
+  }
+  for(const x of [.24,w-.24])b.box('wall',x-.16,x+.16,0,4.81,-.25,0,c);
+},e=>e.n.every(v=>v>.5)&&e.len>9];

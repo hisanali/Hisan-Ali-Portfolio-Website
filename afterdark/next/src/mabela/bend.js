@@ -30,8 +30,26 @@ export function gardenCourt(b){
   b.at(null);
 }
 const rose=[[-1158,56,.89,2.7],[-1165,67,.89,2.9]];
+const sideShade=[[-1448,338,.73,2.35]];
+export function gravelCourt(b){
+  canopies(b,sideShade);
+  b.at(place(-1413,0,305,.71));
+  b.flat('pave',-6,6,-6,5,.035,0xd6c4aa);
+  b.at(null);
+  for(const [x,z] of [[-1408,301],[-1406,305],[-1418,310],[-1435,333],[-1433,336],[-1370,368]]){
+    for(let i=0;i<5;i++){
+      const a=i*2.4;
+      b.geo('plain',new THREE.IcosahedronGeometry(.49,1),i%2?0x85814a:0x706d3a,
+        place(x+.47*Math.sin(a),.46+.29*Math.sin(i),z+.48*Math.cos(a)));
+    }
+  }
+  b.at(place(-1419,0,312,.72));
+  for(let i=0;i<4;i++)for(let j=0;j<=i;j++)
+    b.box('stone',i*.48,i*.48+.45,j*.16,j*.16+.15,0,.52,i%2?0xb69d86:0x949088);
+  b.at(null);
+}
 const longRoof=[[-1375,279,.686,9.4]];
-export const shadeFeet=[...longRoof,...shades,...rose,...garden,...twinShades].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
+export const shadeFeet=[...sideShade,...longRoof,...shades,...rose,...garden,...twinShades].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
   [-2.7,2.7].map(v=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)])));
 
 export function roseShades(b){canopies(b,rose);b.at(null)}

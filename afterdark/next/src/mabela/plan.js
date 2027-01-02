@@ -52,7 +52,7 @@ const cen = p => { let a = 0, x = 0, z = 0; for (let i = 0; i < p.length; i++) {
 /** outlines the open map draws twice, one inside another; and 1014, where the photograph shows open gravel */
 // Hut 935 is wholly inside the long shed (929).
 // Superseded by the truck apron and the service cabinet in front of Nama Majan.
-const TWICE = new Set([2449,2458,62, 82, 85, 625, 640, 643, 935, 1014]);
+const TWICE = new Set([2433,2449,2458,62, 82, 85, 625, 640, 643, 935, 1014]);
 // Keep survey data intact. These small game clearances compensate for assumed
 // road widths and overlapping roof outlines. They are not survey corrections.
 // Translate whole fronts with fitted shop bays to keep the glazing aligned.
@@ -141,6 +141,8 @@ CUT[2298]=[-1287.6,170.4,-1301.6,152.8,-1307.2,157.3,-1304.9,160,-1310.3,164.4,-
 CUT[2220]=[-1266,157,-1248.6,141.6,-1257,131.8,-1261.6,135.6,-1264.7,132,-1277.9,143.2];
 // Straighten the white villa's road face while retaining the rear wings.
 CUT[2306]=[-1345.9,212.1,-1338.9,221.3,-1317.7,207.2,-1326.6,195.6,-1333.6,201,-1330.8,204.8,-1335.4,208.3,-1337.5,205.6];
+// Low houses separated by a gravel lot. The narrow mapped roof is open parking.
+set('twin',{floors:1,h:4.72},2330,2280);
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -230,7 +232,7 @@ for(const [key,f] of Object.entries(compounds)){
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
   const roadSide=[2228,2248,2365].includes(L.id)?sides.find(s=>s.n.every(v=>v<-.5)&&s.len>11):[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
     ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
-    : [2224,2298,2220,2355,2347,2223,2273,2263,2206,2407,3701].includes(L.id)
+    : [2330,2280,2224,2298,2220,2355,2347,2223,2273,2263,2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))
     : [2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
   const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
@@ -250,6 +252,8 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===2306){front.gate=[front.len-5.1,front.len-.45];front.door=[front.len-11,front.len-9.7];}
   if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
   if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
+  if(L.id===2330){front.gate=[.5,4.4];front.door=[front.len-2,front.len-.62];}
+  if(L.id===2280){front.gate=[.4,4.94];front.door=[8.7,10.1];}
   if(L.id===2224){front.gate=[11,16];front.door=[4,5.3];}
   if(L.id===2298){front.gate=[.5,4.35];front.door=[front.len/2-1.55,front.len/2-.4];}
   if(L.id===2355){front.gate=[.8,5.6];front.door=[front.len-2.6,front.len-1.4];}
