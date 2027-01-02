@@ -1,6 +1,6 @@
 import type { CarStyle } from './car-styles';
 import * as THREE from 'three';
-import { Builder, MAT } from './builder';
+import { Builder, MAT, type Lamps } from './builder';
 
 // Fixed lamps share a baked street light map. Small point sprites soften the emitters,
 // while moving headlamps and raised surfaces use a feathered projection.
@@ -206,6 +206,8 @@ export function lightStreetSurfaces(shader: THREE.WebGLProgramParametersWithUnif
       #include <opaque_fragment>`);
 }
 
+/** The light of the lamps on the ground, for shaders that place their own points. */
+export const lampSpill = { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity };
 MAT.instancedVC.onBeforeCompile = (shader) => {
   Object.assign(shader.uniforms, { uSpill: spillMap, uBounds: spillBounds, uNightSpill: nightIntensity });
   shader.vertexShader = shader.vertexShader
@@ -353,50 +355,63 @@ export interface LampLayout {
 export const LAMPS: Record<'bus' | 'car' | 'van' | 'truck' | 'engine' | 'scooter' | 'pickup' | CarStyle, LampLayout> = {
   engine: { hx: 0.78, y: 0.98, front: 2.96, tx: 0.92, ty: 0.86, back: -2.96, beam: 4 },
   bus: { hx: 0.74, y: 0.78, front: 2.73, tx: 0.84, ty: 0.88, back: -2.7, beam: 4, ax: 0.84, ay: 0.73 },
-  car: { hx: 0.58, y: 0.56, front: 1.88, tx: 0.58, ty: 0.58, back: -1.88, beam: 3.2 },
-  pickup: { hx: 0.68, y: 0.94, front: 2.28, tx: 0.82, ty: 1.05, back: -2.26, beam: 3.4, ax: 0.82, ay: 0.92 },
-  van: { hx: 0.6, y: 0.62, front: 2.15, tx: 0.78, ty: 0.88, back: -2.16, beam: 3.4, ax: 0.78, ay: 0.72 },
+  car: { hx: 0.58, y: 0.635, front: 2.01, tx: 0.6, ty: 0.71, back: -2.04, beam: 3.2 },
+  pickup: { hx: 0.7, y: 0.85, front: 2.1, tx: 0.83, ty: 0.94, back: -2.2, beam: 3.4, ax: 0.83, ay: 0.74 },
+  van: { hx: 0.68, y: 0.73, front: 2.0, tx: 0.87, ty: 0.9, back: -2.13, beam: 3.4, ax: 0.87, ay: 0.69 },
   truck: { hx: 0.78, y: 1.0, front: 3.29, tx: 0.92, ty: 0.9, back: -3.4, beam: 4, ax: 0.92, ay: 0.79 },
   scooter: { hx: 0, y: 1.08, front: 0.62, tx: 0, ty: 0.605, back: -1.005, beam: 2.2 },
-  bubble: { hx: 0.5, y: 0.66, front: 1.52, tx: 0.55, ty: 0.62, back: -1.46, beam: 3 },
-  estate: { hx: 0.66, y: 0.64, front: 1.98, tx: 0.76, ty: 0.72, back: -1.97, beam: 3.2 },
-  coupe: { hx: 0.66, y: 0.61, front: 1.86, tx: 0.62, ty: 0.61, back: -1.94, beam: 3.8 },
-  offroad: { hx: 0.56, y: 0.87, front: 1.82, tx: 0.76, ty: 0.93, back: -1.77, beam: 3.4 },
-  limousine: { hx: 0.46, y: 1.02, front: 1.68, tx: 0.78, ty: 0.72, back: -1.82, beam: 3 },
-  camper: { hx: 0.62, y: 0.66, front: 2.05, tx: 0.7, ty: 0.74, back: -2.0, beam: 3.2 },
-  buggy: { hx: 0.42, y: 0.82, front: 1.5, tx: 0.5, ty: 0.72, back: -1.36, beam: 3 },
+  bubble: { hx: 0.53, y: 0.585, front: 1.4, tx: 0.56, ty: 0.56, back: -1.42, beam: 3 },
+  estate: { hx: 0.62, y: 0.6, front: 1.86, tx: 0.79, ty: 0.68, back: -1.9, beam: 3.2 },
+  coupe: { hx: 0.68, y: 0.55, front: 1.72, tx: 0.6, ty: 0.67, back: -1.92, beam: 3.8 },
+  offroad: { hx: 0.55, y: 0.85, front: 1.8, tx: 0.74, ty: 0.93, back: -1.76, beam: 3.4 },
+  limousine: { hx: 0.62, y: 0.73, front: 1.94, tx: 0.78, ty: 0.645, back: -1.86, beam: 3 },
+  camper: { hx: 0.62, y: 0.66, front: 1.95, tx: 0.8, ty: 0.75, back: -1.9, beam: 3.2 },
+  buggy: { hx: 0.52, y: 0.665, front: 1.5, tx: 0.66, ty: 0.72, back: -1.4, beam: 3 },
+  baron: { hx: 0.62, y: 0.86, front: 2.1, tx: 0.755, ty: 0.82, back: -2.02, beam: 3.6 },
+  fellrunner: { hx: 0.62, y: 0.865, front: 2.1, tx: 0.775, ty: 0.94, back: -2.06, beam: 3.6 },
+  grandee: { hx: 0.8, y: 0.8, front: 2.4, tx: 0.88, ty: 1.0, back: -2.5, beam: 3.8 },
+  drover: { hx: 0.565, y: 0.91, front: 1.98, tx: 0.7, ty: 1.0, back: -2.0, beam: 3.4 },
+  falchion: { hx: 0.665, y: 0.625, front: 1.95, tx: 0.7, ty: 0.64, back: -2.16, beam: 3.8 },
+  halcyon: { hx: 0.75, y: 0.93, front: 2.25, tx: 0.75, ty: 0.9, back: -2.28, beam: 3.8 },
+  larkspur: { hx: 0.68, y: 0.8, front: 2.0, tx: 0.72, ty: 0.86, back: -2.08, beam: 3.6 },
+  solenne: { hx: 0.64, y: 0.62, front: 2.12, tx: 0.62, ty: 0.755, back: -2.18, beam: 3.8 },
 };
 
-const lampCache = new Map<string, THREE.Group>();
+/** The lamps a vehicle was built with, as shapes of their own that share every corner with the body: what lights up is the lamp itself. */
+interface Lit { glow: THREE.BufferGeometry; stop: THREE.BufferGeometry; left: THREE.BufferGeometry; right: THREE.BufferGeometry; from: Lamps }
+const built = new WeakMap<Lamps, Lit>(), worn = new WeakMap<THREE.Mesh, Lit>();
+function litOf(mesh?: THREE.Mesh): Lit | undefined {
+  if (!mesh) return undefined; const had = worn.get(mesh); if (had) return had;
+  const from = mesh.geometry.userData.lamps as Lamps | undefined; if (!from || !from.front && !from.rear) return undefined;
+  let l = built.get(from);
+  if (!l) {
+    const { position, color } = mesh.geometry.attributes, cut = (list: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', position); g.setAttribute('color', color); g.setIndex(list); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 5); return g; };
+    built.set(from, l = { glow: cut([...from.head, ...from.tail]), stop: cut(from.stop), left: cut(from.left), right: cut(from.right), from });
+  }
+  worn.set(mesh, l); return l;
+}
+const lampCache = new Map<string, THREE.Group>(), haloCache = new WeakMap<Lamps, Map<number, THREE.Group>>();
+const copy = (g: THREE.Group) => { const out = new THREE.Group(); for (const c of g.children) out.add((c as THREE.Mesh).clone()); return out; };
 
 /**
  * Headlamps, their beam on the road and red tail lamps, for a vehicle that faces +z and sits
- * with its wheels at y = 0. `ground` is where the road is in the vehicle's own frame.
- * Returns a group to add as a child of the vehicle; the geometry is shared between vehicles.
+ * with its wheels at y = 0. `ground` is where the road is in the vehicle's own frame, and `mesh` the
+ * vehicle itself, whose own lamps then shine. Returns a group to add as a child of the vehicle; the
+ * geometry is shared between vehicles.
  */
-export function vehicleLamps(kind: keyof typeof LAMPS, ground = 0.02): THREE.Group {
-  const key = kind + ground;
-  const hit = lampCache.get(key);
-  if (hit) {
-    const g = new THREE.Group();
-    for (const c of hit.children) g.add((c as THREE.Mesh).clone());
-    return g;
-  }
-  const L = LAMPS[kind];
-  const n = new NightBuilder();
-  const heads = L.hx > 0 ? [-L.hx, L.hx] : [0];
-  const tails = L.tx > 0 ? [-L.tx, L.tx] : [0];
-  for (const x of heads) n.halo(x, L.y, L.front, 0.5, 0xffe7b0, 0.9);
-  for (const x of tails) n.halo(x, L.ty, L.back, 0.36, 0xff3b30, 0.75);
+export function vehicleLamps(kind: keyof typeof LAMPS, ground = 0.02, mesh?: THREE.Mesh): THREE.Group {
+  const lit = litOf(mesh), key = kind + ground; let hits = lit && haloCache.get(lit.from); if (lit && !hits) haloCache.set(lit.from, hits = new Map());
+  const hit = lit ? hits!.get(ground) : lampCache.get(key); if (hit) return copy(hit);
+  const L = LAMPS[kind], f = lit?.from.front ?? [L.hx, L.y, L.front], r = lit?.from.rear ?? [L.tx, L.ty, L.back];
+  const n = new NightBuilder(), pair = (x: number) => x > 0.09 ? [-x, x] : [0], heads = pair(f[0]), tails = pair(r[0]);
+  for (const x of heads) n.halo(x, f[1], f[2] + 0.05, 0.5, 0xffe7b0, 0.9);
+  for (const x of tails) n.halo(x, r[1], r[2] - 0.05, 0.36, 0xff3b30, 0.75);
   for (const x of heads) {
-    n.pool(x, L.front + L.beam * 0.50, L.beam * 0.55, 0xffe2a8,
+    n.pool(x, f[2] + L.beam * 0.50, L.beam * 0.55, 0xffe2a8,
       { y: ground, sx: 0.72, taper: 0.68, strength: 0.18 });
   }
-  const g = n.build();
-  lampCache.set(key, g);
-  const out = new THREE.Group();
-  for (const c of g.children) out.add((c as THREE.Mesh).clone());
-  return out;
+  const g = n.build(); if (lit) { const m = new THREE.Mesh(lit.glow, nightLens); m.name = 'lamp-glass'; m.renderOrder = 2; g.add(m); hits!.set(ground, g); } else lampCache.set(key, g);
+  return copy(g);
 }
 
 // Day-visible lenses. Geometry and brightness levels are shared by every drive-through car.
@@ -426,8 +441,16 @@ function styleLenses(style: keyof typeof LAMPS) {
   for (const s of [-1, 1]) stop.sphere(0.095, 0xffffff, s * L.tx, L.ty, L.back + 0.03, { sz: 0.5, seg: 10 });
   lenses.set(style, l = { turn: turn.geometry(), stop: stop.geometry() }); return l;
 }
+const over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }, shown = new WeakMap<THREE.Mesh, { turn: THREE.Mesh; stop: THREE.Mesh }>();
+const amberGlass = new THREE.MeshBasicMaterial({ color: 0xffae22, ...over }), brakeGlass = brakeLevels.map(m => new THREE.MeshBasicMaterial({ color: m.color, ...over }));
 /** `side` is the one that blinks: 1 for the left, -1 for the right. */
 export function setCarSignals(car: THREE.Mesh, blink: boolean, braking: number, side = 1) {
+  const lit = litOf(car);
+  if (lit) {
+    let own = shown.get(car);
+    if (!own) { if (!blink && braking <= 0) return; own = { turn: new THREE.Mesh(lit.left, amberGlass), stop: new THREE.Mesh(lit.stop, brakeGlass[0]) }; own.turn.name = own.stop.name = 'lamp-glass'; car.add(own.turn, own.stop); shown.set(car, own); }
+    own.turn.visible = blink; own.turn.geometry = side < 0 ? lit.right : lit.left; own.stop.visible = braking > 0.03; own.stop.material = brakeGlass[Math.round(THREE.MathUtils.clamp(braking, 0, 1) * 8)]; return;
+  }
   let lamps = car.userData.signals as { turn: THREE.Mesh; stop: THREE.Mesh } | undefined;
   if (!lamps) {
     if (!blink && braking <= 0) return;

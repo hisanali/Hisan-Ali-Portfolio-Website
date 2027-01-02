@@ -27,6 +27,21 @@ const TAU = Math.PI * 2;
 
 let made = null;
 export const produce = () => made ??= grow();
+const petal = (len, wide, rise) => shape(new THREE.PlaneGeometry(1, 1, 2, 5), (x, y) => { const v = y + 0.5, r = len * v, w = 2 * wide * Math.pow(Math.sin(Math.PI * (0.05 + 0.87 * Math.pow(v, 1.15))), 0.62) * x * 0.62, e = rise * (1 - v * 0.75); return [r * Math.cos(e), r * Math.sin(e) + Math.abs(x) * Math.abs(x) * 0.16 * v * (1 - v * 0.6) - 0.05 * v * v * len, w]; });
+/** One bloom, two rings of cupped petals about an eye: dark where they meet, the full colour at the tips. */
+const bloom = (dark, c, eye, t0 = 0) => { const l = []; for (const [n, len, wide, rise, tw] of [[8, 0.44, 0.150, 0.42, 0], [6, 0.31, 0.125, 0.95, 0.4]]) for (let i = 0; i < n; i++) l.push(paint(petal(len * (0.93 + 0.07 * Math.sin(i * 2.7 + t0)), wide, rise + 0.10 * Math.sin(i * 1.9 + t0)), (x, y, z) => { const d = Math.hypot(x, z) / len; return [dark, c, d * 1.45 - 0.05 + 0.12 * Math.sin(z / wide * 6)]; }).rotateY(i / n * TAU + tw + t0)); l.push(paint(new THREE.SphereGeometry(0.075, 9, 6).scale(1, 0.62, 1).translate(0, 0.02, 0), (x, y) => [eye, 0x7a5a20, 0.6 - y * 12])); return l; };
+/** One bloom of the cut flowers, in its own colour, to be held in the hand. */
+export function petalsOf(c, s) { return join(bloom(new THREE.Color(c).multiply(new THREE.Color(0x9a8a78)).getHex(), c, 0xc8a040)).scale(s, s, s); }
+/** A bunch standing in something: every stalk goes down through the mouth to the bottom, and the heads crowd over the rim. In metres, from the foot of the bucket; heads and greenery apart, so the dye stays off the leaves. */
+function posy({ n, foot, mouth, y, wide, high, size }) {
+  const heads = [], green = []; for (let k = 0; k < n; k++) {
+    const t = k * 2.39996 + 0.5, R = Math.sqrt((k + 0.35) / n), c = Math.cos(t), d = Math.sin(t), h = high - (high - y) * 0.42 * R * R + 0.014 * Math.sin(k * 5.1), top = new THREE.Vector3(c * wide * R, h, d * wide * R), rim = new THREE.Vector3(c * mouth * R, y, d * mouth * R), end = new THREE.Vector3(c * foot * R, 0.014, d * foot * R), path = new THREE.CatmullRomCurve3([end, rim, top.clone().lerp(rim, 0.45).add(new THREE.Vector3(-c, 0, -d).multiplyScalar(0.10 * wide * R)), top]);
+    green.push(paint(new THREE.TubeGeometry(path, 7, 0.0024, 5), (x, Y) => [0x35502a, 0x5a7a3c, (Y - y) / (high - y)]));
+    const out = path.getTangent(0.98), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), out.lerp(new THREE.Vector3(c * R, 0.5, d * R).normalize(), 0.45).normalize()), M = new THREE.Matrix4().compose(top, q, new THREE.Vector3().setScalar(size * (0.92 + 0.1 * Math.sin(k * 3.3)))); for (const g of bloom(0x9a8a78, 0xffffff, 0xc8a040, k * 1.3)) heads.push(g.applyMatrix4(M));
+    if (k % 2 || k === 0) { const u = 0.52 + 0.06 * (k % 5), at = path.getPoint(u), L = 0.085 + 0.012 * (k % 3), g = new THREE.PlaneGeometry(1, 1, 2, 5); shape(g, (x, Y) => { const v = Y + 0.5; return [2 * x * 0.0105 * Math.sin(Math.PI * Math.min(1, v * 0.92 + 0.06)), L * v * (0.95 - 0.35 * v), L * v * v * 0.62 + Math.abs(x) * 0.012]; }); paint(g, (x, Y) => [0x3c5a2c, 0x7a9a50, Y / L + Math.abs(x) * 22]); green.push(g.rotateY(-t + Math.PI / 2 + 0.9 * Math.sin(k * 2.2)).translate(at.x, at.y, at.z)); }
+  }
+  return [join(heads), join(green)];
+}
 function grow() {
   const leafRing = (n, r, h, w, y0, a, b, tilt = 0.5) => { // blades standing round a centre
     const out = []; for (let i = 0; i < n; i++) { const t = i / n * TAU + (i % 2) * 0.3, g = new THREE.PlaneGeometry(w, h, 2, 3); g.translate(0, h / 2, 0); shape(g, (x, y, z) => { const v = y / h; return [x * (1 - v * v * 0.55) , y - v * v * h * 0.22 * tilt * 2, z + v * v * h * tilt + Math.abs(x) * 0.35]; }); paint(g, (x, y) => [a, b, y / h]); g.translate(0, y0, r); g.rotateY(t); out.push(g); } return out;
@@ -56,21 +71,8 @@ function grow() {
   const jar = paint(lathe([[0, -0.8], [0.55, -0.8], [0.62, -0.65], [0.62, 0.35], [0.46, 0.52], [0.46, 0.56], [0.52, 0.57], [0.52, 0.78], [0, 0.8]], 11), (x, y) => y > 0.54 ? [0xb89a62, 0, 0] : [0xffffff, 0xd8d0c0, y]);
   const root = paint(shape(ball(12, 9), (x, y, z) => [x * 1.25 + y * 0.12, y * 0.85 + Math.sin(x * 4) * 0.06, z * (0.92 + Math.sin(y * 5) * 0.06)]), (x, y, z) => [0xffffff, 0xa89070, 0.4 + Math.sin(x * 8 + z * 5) * 0.4]);
   const onion = join([paint(shape(lathe([[0.06, -0.84], [0.3, -0.83], [0.62, -0.7], [0.86, -0.42], [0.96, -0.06], [0.9, 0.26], [0.7, 0.52], [0.42, 0.71], [0.2, 0.88], [0.12, 1.08], [0.15, 1.34]], 16), (x, y, z) => { const a = Math.atan2(z, x), k = 1 + 0.018 * Math.cos(a * 8) * (1 - y * y * 0.5) + (y > 1.2 ? 0.35 * Math.sin(a * 3) : 0); return [x * k + Math.max(0, y - 0.7) * 0.12, y + (y > 1.2 ? 0.1 * Math.sin(a * 5) : 0), z * k]; }), (x, y, z) => { const v = 0.5 + 0.5 * Math.cos(Math.atan2(z, x) * 8); return y > 0.75 ? [0xc8a878, 0x7a5a38, v] : [0xffffff, 0xa87850, 0.10 + 0.34 * v * (0.4 + Math.abs(y)) + Math.max(0, y - 0.35) * 0.5]; }), ...[0, 1, 2, 3, 4].map(i => paint(new THREE.CylinderGeometry(0.02, 0.012, 0.16, 3, 1, true).translate(0, -0.9, 0).rotateZ(Math.sin(i * 2.4) * 0.12).rotateX(Math.cos(i * 2.4) * 0.12), () => [0x9a8460, 0x9a8460, 0]))]);
-  // cut flowers: five blooms of cupped petals in two rings; stalks and leaves are a separate piece so the bloom's colour never dyes them
-  const HEADS = [[0, 0.42, 0], ...[0, 1, 2, 3, 4].map(i => [Math.cos(i * 1.257) * 0.62, 0.1 + (i % 2) * 0.16, Math.sin(i * 1.257) * 0.62])];
-  const petals = [], stalks = []; HEADS.forEach(([X, Y, Z], h) => {
-    const lean = Math.hypot(X, Z) * 0.75, dir = Math.atan2(Z, X), M = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(Math.sin(dir), 0, -Math.cos(dir)), -lean).setPosition(X, Y, Z);
-    for (const [n, len, wide, rise, tw] of [[7, 0.44, 0.27, 0.35, 0], [5, 0.3, 0.22, 0.95, 0.4]]) for (let i = 0; i < n; i++) {
-      const g = new THREE.PlaneGeometry(1, 1, 2, 3), a = i / n * TAU + tw + h, k = 0.92 + 0.08 * Math.sin(i * 2.7 + h * 1.9);
-      shape(g, (x, y) => { const v = y + 0.5, r = len * k * v, w = wide * Math.sin(Math.min(1, v * 0.86 + 0.14) * Math.PI * 0.80) * x; return [r * Math.cos(rise * (1 - v * 0.6)), r * Math.sin(rise * (1 - v * 0.6)) + Math.abs(x) * 0.09 * v, w]; });
-      paint(g, (x, y, z) => [0x9a8a78, 0xffffff, Math.hypot(x, z) / len * 1.5]); g.rotateY(a); g.applyMatrix4(M); petals.push(g);
-    }
-    petals.push(paint(new THREE.SphereGeometry(0.075, 6, 4), () => [0xc8a040, 0xc8a040, 0]).applyMatrix4(M));
-    const foot = new THREE.Vector3(X * 0.18, -2.2, Z * 0.18), top = new THREE.Vector3(X, Y, Z), mid = foot.clone().lerp(top, 0.6); mid.x -= X * 0.2; mid.z -= Z * 0.2;
-    stalks.push(paint(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(foot, mid, top), 4, 0.026, 4), () => [0x4a6034, 0x4a6034, 0]));
-  });
-  const flower = join(petals), stalk = join([...stalks, ...leafRing(5, 0.12, 1.25, 0.3, -1.35, 0x3c5230, 0x6a8a48, 0.34)]);
+  const [posies, stalks] = posy({ n: 22, foot: 0.044, mouth: 0.074, y: 0.19, wide: 0.135, high: 0.405, size: 0.092 }), [vaseful, stems] = posy({ n: 9, foot: 0.022, mouth: 0.040, y: 0.20, wide: 0.095, high: 0.36, size: 0.085 });
   const rough = { bottle: 0.15, jar: 0.25, apple: 0.35, aubergine: 0.22, pepper: 0.25, lemon: 0.45, orange: 0.5 };
-  const geos = { apple, orange, lemon, cabbage, pumpkin, aubergine, pepper, carrot: join(carrot), leek: join(leek), banana: join(bananas), grape: join(grapes), loaf, bottle, jar, root, onion, flower, stalk };
+  const geos = { apple, orange, lemon, cabbage, pumpkin, aubergine, pepper, carrot: join(carrot), leek: join(leek), banana: join(bananas), grape: join(grapes), loaf, bottle, jar, root, onion, posies, stalks, vaseful, stems };
   return { geos, rough };
 }

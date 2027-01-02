@@ -38,7 +38,7 @@ const C = [0.045, 1.165, 0.325]; // where the hands meet, before the breastbone
 const HOLD = (r, at = C, up = 0) => hand(at, [-0.5, 0.10 + up, 0.8], [-0.30, 0.9, -0.2], 0.62, r), SHUT = 0.92;
 const yawed = (x, y, z) => new Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 /** A rest: the hands stay with the work, the eyes go up to the street, or to whoever is standing there. */
-function* breather(me, S, low) {
+export function* breather(me, S, low) {
   const r = S.r, p = S.p, you = me.you, near = you && Math.hypot(you.x - p.pos.x, you.z - p.pos.z) < 4.5, eye = near ? () => new V(you.x, you.y + 1.55, you.z) : p.buyer ? me.face(p.buyer) : r.pick([[0, 1.4, 4], [1.6, 1.4, 4], [-1.6, 1.4, 4]]);
   yield { d: 0.7, look: eye, lean: 0, twist: 0, nod: 0, ...low }; if (near) { yield { d: 0.3, nod: 0.12 }; yield { d: 0.4, nod: 0 }; } p.speak = !near && !!p.buyer; yield { d: r.range(1.4, 3.6) }; p.speak = false;
 }

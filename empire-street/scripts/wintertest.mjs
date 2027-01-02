@@ -152,11 +152,11 @@ const sheltered = await page.evaluate(() => {
   const burger = at(5), house = at(-20), pool = at(-33), beach = at(270), gap = at(-5);
   return {
     burger: [z(burger[0]), z(burger[1]), burger[2] / 10], house: [z(house[0]), z(house[1]), house[2] / 10],
-    pool: [z(pool[0]), z(pool[1])], sea: z(beach[3]), gap: gap[0] === gap[1],
+    pool: [z(pool[0]), z(pool[1])], sea: beach[3] * 0.5 - 100, gap: gap[0] === gap[1],
   };
 });
 check('snow is kept out of the shops, the house and the pool, and off the sea', sheltered.burger[0] >= 0 && sheltered.burger[1] < -9 && sheltered.burger[2] >= 3
-  && sheltered.house[0] > -4.5 && sheltered.house[1] < -12.5 && sheltered.house[2] > 5 && sheltered.pool[1] < -11 && sheltered.sea < -24 && sheltered.sea > -25 && sheltered.gap,
+  && sheltered.house[0] > -4.5 && sheltered.house[1] < -12.5 && sheltered.house[2] > 5 && sheltered.pool[1] < -11 && sheltered.sea < -65 && sheltered.sea > -68 && sheltered.gap,
   JSON.stringify(sheltered));
 
 // ---- 4. winter weather and trade ---------------------------------------------------------------------

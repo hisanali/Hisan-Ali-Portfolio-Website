@@ -42,7 +42,7 @@ export function tourTraffic(scene:THREE.Scene,street:Street){
   const {at,total}=route;
   const tours=Array.from({length:13},(_,i)=>{
     const bus=i%5===0,mesh=bus?fleetMesh('bus',0x188779):carMesh(CAR_COLORS[i%CAR_COLORS.length]);
-    mesh.add(vehicleLamps(bus?'bus':'car',.02));
+    mesh.add(vehicleLamps(bus?'bus':'car',.02,mesh));
     mesh.name=bus?'Cloud Peak shuttle':'Mountain traffic';
     mesh.visible=false;scene.add(mesh);street.trackRoadVehicle(mesh);
     return {d:total*(i+.46)/13,speed:0,mesh,bus};

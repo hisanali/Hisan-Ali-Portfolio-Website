@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 
-export const KIND = { plain: 0, wood: 1, paint: 2, lacquer: 3, steel: 4, iron: 5, brass: 6, cloth: 7, glaze: 8, rubber: 9, leaf: 10, glass: 11, leather: 12, stone: 13 } as const;
+export const KIND = { plain: 0, wood: 1, paint: 2, lacquer: 3, steel: 4, iron: 5, brass: 6, cloth: 7, glaze: 8, rubber: 9, leaf: 10, glass: 11, leather: 12, stone: 13, coat: 14, chrome: 15, window: 16, lens: 17, lamp: 18 } as const;
 export type Kind = keyof typeof KIND;
 
 const c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
@@ -39,7 +39,7 @@ export function mark(g: THREE.BufferGeometry, scale: [number, number, number], s
   let order = [0, 1, 2], form = 0;
   if (shape === 'rod') { if (h[1] < h[0] * 0.6) { order = [0, 2, 1]; form = 2; } else { order = [1, 0, 2]; form = 1; } }
   else { order.sort((a, b) => h[b] - h[a]); form = shape === 'ball' ? 3 : 0; }
-  const seed = (count = (count * 73 + 41) % 251), w = KIND[kind] + 16 * form + 64 * seed;
+  const seed = (count = (count * 73 + 41) % 251), w = KIND[kind] + 32 * form + 128 * seed;
   for (let i = 0; i < n; i++) {
     for (let a = 0; a < 3; a++) { at[i * 4 + a] = Math.max(-32767, Math.min(32767, Math.round((get(i, order[a]) - mid[order[a]]) * FINE))); half[i * 4 + a] = Math.round(h[order[a]] * FINE); }
     at[i * 4 + 3] = w;
@@ -145,6 +145,17 @@ vec4 lastLook(vec3 p, vec3 r, float reach) {
   return vec4(max(seen.rgb, 0.), found * rim.x * rim.y * (1. - smoothstep(.6, 1., hi / reach)) * (1. - smoothstep(.45, 1., past / most)));
 }
 ` : 'vec4 lastLook(vec3 p, vec3 r, float reach) { return vec4(0.); }\n'}float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.14159 * d * d); }
+/** What the outside of a car gives back: a clear, hard skin over the paint (or a window, or bright trim) with the sky, the roofs, the road and on a computer the street itself in it. */
+vec3 bodyLook(vec3 at, vec3 n, vec3 v, vec3 f0, float dim) {
+  float nv = max(dot(n, v), 0.); vec3 r = reflect(-v, n), look = skyLook(r, .02);
+  // The road right beside a car is darker than the country beyond it.
+  look *= mix(.13, .5, smoothstep(-.45, -.02, r.y)) + .5 * smoothstep(-.05, .02, r.y);
+  // And the sky is brightest just over the roofs, which is the light line along every polished flank.
+  float band = (r.y - .26) * 7.; look += (uLookRim * 1.15 + uLookGlow * .16 * uLookSun.w) * exp(-band * band);
+  // The sun as a small hard star.
+  look += uLookGlow * uLookSun.w * (pow(max(0., dot(r, uLookSun.xyz)), 1400.) * 9. + pow(max(0., dot(r, uLookSun.xyz)), 90.) * .35);
+  return look * (f0 + (max(vec3(.62), f0) - f0) * pow(1. - nv, 4.8)) * dim;
+}
 /** Microfacet highlight, without the light's colour. */
 vec3 shine(vec3 n, vec3 v, vec3 l, vec3 f0, float rough) {
   vec3 h = normalize(l + v); float nl = max(dot(n, l), 0.), nv = max(dot(n, v), .05), nh = max(dot(n, h), 0.), vh = max(dot(v, h), 0.), a = max(rough * rough, .006), k = (rough + 1.) * (rough + 1.) * .125;
@@ -160,7 +171,7 @@ const HEAD = /* glsl */`
 varying vec3 vPartAt, vPartHalf, vWorldAt; varying float vPartKind;
 float fRough = .85, fMetal = 0., fLift = 0., fSheen = 0., fCoat = 0.; float fHeight = 0.;
 void craft(inout vec3 col) {
-  float code = floor(vPartKind + .5), kind = mod(code, 16.), form = mod(floor(code / 16.), 4.), seed = fract(floor(code / 64.) * .6180339);
+  float code = floor(vPartKind + .5), kind = mod(code, 32.), form = mod(floor(code / 32.), 4.), seed = fract(floor(code / 128.) * .6180339);
   vec3 p = vPartAt, h = vPartHalf; if (h.x < .001) { return; }
   float px = length(fwidth(p)) + 1e-5;
   // How far the nearest edge is, on whichever side of the part this is.
@@ -205,12 +216,21 @@ void craft(inout vec3 col) {
   else if (kind < 10.5) { col *= .86 + .28 * cloud.r; fRough = .5; fSheen = .15; }
   else if (kind < 11.5) { fRough = .05; fCoat = 1.; }
   else if (kind < 12.5) { col *= .86 + .24 * cloud.r; col = mix(col, col * 1.3, worn * .5); fRough = .42 + .2 * tooth.r; fHeight += (tooth.g * .0007 + cloud.r * .003) * (1. - smoothstep(.002, .01, px)); }
+  else if (kind > 13.5 && kind < 14.5) { // a car's paint: deep colour under clear lacquer, on panels that all swell a little
+    col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.28) * .74; fRough = .34; fCoat = 2.; fHeight -= .012 * dot(p, p);
+  } else if (kind > 17.5) { // red or amber glass, moulded in fine ribs
+    col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, 1.2) * (.92 + .16 * smoothstep(-.5, .5, sin(p.y * 420.)) * fine); fRough = .08; fCoat = 4.;
+  } else if (kind > 16.5) { // a headlamp: clear glass over a deep dark housing whose curved floor catches the light
+    float lit = smoothstep(.62, .8, dot(col, vec3(.3, .6, .1))), floorLight = smoothstep(h.y * .25, -h.y * .95, p.y);
+    col = mix(vec3(.035, .04, .05) + vec3(.34, .37, .41) * floorLight * floorLight * (.8 + .2 * smoothstep(-.4, .4, sin(p.x * 200.)) * fine), col, lit); fRough = .06; fCoat = 4.;
+  } else if (kind > 15.5) { col *= .3; fRough = .05; fCoat = 4.; fHeight -= .10 * dot(p, p) * smoothstep(.2, .45, h.x); } // a window: a dark cabin behind bent glass
+  else if (kind > 14.5) { { float pale = dot(col, vec3(.3, .6, .1)); col = mix(col, vec3(.80, .81, .82), .75 * smoothstep(.06, .32, pale)); } fMetal = 1.; fRough = .10; fCoat = 3.; }
   else { col *= .88 + .24 * tooth.g * (.4 + .6 * fine) + .04; fRough = .36; }
   // Ends and undersides stay a touch darker, where dust and hands leave them.
 }
 vec3 fF0 = vec3(.04); vec3 fAlbedo = vec3(0.);
 `;
-const BUMP = /* glsl */`
+export const BUMP = /* glsl */`
 { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1), hx = dFdx(fHeight), hy = dFdy(fHeight);
   vec3 g = sign(det) * (hx * r1 + hy * r2); float cap = abs(det) * .9 + 1e-12; g *= min(1., cap / (length(g) + 1e-12)); normal = normalize(abs(det) * normal - g); }
 `;
@@ -220,7 +240,7 @@ const LIGHT = /* glsl */`
 void RE_Direct_Craft(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
   float nl = saturate(dot(geometryNormal, directLight.direction)); reflectedLight.directDiffuse += nl * directLight.color * BRDF_Lambert(material.diffuseColor);
   reflectedLight.directSpecular += shine(geometryNormal, geometryViewDir, directLight.direction, fF0, fRough) * directLight.color * .5;
-  if (fCoat > .5) reflectedLight.directSpecular += shine(geometryNormal, geometryViewDir, directLight.direction, vec3(.045), .09) * directLight.color * .4;
+  if (fCoat > .5 && fCoat < 2.5) reflectedLight.directSpecular += shine(geometryNormal, geometryViewDir, directLight.direction, vec3(.045), .09) * directLight.color * .4;
 }
 #define RE_Direct RE_Direct_Craft
 `;
@@ -231,7 +251,10 @@ const GATHER = /* glsl */`
   vec3 back = gives(nv, fF0, fRough); outgoingLight += reflectedLight.directSpecular;
   // A surface facing down or into a corner sees less of all this.
   float open = .55 + .45 * smoothstep(-.9, .3, wn.y);
-  outgoingLight += look * back * open * SHARE; if (fCoat > .5) outgoingLight += (inside < .5 ? skyLook(wr, .02) : roomLook(q, wr, .03)) * gives(nv, vec3(.045), .05) * .9;
+  // Light hardly reaches the tucked-in lower half of a car, so its paint is deeper there.
+  if (fCoat > 1.5 && fCoat < 2.5) outgoingLight *= mix(.66, 1., smoothstep(-.6, .5, wn.y));
+  if (fCoat > 1.5 && inside < .5) outgoingLight += bodyLook(vWorldAt, wn, wv, fCoat > 3.5 ? vec3(.07) : fCoat > 2.5 ? fF0 * .95 : vec3(.062) + fAlbedo * .1, open);
+  else outgoingLight += look * back * open * SHARE; if (fCoat > .5 && (fCoat < 1.5 || inside >= .5)) outgoingLight += (inside < .5 ? skyLook(wr, .02) : roomLook(q, wr, .03)) * gives(nv, vec3(.045), .05) * .9;
   if (inside > .001) for (int i = 0; i < ${LAMPS}; i++) { vec4 lamp = uLamp[i]; if (lamp.w <= 0.) continue; vec3 l = lamp.xyz - vWorldAt; float d2 = dot(l, l), k = clamp(1. - d2 / 30., 0., 1.); if (k <= 0.) continue; l *= inversesqrt(d2 + 1e-4);
     vec3 c = uLampColor * (lamp.w * k * k / (d2 * .55 + 1.7) * inside); outgoingLight += c * (max(dot(wn, l) * .85 + .15, 0.) * fAlbedo + shine(wn, wv, l, fF0, max(.16, fRough)) * 1.4); }
   outgoingLight += fSheen * fAlbedo * pow(1. - nv, 3.) * (reflectedLight.indirectDiffuse + .1) * 1.6;
@@ -247,6 +270,7 @@ export function surround(shader: Shader) { around.uNap.value ??= nap(); Object.a
  * the low sun lie on top. `warm` is how much the lit room behind it colours it (0..1).
  */
 export function glaze(mat: THREE.Material, key: string, warm = { value: 0 }) {
+  const tint = key === 'car' ? .5 : 0; // Car glass is smoked a little, and curved, so it holds more of the sky.
   mat.customProgramCacheKey = () => 'glazed-' + key;
   mat.onBeforeCompile = (shader) => {
     surround(shader); shader.uniforms.uPaneWarm = warm;
@@ -257,11 +281,11 @@ export function glaze(mat: THREE.Material, key: string, warm = { value: 0 }) {
         vec3 see = normalize(vPaneAt - cameraPosition), n = inverseTransformDirection(normal, viewMatrix); if (dot(n, see) > 0.) n = -n;
         // Drawn glass is never quite flat.
         vec4 roll = texture2D(uNap, vPaneAt.xy * .21 + vPaneAt.zx * .17); n = normalize(n + (roll.r - .5) * vec3(.05, .03, -.05));
-        float nv = max(dot(n, -see), 0.), back = min(1., .06 + 1.5 * pow(1. - nv, 4.)); vec3 r = reflect(see, n), look = skyLook(r, .03);
+        float nv = max(dot(n, -see), 0.), back = min(1., ${tint ? '.13' : '.06'} + 1.5 * pow(1. - nv, ${tint ? '3.2' : '4.'})); vec3 r = reflect(see, n), look = skyLook(r, .03);
         vec4 seen = lastLook(vPaneAt + n * .05, r, 14.); look = mix(look, seen.rgb, seen.a);
         look += uLookGlow * uLookSun.w * pow(max(0., dot(r, uLookSun.xyz)), 900.) * 3.;
         back *= 1. - .75 * roomed(roomLocal(cameraPosition));
-        float dust = .035 + .03 * smoothstep(.4, .9, roll.r) * (1. - uPaneWarm), a = min(.92, back + dust + .07 * uPaneWarm);
+        float dust = .035 + .03 * smoothstep(.4, .9, roll.r) * (1. - uPaneWarm), a = min(.92, back + dust + ${tint.toFixed(2)} + .07 * uPaneWarm);
         outgoingLight = (look * back + outgoingLight * dust + vec3(1., .66, .3) * .07 * uPaneWarm) / a; diffuseColor.a = a;
       }
       #include <opaque_fragment>`);
@@ -269,7 +293,7 @@ export function glaze(mat: THREE.Material, key: string, warm = { value: 0 }) {
 }
 
 /** `share` is how much of its surroundings shows in it. */
-function finish(shader: Shader, colour: string, head: string, bump: string, share: string) {
+export function finish(shader: Shader, colour: string, head: string, bump: string, share: string) {
   around.uNap.value ??= nap();
   Object.assign(shader.uniforms, around);
   shader.fragmentShader = shader.fragmentShader
@@ -277,7 +301,7 @@ function finish(shader: Shader, colour: string, head: string, bump: string, shar
     .replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${LIGHT}`)
     .replace('#include <color_fragment>', `#include <color_fragment>\n${colour}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bump}`)
-    .replace('#include <lights_lambert_fragment>', `fF0 = mix(vec3(.04), diffuseColor.rgb, fMetal); diffuseColor.rgb *= 1. - fMetal * .72; fAlbedo = diffuseColor.rgb;\n#include <lights_lambert_fragment>`)
+    .replace('#include <lights_lambert_fragment>', `fF0 = mix(vec3(.04), diffuseColor.rgb, fMetal); if (fCoat > 1.5 && fCoat < 2.5) fF0 = diffuseColor.rgb * .07 + .004; diffuseColor.rgb *= 1. - fMetal * .72; fAlbedo = diffuseColor.rgb;\n#include <lights_lambert_fragment>`)
     .replace('#include <envmap_fragment>', `#include <envmap_fragment>\n${GATHER.replace('SHARE', share)}`);
 }
 const WORLD = `vWorldAt = (modelMatrix *
@@ -326,4 +350,14 @@ export class Lamplight {
     for (const i of near) if (!slots.some(s => s.at === i)) { const free = slots.find(s => s.at < 0); if (free) { free.at = i; free.k = 0; } }
     slots.forEach((s, i) => { const l = this.list[s.at], v = around.uLamp.value[i]; if (l) v.set(l.x, l.y, l.z, l.k * s.k * power); else v.w = 0; });
   }
+}
+
+/** How long a normal is on each part of a car that is drawn together with many others, where there is no room for more: see `flockMaterial`. */
+const SAID: Partial<Record<Kind, number>> = { coat: 1.15, chrome: 1.25, window: 1.35, lens: 1.45, lamp: 1.15 };
+/** A car made with a finish, for standing about: each part keeps what it is made of in the length of its normals. */
+export function shorthand(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const at = g.getAttribute('aPart'), nor = g.getAttribute('normal'); if (!at) return g;
+  const by = new Map(Object.entries(SAID).map(([k, v]) => [KIND[k as Kind] as number, v]));
+  for (let i = 0; i < at.count; i++) { const k = by.get(((at.getW(i) % 32) + 32) % 32); if (k) nor.setXYZ(i, nor.getX(i) * k, nor.getY(i) * k, nor.getZ(i) * k); }
+  g.deleteAttribute('aPart'); g.deleteAttribute('aHalf'); return g;
 }

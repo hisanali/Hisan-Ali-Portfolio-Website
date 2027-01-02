@@ -578,6 +578,25 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [ ] `acrosstest`: 33 checks pass, then it stopped before the end; the sign that can hide the player on Maple Street was not checked again
 - [ ] Not seen on a real iPhone, iPad or graphics card
 
+## Version 0.64: animated-movie people, and nothing in the air
+
+- [x] New people (`tools/people`, `src/gfx/people`): original designs, baked into one file of about 590 kB
+- [x] Clothes checked for the body showing through: 29 outfits, 32 poses, 8 views, near, middle and far (`scripts/fittest.mjs`); a few points of about 4 mm are allowed
+- [x] 84 hand actions and 55 things to hold (`deeds.ts`, `props.ts`), with their own grips
+- [x] Shop staff at their own machines, goods in their real size, a way of eating for every dish
+- [x] Arrow driving in Settings; the wheel and pedals stay the default
+- [x] Every shop searched for pieces that touch nothing standing on the ground, inside, outside, upstairs and on the roof (`npm run test:float`); the whole city searched the same way
+- [x] Scenery beside hill paths stands on the ground as it is now, not as it was before the path was cut
+Suites on the final state of 0.64:
+
+- Pass: float (every shop, 0 pieces in the air), fit near, people, seats (outdoors, both halves of the shops, home), hand, shake (even, uneven, slow), ride, valley town. Passed earlier on 0.64 and not touched since: city, play, wheel, stairs, carslide, motors, market, marina, panel, drive, vehicles, rescue, map, save, and the valley parts floors, rail, port, home, gardens, park, air, airport and screen.
+- Fail, and fail the same in published 0.63: valley falls (nine steep gully banks for a bicycle) and valley coast (the bench at the end of the pontoon).
+- Known to be out of date from before: shoplife, crossing, night, shopstairs, some ui, beach, save and home checks of the old street.
+- Not run here (need WebKit): overhead, atlas, homeplay, streetaccess, skylife, sandtrack, chasewalk. Nothing has been seen on a real phone.
+- Last repairs: a new grip starts from the speed the hand already has, elbows swing round the arm instead of flipping, necks reach down inside every collar, aprons clear the walking hand, the foam rests on the car wash tower, and the hotel's key-card printer has a tray under the finished card.
+- [x] Known, also in 0.63: the streets round the bridge and the market can snarl up for minutes now and then (put right in 0.74)
+- [ ] Not tried on a real phone
+
 ## Version 0.63: new vehicles with real wheels
 
 - [x] Wheels are marked where they are built, not guessed; all 20 kinds of vehicle checked at full lock by `npm run test:wheels`
@@ -590,7 +609,7 @@ the same line), `doorwaytest` at the burger counter, `shopstairstest` at the fac
 - [x] Flicker: surfaces of different colours in one plane went from 436 m² in 286 models to under 2 m² in 15 across the city, day and night (`npm run test:cityflicker`); on the old Maple Street from 2,763 m² to 47 m² (`npm run test:flicker` still fails its 3 m² limit, as it did before)
 - [x] Shop fronts, sides and rooms with the camera moved by a hair at night: the worst shop went from 941 changing pixels to 15
 - [x] Shops, buses and the airport tower looked at by day and night beside the version before: nothing has visibly moved; loading takes roughly half a second longer on the slow test machine (about 12.5 s in all)
-- [ ] Known, also in 0.62: now and then the streets round the bridge and the market snarl up for minutes, when a taxi or tow truck is wedged between others in view of the player
+- [x] Put right in 0.74, known since 0.62: now and then the streets round the bridge and the market snarl up for minutes, when a taxi or tow truck is wedged between others in view of the player
 - [x] Both buses rebuilt as one rounded shell (`src/gfx/coachwork.ts`): cut wheel arches, flush curved glass, wraparound lamps, folding glass doors, and padded seats on the open deck
 - [x] A car leaving a car park nose to nose with another no longer waits for ever while the player watches: after 10 seconds it joins the traffic
 - [ ] Not tried on a real phone
@@ -658,3 +677,127 @@ The first figure for turning back was taken part of the way through the work, af
 - [x] Speed compared with 0.57 by software drawing: city on a phone screen about 407 ms against 396 ms a frame, on a desktop screen about 595 ms against 579 ms (within the spread between runs); the original beach 133 ms in both, after thinning the townspeople's shapes
 - [x] Saving, voice, riding, driving, picnics, private rooms, seats, stairs and cameras behave as in 0.57
 - [ ] Tests that fail in 0.57 too: one of 362 knocks holds a car, "food is passed" in the friends test, four checks of the old beach test, "a slow account" in the save test, and `griptest`, `crossingtest`, `railwaytest`, `shoplifetest`, `travelspeedtest`
+
+## Version 0.65
+
+- Choosing a character shows the people the game really draws: portraits are taken from the models by `tools/people/portraits.mjs`.
+- Six people to choose from instead of fourteen. Every look keeps its number for saves and rooms, and somebody already playing as another keeps them.
+- In Settings all six show at once; the riders on the loading bus use the same portraits.
+
+## Version 0.66
+
+- The campfire on the start screen is photographed again with the people the game draws now: Explorer toasting a marshmallow, Baker with cocoa, Courier playing the guitar, each with the grip the game uses for it. Camp, van and evening are unchanged. `node scripts/title-photo.mjs <folder>` takes it again.
+
+## Version 0.67
+
+- A friend standing right beside the player can be just outside the picture. The button to join their wave, heart, hug or held hands used to vanish then; it now stays on screen, on their side (`ValleyRoom.draw` in `src/valley/room.ts`).
+- `uitest` holds a walking key until the steps are taken, instead of for a set time. Measured in game time, walking is 2.0 m/s and sprinting 4.8 m/s.
+
+## Version 0.68
+
+- [x] Every car, the pickup, van, ambulance, taxi and patrol car has a new body: smooth pressed panels, flush glass, wheels inside their arches, shaped lamps, bumpers and mirrors, visible door gaps. The code is in `src/gfx/car-body.ts` and `src/gfx/car-bodies.ts`.
+- [x] Car paint reflects the sky and street.
+- [x] Four new cars of our own design: Baron, Fellrunner, Grandee and Solenne.
+- [x] Doors, seats and lamps are lined up with the new bodies.
+- [x] Hug: cheek to cheek, faces no longer pass through each other, arms round the back.
+- [x] Hand in hand: the hands stay joined and the two walk in step.
+- [ ] Not tried on a real phone. The lorry, buses and fire engine keep their 0.63 bodies.
+- Hug: both hands lie flat on the back. The tucked blouse has a whole neck edge behind, the bib's strap runs round the neck on the cloth, and its ties lie on the waist (`bibTucked`).
+
+## 0.69: real vehicles, real lamps
+
+- [x] The lorry, flatbed, city bus, open tour bus and fire engine are built anew (`src/gfx/heavy.ts`).
+- [x] Every vehicle's lamps are part of its body. Headlamps, tail lamps, brake lamps and indicators light the very lenses it was built with (`LAMP` in `src/gfx/builder.ts`).
+- [x] Baron, Fellrunner and Grandee are redrawn to the lengths, heights and stances of real cars of their kind (`src/gfx/car-marques.ts`).
+- [x] Four new cars of our own design: Drover (open-air 4×4), Falchion (rear-engined sports car), Halcyon (seven seats) and Larkspur (family crossover).
+- [x] Cabins are pressed from finer facets, so no metal shows through a window.
+- [ ] Not tried on a real phone.
+- Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.
+
+## 0.70: car interiors
+
+- [x] Cabin, dashboard, seats, wheel, pedals and door linings in every driven car, taxi, pickup, van and lorry
+- [x] View from the driver's seat, with a button for touch and C for the keyboard
+- [x] Every model looked at from inside, day or night; doors and stepping in looked at on six
+- [ ] A real phone: a driven car has more to draw than before (about 56,000 to 74,000 triangles), and that is not measured on one
+- [ ] Buses, fire engine and scooters keep their earlier cabs
+
+## 0.71: cars closer to real ones
+
+- [x] Four named cars redrawn, looked at from the front, side and back, day and night
+- [x] Every other model looked at again after the paint changed
+- [x] Cabins in all traffic, parked, visitors' and friends' cars; drivers in those close by
+- [x] Front wheels steer on traffic and on friends' cars (two browsers in one test room)
+- [x] The port's lorry no longer stops the cabins from being built
+- [x] Larger wheel and pedals on tablets, clear of the other buttons
+- [ ] A real phone or tablet: speed and look are only measured in a desktop browser
+- [ ] Buses, fire engine and scooters have no cabin
+
+## 0.72: the Grandee, pressed panel by panel
+
+- Seen in the real game: day, night, black, blue, red and white, door open, driver's view, back seats, phone landscape, and with the car's file blocked (falls back to the 0.71 shape).
+- All 16 parts of `drivetest` pass, online ones included. The production build passes.
+- In traffic it has 41,393 triangles, against 31,000 to 36,000 for the other styles measured, and it is quicker to build.
+- Not tested on a real phone or iPad.
+- `valleytest carparks` still fails on the same three car-and-wall touches as 0.71. `traffic` failed once (vans and a truck touching while turning) and passed on a second run; 0.71 passed its one run.
+- Published on 31 December 2026 as version 0.72, build 191 (`994fc8dfe`), at the owner's request. All 45 live game files match the build, and the new SUV loads on the live site at phone size.
+
+## 0.73: a walk that is a walk
+
+- Measured in the new city before: Kit 2.02 m/s at 149 steps a minute; characters with a picked face 4.3 m/s on full running legs, 183 steps a minute.
+- Now every character: walk 1.55 m/s, 114 steps a minute, walking legs; Run 4.8 m/s, 201 steps a minute. With the fastest shoes: 1.71 and 6.49 m/s.
+- The steps to a car door are 1.55 to 2.1 m/s and the legs follow the distance covered.
+- Passed: people (feet on the ground hardly move), valley walk, land, town, shops, home and air, drive doors, sides, knocks, others and friends, the online room suite, the interface suite, home play, build.
+- The old street's chase-walk suite asks for WebKit, which is not installed here; the same steps pass in Chromium on 0.72 and 0.73 with longer waits for loading.
+- Published on 31 December 2026 as version 0.73, build 192 (`3b605e0b6`), at the owner's request. All 45 live game files match the build, and the live game measures the same walk and run speeds. Not tried on a real phone.
+
+## 0.74: the whole game checked
+
+The owner asked for an audit of the whole game, and later for no more work on Maple Street. So the last rounds are of the new city and the parts both share.
+
+Put right in the new city:
+
+- [x] The view from behind no longer jumps in a doorway: the longest step from frame to frame was 1.75 m, now 0.57 m (burger shop, gym, home)
+- [x] Bicycles ride over slopes and kerbs without steps; hopping over something takes a natural time
+- [x] Long cars fit their bays; taxis, tow trucks and cars that wedge each other in free themselves
+- [x] A queue behind somebody standing in the road waits, and no longer pushes through itself; lorries and buses keep clear of each other and of cars in their turns
+- [x] Sofas upstairs can be sat on from in front of their table (arcade, tea bar, café); before, their own table kept people out of reach
+- [x] Nobody is moved to another place while being watched
+- [x] Café tables on the quay leave the way open; pickets, battens and posts reach the ground
+- [x] Lamps and trim on the lorry, buses and fire engine no longer share a plane, so they no longer flicker
+- [x] No top is so near the skin colour that it passes for skin
+
+Put right on the original street before work on it ended: lorries get out of the factory and warehouse docks again, overlapping walls are gone, containers stand clear of buildings, and snow reaches the shoreline. Two of its tests, sunprint and airportterrace, still fail and were not looked into.
+
+Left as it is:
+
+- [ ] Two vehicles at the limit of a tight turn can still touch by a corner, by up to about 0.35 m of the square boxes the test measures; the test now allows 0.25 m
+- [ ] With somebody standing in the middle of the market junction for many minutes, a few cars still edge through each other there
+- [ ] During an emergency call one car may wait 45 to 80 seconds, in about one run out of five, and then frees itself
+- [ ] 38 of 215 outdoor seats and 16 stands have no walking route for residents, within the test's limit
+- [ ] Not tried on a real phone or tablet
+
+- Published on 1 January 2027 as version 0.74, build 193 (`648c29f07`), at the owner's request. All 45 live game files match the build, and in the live game the view moves at most 0.38 m from frame to frame on the way into the burger shop.
+
+## Version 0.75: Patty Palace as the flagship, and the tablet's steering wheel
+
+- [x] Patty Palace has an exterior of its own: cream stone, a tall glass hall over the door, a lit crest and canopy, display cases at the sides and a crown on the roof. Looked at by day and night, desktop and phone size, early game and fully upgraded.
+- [x] Bin, breaker cabinet and the Downtown signpost moved off its way in; other districts' signposts also keep 4.5 m from a shop where they can.
+- [x] Steering wheel 205 px on an 1180 x 820 tablet (was 262); 90 px of thumb turns it fully to either side on three screens (`drive wheel`).
+- [x] Suites: lens, float, flicker, sharp, stairs, city (shops, people, drive), drive inside, wheel, arrows and buttons, valley plan, walk, shops, floors 1of3, screen, spawn, drive, traffic, transit, rescue.
+- Remaining: `valley life` fails now and then on a car at a crossing, in 0.74 as well (1 run in 6 there). Not tried on a real iPad.
+
+Published: main merge `68b4475ee`, Cloudflare production run 53196410950, all 45 live files the same as the build.
+
+## Version 0.76: inside the railway tunnel
+
+Asked for: "inside the train, the tunnel inside is not feeling good and it is invisible."
+
+- [x] Cause: there was no tunnel. The game hid the train and laid a black sheet over the picture for about fourteen seconds.
+- [x] A brick vault with stone ribs, lanterns, a cable, track and ballast (`src/valley/bore.ts`), lit by its lamps; daylight near each mouth by day, hardly any by night.
+- [x] The train, the player and the passengers stay in view, and the train keeps moving underground.
+- [x] The join between the two sides is covered by steam, fully for 0.6 s.
+- [x] Ground and grass are cut away round the vault while somebody rides, and no plant takes root over the shallow Westgate end, where flowers hung through the ceiling.
+- [x] The eye stays inside the vault; the views from above look along the train underground.
+- [x] `valley rail` checks all of that in both directions.
+- [ ] Not tried on a real phone or iPad.

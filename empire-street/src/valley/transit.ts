@@ -2,6 +2,7 @@
 // get on and off, and walk away along the pavement. The player can ride on the top deck of a bus, or take a
 // taxi to anywhere on the map.
 
+import type { Glance } from '../gfx/car-glance';
 import * as THREE from 'three';
 import { crafted, finished } from '../gfx/builder';
 import type { Builder } from '../gfx/builder';
@@ -20,6 +21,7 @@ import { solid, type Solid } from './solids';
 import { VEHICLES } from './vehicles';
 import type { Town } from './town';
 import type { Car, Goal, Halt, Traffic } from './traffic';
+import { RIDING, WAITING, WAITING_SEATED, turnOf } from './folk';
 
 interface Spot { x: number; z: number }
 /** How high the bench of a shelter is. */
@@ -116,10 +118,10 @@ export class Transit {
       const car = this.put('bus', k, mesh, l.color, 2.75), b: Bus = { car, line, next: i, open: 0, stood: 0, riders: SEATS.map((_, j) => j && (j * 3 + n) % 5 < 2 ? this.someone() : undefined) };
       this.buses.push(b); this.head(b, i);
     } });
-    for (let n = 0; n < kerb.ranks.length - 2; n++) { const k = kerb.ranks[n], car = this.put('taxi', k, this.dress(finished(crafted('body', () => fleetMesh('taxi', 0))), 'car'), 0xf2c230, 1.86), t: Taxi = { car, stood: 0, stay: 12 + n * 9, free: true }; this.taxis.push(t); this.stand(t, k); }
+    for (let n = 0; n < kerb.ranks.length - 2; n++) { const k = kerb.ranks[n], car = this.put('taxi', k, this.dress(finished(crafted('body', () => fleetMesh('taxi', 0))), 'car'), 0xf2c230, 2.1), t: Taxi = { car, stood: 0, stay: 12 + n * 9, free: true }; this.taxis.push(t); this.stand(t, k); }
   }
   private someone(): Look { return { ...randomLook(), bag: 0 }; }
-  private dress(mesh: THREE.Mesh, kind: 'bus' | 'car') { mesh.rotation.order = 'YXZ'; mesh.add(vehicleLamps(kind)); return mesh; }
+  private dress(mesh: THREE.Mesh, kind: 'bus' | 'car') { mesh.rotation.order = 'YXZ'; mesh.add(vehicleLamps(kind, 0.02, mesh)); return mesh; }
   private put(kind: 'bus' | 'taxi', k: Kerb, mesh: THREE.Mesh, color: number, half: number) {
     const f = this.net.frame(k.edge, k.s - k.dir * 5, -k.dir * k.edge.spec.lane); this.traffic.clear(f.x, f.z, 13);
     const car = this.traffic.make(kind, color, k.edge, k.dir, k.s - k.dir * 5, half); car.role = kind; car.mesh = mesh;
@@ -253,13 +255,13 @@ export class Transit {
       this.slot = o.bus.riders[0] ? o.bus.riders.findIndex(r => !r) : 0; if (this.slot < 0) { this.slot = 0; o.bus.riders[0] = undefined; }
       p.restAt({ id: 'bus', group: 'bus', kind: 'dining', label: 'Get off', x: p.x, y: p.y, z: p.z, rot: p.rot, exitX: p.x, exitZ: p.z, seat: COACH_SEATS.bus } as RestSpot);
       this.say(`Bus ${BUS_LINES[o.bus.line].no}, ${BUS_LINES[o.bus.line].name}. Next stop ${this.stopOf(o.bus, o.bus.next + 1).name}`, 4);
-    } else { p.carSeat = 'guest'; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
+    } else { p.carSeat = 'guest'; p.carRoom = (o.taxi!.car.mesh?.userData.glance as Glance | undefined)?.seats; p.seatIndex = 2; p.seatForward = 0; this.say('Where to? Pick a place on the map', 4); }
     this.seat(); this.relocated(p.x, p.z); if (o.taxi) this.choose?.(); return true;
   }
   /** Step down on to the pavement. */
   private alight() {
     const p = this.player, { x, z } = this.out(); this.trip = undefined; this.aboard = undefined; this.wants = false;
-    if (p.restSpot) p.restAt(undefined); p.carSeat = undefined; p.seatIndex = 0; p.seatPitch = p.seatSlope = 0;
+    if (p.restSpot) p.restAt(undefined); p.carSeat = undefined; p.carRoom = undefined; p.seatIndex = 0; p.seatPitch = p.seatSlope = 0;
     const q = this.bump(x, z); p.x = q.x; p.z = q.z; p.y = this.ground(q.x, q.z); p.vx = p.vz = 0; this.relocated(p.x, p.z);
   }
   private out(): Spot {
@@ -329,7 +331,7 @@ export class Transit {
   }
   /** Something that has been held up far too long, with nobody looking, is put back on the road a little farther on. */
   private unstick(c: Car) {
-    const h = c.halt; if (!h || c.halted || c.waited < 50 || c.turn || (this.aboard && (this.aboard.bus ?? this.aboard.taxi)!.car === c) || !this.traffic.hidden(c.x, c.z)) return;
+    const h = c.halt; if (!h || c.halted || c.waited < (c.turn ? 75 : 50) || (this.aboard && (this.aboard.bus ?? this.aboard.taxi)!.car === c) || !this.traffic.hidden(c.x, c.z)) return;
     const s = h.at - h.dir * 6, f = this.net.frame(h.edge, s, -h.dir * h.edge.spec.lane); if (!this.traffic.hidden(f.x, f.z)) return;
     const { goal, halt } = c; this.traffic.drop(c); this.traffic.clear(f.x, f.z, 12); this.traffic.enter(c, h.edge, h.dir, s, f.x, f.z, Math.atan2(f.tx * h.dir, f.tz * h.dir), 2); c.goal = goal; c.halt = halt;
   }
@@ -360,7 +362,7 @@ export class Transit {
     const walker = (w: Walker, i: number, k?: Kerb) => {
       if (w.state === 'leave' && w.pause > 0) return;
       const slot = k?.slots[w.slot], still = w.state === 'wait' || (w.state === 'board' && w.pause > 0);
-      if (still && slot) { chars.draw(slot.x, slot.y ?? this.ground(slot.x, slot.z), slot.z, slot.ry + (slot.sit ? 0 : 0.35 * Math.sin(time * 0.21 + i * 2)), w.look, pose(time * 1.5 + i * 3, { sitting: slot.sit, seat: slot.sit ? SHELTER_SEAT : undefined, umbrella: wet && !slot.sit })); return; }
+      if (still && slot) { chars.draw(slot.x, slot.y ?? this.ground(slot.x, slot.z), slot.z, slot.ry + (slot.sit ? 0 : 0.35 * Math.sin(time * 0.21 + i * 2)), w.look, pose(time * 1.5 + i * 3, { sitting: slot.sit, seat: slot.sit ? SHELTER_SEAT : undefined, umbrella: wet && !slot.sit, deed: turnOf(slot.sit ? WAITING_SEATED : WAITING, time, i * 3.7) })); return; }
       let left = w.run;
       for (let n = 1; n < w.path.length; n++) { const a = w.path[n - 1], b = w.path[n], l = Math.hypot(b.x - a.x, b.z - a.z); if (left <= l || n === w.path.length - 1) { const u = l ? Math.min(1, left / l) : 1, x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u; chars.draw(x, this.ground(x, z), z, Math.atan2(b.x - a.x, b.z - a.z), w.look, pose(w.run * 4.4, { stride: 1, lookAround: 0, umbrella: wet })); return; } left -= l; }
     };
@@ -368,7 +370,7 @@ export class Transit {
     this.loose.forEach((w, i) => walker(w, i));
     for (const b of this.buses) {
       const c = b.car; if (Math.hypot(c.x - p.x, c.z - p.z) > 85) continue;
-      b.riders.forEach((r, i) => { if (!r || (this.aboard?.bus === b && i === this.slot)) return; const [u, v] = SEATS[i], q = this.top(c, u, v); chars.draw(q.x, q.y + 0.012, q.z, c.rot, r, pose(time * 1.4 + i * 2, { sitting: true, seat: 0.4, lookAround: 0.7 * Math.sin(time * 0.31 + i * 1.7), umbrella: wet && i % 2 === 0 })); });
+      b.riders.forEach((r, i) => { if (!r || (this.aboard?.bus === b && i === this.slot)) return; const [u, v] = SEATS[i], q = this.top(c, u, v); chars.draw(q.x, q.y + 0.012, q.z, c.rot, r, pose(time * 1.4 + i * 2, { sitting: true, seat: 0.4, lookAround: 0.7 * Math.sin(time * 0.31 + i * 1.7), umbrella: wet && i % 2 === 0, deed: turnOf(RIDING, time, i * 5.3) })); });
     }
   }
 }

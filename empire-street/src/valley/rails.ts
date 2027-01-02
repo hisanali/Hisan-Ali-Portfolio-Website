@@ -17,6 +17,8 @@ export const RAIL_DECKS: Deck[] = RAILS.flatMap(deckOf);
 export const LEG = { dwell: 26, out: 16, under: 5, in: 15 }, HALF = LEG.dwell + LEG.out + LEG.under + LEG.in;
 /** Where the middle of the train stands at each station, where the tunnel's face is, and where the train is out of sight. */
 export const REST = [1, -6.6], FACE = [-75.3, -43.3], GONE = [-91, -58];
+/** Inside, the train runs on under the airport's side of the mountain. The line joins the other side at the far end of that. */
+export const DEEP = 30;
 /** Which way the engine points: into the mountain at the airport, out of it at Westgate. */
 export const AHEAD = [-1, 1] as const;
 
@@ -28,10 +30,12 @@ export function trainAt(t: number, out: Train = { at: 0, z: 0, doors: 0, under: 
   out.phase = u; out.trip = n; out.doors = 0; out.under = false; out.speed = 0; out.at = here;
   if (u < LEG.dwell) { out.z = REST[here]; out.doors = Math.max(0, Math.min(1, (u - 0.8) / 1.1, (LEG.dwell - 1.6 - u) / 1.1)); }
   else if (u < LEG.dwell + LEG.out) { const k = (u - LEG.dwell) / LEG.out; out.z = REST[here] + (GONE[here] - REST[here]) * pull(k); out.speed = Math.abs(GONE[here] - REST[here]) / LEG.out * pace(k); }
-  else if (u < LEG.dwell + LEG.out + LEG.under) { const late = u > LEG.dwell + LEG.out + LEG.under / 2; out.under = true; out.at = late ? there : here; out.z = GONE[out.at]; out.speed = 6; }
+  else if (u < LEG.dwell + LEG.out + LEG.under) { const k = (u - LEG.dwell - LEG.out) / LEG.under; out.under = true; out.at = 0; out.z = GONE[0] - DEEP * (here ? 1 - k : k); out.speed = DEEP / LEG.under; }
   else { const k = (HALF - u) / LEG.in; out.at = there; out.z = REST[there] + (GONE[there] - REST[there]) * pull(k); out.speed = Math.abs(GONE[there] - REST[there]) / LEG.in * pace(k); }
   return out;
 }
+/** Seconds to or from the moment the line joins the other side. */
+export function seam(tr: Train) { return Math.abs(tr.phase - LEG.dwell - LEG.out - (tr.trip % 2 ? 0 : LEG.under)); }
 /** Seconds until the train next opens its doors at a station. Zero while it stands there. */
 export function due(t: number, at: number) { const u = ((t % (2 * HALF)) + 2 * HALF) % (2 * HALF), from = at * HALF; return u >= from && u < from + LEG.dwell - 3 ? 0 : (from - u + 2 * HALF) % (2 * HALF); }
 export const stationName = (at: number) => RAILS[at].name;

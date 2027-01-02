@@ -2,8 +2,10 @@
 // that ends up on the grass behind. Each is drawn once and shared by every garden that has one.
 // Runs (fences, paths, drives) lie along local x; everything else faces local +z. Ground is 0.
 
+import type { DeedName } from '../gfx/people/deeds';
 import * as THREE from 'three';
-import { Builder, shade } from '../gfx/builder';
+import { Builder, crafted, shade } from '../gfx/builder';
+import { shorthand } from '../gfx/finish';
 import { carGeometry } from '../gfx/models';
 import { styleGeometry, type CarStyle } from '../gfx/car-styles';
 import { tree } from '../gfx/trees';
@@ -81,7 +83,7 @@ const chair = (b: Builder, x: number, z: number, ry: number, c: number) => { b.p
 const hen = (b: Builder, x: number, z: number, ry: number, c: number) => { b.push(x, 0, z, ry); b.sphere(0.12, c, 0, 0.19, 0, { seg: 7, rings: 5, sz: 1.35 }); b.cone(0.08, 0.16, shade(c, -0.15), 0, 0.24, -0.16, { seg: 5, rx: -0.9 }); b.sphere(0.065, c, 0, 0.34, 0.13, { seg: 6, rings: 5 }); b.sphere(0.028, 0xc9402f, 0, 0.41, 0.13, { seg: 5, rings: 4 }); b.cone(0.022, 0.05, 0xe8a93c, 0, 0.32, 0.18, { seg: 4, rx: Math.PI / 2 }); for (const s of [-1, 1]) b.box(0.015, 0.1, 0.015, 0xe8a93c, s * 0.04, 0, 0); b.pop(); };
 
 /** Somebody who belongs with it: where they are and what they are doing. */
-export interface Role { u: number; v: number; y?: number; ry: number; doing: 'sit' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'; seat?: number; recline?: boolean }
+export interface Role { u: number; v: number; y?: number; ry: number; doing: 'sit' | 'tend' | 'water' | 'jump' | 'swim' | 'stand' | 'grill'; seat?: number; recline?: boolean; deed?: DeedName; at?: readonly [number, number, number] }
 export interface Feature {
   hw: number; hd: number;
   /** How far the ground may fall across it. Things on a deck or legs forgive more than things on grass. */
@@ -112,7 +114,7 @@ export const FEATURES = {
       b.cyl(0.3, 0.2, 0.24, 0x2f3636, -1.45, 0.72, -1.2, { seg: 12 }); b.sphere(0.3, 0x9f4336, -1.45, 0.98, -1.34, { seg: 10, rings: 6, sy: 0.7 }); for (let i = 0; i < 3; i++) b.box(0.03, 0.8, 0.03, IRON, -1.45 + 0.2 * Math.cos(i * 2.1), 0.04, -1.2 + 0.2 * Math.sin(i * 2.1)); lit.cyl(0.24, 0.24, 0.02, 0xff8a42, -1.45, 0.962, -1.18, { seg: 10 });
       lit.sphere(0.09, 0xffd48a, 0, 0.92, 0, { seg: 7, rings: 5 }); b.cyl(0.09, 0.09, 0.05, IRON, 0.02, 0.82, -0.2, { seg: 7 });
     } },
-  veg: { hw: 1.9, hd: 1.5, fall: 0.5, solid: [[0, -0.75, 1.55, 0.45], [0, 0.85, 1.55, 0.45]], roles: [{ u: 0.4, v: 0.08, ry: Math.PI, doing: 'tend' }],
+  veg: { hw: 1.9, hd: 1.5, fall: 0.5, solid: [[0, -0.75, 1.55, 0.45], [0, 0.85, 1.55, 0.45]], roles: [{ u: 0.4, v: 0.08, ry: Math.PI, doing: 'tend', deed: 'hoe' }],
     build: b => {
       for (const [z, crop] of [[-0.75, 0], [0.85, 1]]) {
         b.box(3.1, 0.62, 0.92, WOOD, 0, -0.32, z, { r: 0.02 }); b.box(2.94, 0.04, 0.76, SOIL, 0, 0.29, z);
@@ -143,7 +145,7 @@ export const FEATURES = {
     for (const [x, a] of [[-0.7, 0.16], [0.7, -0.28]]) { b.push(x, 2.2, 0); for (const s of [-1, 1]) b.box(0.02, 1.7, 0.02, 0xc8b88f, s * 0.2, -0.85 - 0.85 * Math.cos(a), -0.85 * Math.sin(a), { rx: a }); b.box(0.5, 0.05, 0.24, PALE, 0, -1.72 * Math.cos(a), -1.7 * Math.sin(a), { rx: a }); b.pop(); }
     b.box(1.1, 0.1, 0.42, 0xe0a848, 0.1, 0, 0.92, { r: 0.03 }); b.box(0.96, 0.05, 0.3, 0xe3cf9b, 0.1, 0.09, 0.92); b.sphere(0.13, 0x4c6687, 1.35, 0.12, 0.85, { seg: 8, rings: 6 });
   } },
-  washing: { hw: 2.2, hd: 0.45, fall: 0.6, solid: [[-2.05, 0, 0.1, 0.1], [2.05, 0, 0.1, 0.1]], roles: [{ u: 0.6, v: 0.62, ry: Math.PI, doing: 'stand' }], build: b => {
+  washing: { hw: 2.2, hd: 0.45, fall: 0.6, solid: [[-2.05, 0, 0.1, 0.1], [2.05, 0, 0.1, 0.1]], roles: [{ u: 0.6, v: 0.62, ry: Math.PI, doing: 'stand', deed: 'hang', at: [0.17, 1.84, 0.32] }], build: b => {
     for (const s of [-1, 1]) { b.box(0.09, 2.3, 0.09, WHITE, s * 2.05, -0.4, 0); b.box(0.09, 0.07, 0.8, WHITE, s * 2.05, 1.8, 0); }
     b.push(0, 1.84, 0.3); washing(b, 4.1, 3); b.pop(); b.push(0, 1.84, -0.3); washing(b, 4.1, 1); b.pop(); b.lathe([[0.2, 0], [0.26, 0.26], [0.24, 0.27]], PALE, 0.9, 0, 0.1, { seg: 9 }); b.sphere(0.2, 0xf0e6d2, 0.9, 0.28, 0.1, { seg: 7, rings: 4, sy: 0.4 });
   } },
@@ -167,7 +169,7 @@ export const FEATURES = {
     b.cyl(0.4, 0.4, 0.08, 0x3a332e, 0, 0, 0, { seg: 10 }); for (let i = 0; i < 4; i++) b.cyl(0.045, 0.055, 0.62, DARK, 0.1 * Math.cos(i * 1.6), 0.02, 0.1 * Math.sin(i * 1.6), { seg: 6, rx: 0.62 * Math.sin(i * 1.6), rz: -0.62 * Math.cos(i * 1.6) });
     lit.cone(0.17, 0.52, 0xff9a3c, 0, 0.12, 0, { seg: 6 }); lit.cone(0.1, 0.34, 0xffd27a, 0.07, 0.12, 0.1, { seg: 5 }); lit.cone(0.09, 0.3, 0xffb452, -0.1, 0.12, -0.05, { seg: 5 });
     for (const x of [-1.15, 1.12]) b.cyl(0.2, 0.21, 1.2, WOOD, x, -0.4, x < 0 ? 0.15 : 0.3, { rx: Math.PI / 2, seg: 9 });
-    b.cyl(0.2, 0.21, 1.2, WOOD, 0.05, -0.4, -1.2, { rz: Math.PI / 2, seg: 9 });
+    b.cyl(0.2, 0.21, 1.2, WOOD, 0.05, -0.47, -1.2, { rz: Math.PI / 2, seg: 9 });
   } },
   treehouse: { hw: 1.7, hd: 1.7, fall: 0.9, light: [0, 3, 0.8], solid: [[0, 0, 0.32, 0.32], [0.75, 1.2, 0.3, 0.12]], build: (b, lit) => {
     b.cyl(0.24, 0.36, 3.6, 0x6d4f3b, 0, -0.5, 0, { seg: 8 }); b.box(2.7, 0.12, 2.6, WOOD, 0, 2.1, 0, { r: 0.02 }); for (const s of [-1, 1]) for (const q of [-1, 1]) b.box(0.1, 1.6, 0.1, DARK, s * 0.62, 0.9, q * 0.6, { rz: -s * 0.72, rx: q * 0.72 });
@@ -182,7 +184,8 @@ export const FEATURES = {
 export type FeatureKind = keyof typeof FEATURES;
 
 /** The cars that stand on people's drives. */
-export const CAR_PAINTS: { paint: number; style?: CarStyle }[] = [{ paint: 0xb24d3e, style: 'bubble' }, { paint: 0x7f9a8c, style: 'estate' }, { paint: 0xe0a13c, style: 'buggy' }, { paint: 0x4c6687 }, { paint: 0x5f7a4c, style: 'offroad' }, { paint: 0x4f8f97, style: 'camper' }, { paint: 0x6b3b46, style: 'limousine' }, { paint: 0xc4573f, style: 'coupe' }];
+export const CAR_PAINTS: { paint: number; style?: CarStyle }[] = [{ paint: 0xb24d3e, style: 'bubble' }, { paint: 0x7f9a8c, style: 'estate' }, { paint: 0xe0a13c, style: 'buggy' }, { paint: 0x4c6687 }, { paint: 0x5f7a4c, style: 'offroad' }, { paint: 0x4f8f97, style: 'camper' }, { paint: 0x6b3b46, style: 'limousine' }, { paint: 0xc4573f, style: 'coupe' },
+  { paint: 0x1b1d21, style: 'baron' }, { paint: 0x6f7a5c, style: 'fellrunner' }, { paint: 0xf0ede6, style: 'grandee' }, { paint: 0xb4bac0, style: 'solenne' }, { paint: 0x8a2b22, style: 'drover' }, { paint: 0xd9b13b, style: 'falchion' }, { paint: 0xeeebe4, style: 'halcyon' }, { paint: 0x8c1a22, style: 'larkspur' }];
 const garage = (b: Builder, lit: Builder, k: number) => {
   const wall = [0xdcc7a0, 0xa85f48, 0x9db0a5][k], doorC = [0x3f6b62, WHITE, 0x8a4a3c][k], roof = [0x8a4a3c, 0x5f6a63, 0x6d5a4d][k], w = 3.1, d = 5.2;
   b.box(w, 4.7, d, wall, 0, -2.4, 0, { r: 0.02 });
@@ -233,12 +236,12 @@ export function gardenKinds(flock: Flock) {
   kind('tread', b => { b.box(0.36, 0.5, 1.3, SLAB, 0, -0.5, 0, { r: 0.03 }); b.box(0.34, 0.42, 1.12, shade(SLAB, -0.12), -0.02, -0.55, 0); }, { radius: 1, shadow: false });
   for (const g of GATES) kind(g, (b, lit) => gate(b, lit, g), { radius: 1.2 });
   for (const k of [0, 1, 2]) kind('garage' + k, (b, lit) => garage(b, lit, k), { radius: 3.4, nearRange: 56, farRange: 300, far: plain(b => { b.box(3.1, 4.7, 5.2, [0xdcc7a0, 0xa85f48, 0x9db0a5][k], 0, -2.4, 0); b.box(2.5, 2.1, 0.1, [0x3f6b62, WHITE, 0x8a4a3c][k], 0, 0, 2.62); if (k === 1) b.box(3.3, 0.2, 5.4, 0x5f6a63, 0, 2.3, 0); else b.fin([[-1.85, -0.2], [1.85, -0.2], [0, 1.1]], 5.6, [0x8a4a3c, 0, 0x6d5a4d][k], 0, 2.35, 0); }) });
-  for (const [k, { paint: c, style }] of CAR_PAINTS.entries()) flock.kind('parked' + k, { near: style ? styleGeometry(style, c, true) : carGeometry(c), nearRange: 52, radius: 2.4, farRange: 170, far: plain(b => { b.box(1.7, 0.6, 3.7, c, 0, 0.25, 0); b.box(1.4, 0.5, 1.9, 0x4e6068, 0, 0.85, -0.2); }) });
+  for (const [k, { paint: c, style }] of CAR_PAINTS.entries()) flock.kind('parked' + k, { near: style ? styleGeometry(style, c, true) : shorthand(crafted('body', () => carGeometry(c)).clone()), nearRange: 52, radius: 2.4, farRange: 170, far: plain(b => { b.box(1.7, 0.6, 3.7, c, 0, 0.25, 0); b.box(1.4, 0.5, 1.9, 0x4e6068, 0, 0.85, -0.2); }) });
   for (const [name, f] of Object.entries(FEATURES) as [FeatureKind, Feature][]) { const g = made(f.build); if (name === 'washing') loosen(g.near, 1.84); kind('yard-' + name, f.build, { ...g, radius: Math.max(f.hw, f.hd) }); }
   kind('deck', deck, { radius: 3, nearRange: 60, farRange: 200, far: plain(b => { b.box(4.6, 0.2, 2.5, WOOD, 0, -0.14, -1.25); b.box(4.6, 0.8, 0.06, WHITE, 0, 0.1, -2.42); for (const s of [-1, 1]) b.box(0.2, 5, 0.2, DARK, s * 2.1, -5.1, -2.35); }) });
   kind('letterbox', b => { b.box(0.09, 1.5, 0.09, DARK, 0, -0.4, 0); b.box(0.28, 0.24, 0.42, 0xb24d3e, 0, 1.08, 0.04, { r: 0.05 }); b.box(0.2, 0.03, 0.02, WHITE, 0, 1.22, 0.26); b.box(0.02, 0.2, 0.09, 0xe0a848, 0.155, 1.2, 0.05); }, { radius: 0.4 });
   kind('birdbath', b => { b.lathe([[0.22, -0.2], [0.2, 0.06], [0.08, 0.16], [0.07, 0.62], [0.32, 0.74], [0.34, 0.8], [0.28, 0.78]], SLAB, 0, 0, 0, { seg: 12 }); b.cyl(0.29, 0.29, 0.02, WATER, 0, 0.77, 0, { seg: 12 }); b.sphere(0.06, 0x7a4c38, 0.27, 0.87, 0.05, { seg: 6, rings: 4 }); b.sphere(0.04, 0xe2694f, 0.24, 0.93, 0.08, { seg: 5, rings: 4 }); }, { radius: 0.4 });
   kind('barrow', b => { b.box(0.62, 0.26, 0.8, 0x3f6b62, 0, 0.28, 0, { r: 0.04 }); b.sphere(0.32, SOIL, 0, 0.5, 0, { seg: 8, rings: 5, sy: 0.35 }); b.cyl(0.17, 0.17, 0.07, 0x3a3a38, -0.035, 0.17, 0.58, { rz: Math.PI / 2, seg: 10 }); for (const s of [-1, 1]) { b.box(0.045, 0.045, 1.5, PALE, s * 0.24, 0.3, -0.3, { rx: -0.08 }); b.box(0.045, 0.3, 0.045, PALE, s * 0.24, 0, -0.35); } b.sphere(0.12, PETAL[1], 0.1, 0.62, 0.1, { seg: 6, rings: 4 }); b.sphere(0.12, PETAL[0], -0.13, 0.6, -0.08, { seg: 6, rings: 4 }); }, { radius: 0.9 });
-  kind('apple', b => { tree(b, 0.72, 4, 'park'); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.78 + 0.15 * Math.sin(i * 3); b.sphere(0.075, i % 3 ? 0xd8493a : 0xe8b04a, r * Math.cos(a), 1.35 + 0.11 * i * 0.6, r * Math.sin(a), { seg: 6, rings: 4 }); } }, { radius: 1.4, leaf: true, farRange: 180, far: plain(b => { b.sphere(1, 0x6f9650, 0, 1.75, 0, { seg: 6, rings: 4, sy: 0.85 }); b.cyl(0.09, 0.13, 1.7, 0x6d4f3b, 0, 0, 0, { seg: 4 }); }) });
+  kind('apple', b => { tree(b, 0.72, 4, 'park'); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.52 + 0.08 * Math.sin(i * 3); b.sphere(0.075, i % 3 ? 0xd8493a : 0xe8b04a, r * Math.cos(a), 1.35 + 0.11 * i * 0.6, r * Math.sin(a), { seg: 6, rings: 4 }); } }, { radius: 1.4, leaf: true, farRange: 180, far: plain(b => { b.sphere(1, 0x6f9650, 0, 1.75, 0, { seg: 6, rings: 4, sy: 0.85 }); b.cyl(0.09, 0.13, 1.7, 0x6d4f3b, 0, 0, 0, { seg: 4 }); }) });
 }
 export const CAR_KINDS = CAR_PAINTS.length;

@@ -13,13 +13,14 @@ export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
   uNight: { value: 0 }, uFog: { value: 0 }, uDeep: { value: 0 }, uMoon: { value: 0 }, uWild: { value: 0 }, /* uWild: 1 in the depth of Hollow Wood */ /* uMoon: 1 out on the gallery behind the Far Bank, on a clear night; uDeep: 1 in the Undermarket, where there is no sky */ // how far night has fallen, and how much thicker the air is than at dusk
-  uBoat: { value: new THREE.Vector4() }, // the ferry's own lantern, which goes where she goes: where, and how bright
+  uBoat: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) }, // the lanterns in the bows of the ferry and the two working boats, which go where they go: where, and how bright
   uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
+  uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3(0, 0, 1) }, // the lamps of the motor car: from where, how bright, and which way
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   uReflW: { value: null }, uReflWM: { value: new THREE.Matrix4() }, uReflWOn: { value: 0 }, // the same, taken from the level of the water
 };
-export const WATER_Y = -0.75, HULLS = 10;
+export const WATER_Y = -0.75, HULLS = 12;
 // Four crossing swells: [direction x, z, wavelength, height, phase]. The water mesh, its shading and the boats all read these.
 const SWELL = [[-0.82, 0.57, 7.3, 0.020, 0], [-0.31, 0.95, 4.7, 0.014, 1.7], [-0.97, -0.24, 2.9, 0.008, 4.1], [0.44, 0.90, 1.9, 0.0045, 2.6]].map(([x, z, l, a, f]) => { const k = 6.28318 / l, n = Math.hypot(x, z); return { x: x / n * k, z: z / n * k, a, w: Math.sqrt(9.81 * k) * 0.72, f }; });
 const calm = x => { const t = Math.min(1, Math.max(0, (x + 34) / 5)); return 1 - 0.5 * t * t * (3 - 2 * t); }; // the basin and canal lie quieter than the river
@@ -40,7 +41,7 @@ const IRR_SCALE = 7;
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength.
  *  A lamp marked `deep` burns under the houses and lights only what is dug out there (2: it hangs at the door and does both).
  *  The river city and the Drowned Quarter each have their own; `useVolume` says which one the eye is in. */
-export const CITY = { o: new THREE.Vector3(-106, -1, -52), cs: 0.75, csy: 0.8, nx: 192, ny: 20, nz: 152 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true }, STATION = { o: new THREE.Vector3(30, -12.5, 40.5), cs: 0.5, csy: 0.5, nx: 84, ny: 32, nz: 52, down: true };
+export const CITY = { o: new THREE.Vector3(-106, -1, -52), cs: 0.75, csy: 0.8, nx: 192, ny: 20, nz: 250 }, DROWN = { o: new THREE.Vector3(-141.4, -6.4, -170.6), cs: 0.6, csy: 0.6, nx: 148, ny: 27, nz: 145, cellar: true }, STATION = { o: new THREE.Vector3(30, -12.5, 40.5), cs: 0.5, csy: 0.5, nx: 84, ny: 32, nz: 52, down: true };
 export function useVolume(v) { if (U.uVolIrr.value === v.irr) return; U.uVolIrr.value = v.irr; U.uVolDir.value = v.dir; U.uVolMin.value.copy(v.o); U.uVolInv.value.set(1 / (v.nx * v.cs), 1 / (v.ny * v.csy), 1 / (v.nz * v.cs)); }
 /** Lamps with a `level` can be lit and put out: this turns one up or down and works the change into the volume that holds it. */
 export function setLamp(L, level) { if (L.level === level) return; const k = level - L.level; L.level = level; L.shift?.(k); }
@@ -99,9 +100,9 @@ export async function bakeVolume(v, rooms = []) {
   }
   // shop rooms: the people inside are lit by that room's own two lamps
   for (const s of rooms) {
-    const a = new THREE.Vector3(s.walk ? s.walk.x0 : 0.1, 0, -s.D).applyMatrix4(s.frame), b = new THREE.Vector3(s.walk ? s.walk.x1 : s.w - 0.1, s.GH, s.walk ? -0.3 : -0.9).applyMatrix4(s.frame), L = s.lamps.map(l => [new THREE.Vector3(...l).applyMatrix4(s.frame), l[3]]), lo = a.clone().min(b), hi = a.clone().max(b), idx = (v, c) => Math.ceil((v - c) / cs - 0.5);
+    const a = new THREE.Vector3(s.walk || s.up ? (s.walk ?? s.up).x0 : 0.1, 0, -s.D).applyMatrix4(s.frame), b = new THREE.Vector3(s.walk || s.up ? (s.walk ?? s.up).x1 : s.w - 0.1, s.GH, s.walk ? -0.3 : s.up ? s.up.part === 'stair' ? -4.95 : 0 : -0.9).applyMatrix4(s.frame), L = s.lamps.map(l => [new THREE.Vector3(...l).applyMatrix4(s.frame), l[3]]), lo = a.clone().min(b), hi = a.clone().max(b), idx = (v, c) => Math.ceil((v - c) / cs - 0.5);
     for (let k = idx(lo.z, o.z); o.z + (k + 0.5) * cs < hi.z; k++) for (let i = idx(lo.x, o.x); o.x + (i + 0.5) * cs < hi.x; i++) for (let j = 0; j < ny; j++) {
-      const y = o.y + (j + 0.5) * csy; if (y < lo.y - 0.6 || y > hi.y + 0.4) continue; const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, c = (k * ny + j) * nx + i; if (i < 0 || k < 0 || i >= nx || k >= nz) continue; if (!s.keep) { irr.fill(0, c * 3, c * 3 + 3); dir.fill(0, c * 3, c * 3 + 3); } sky[c] = s.sky ?? 0.14; if (s.keep) continue; /* a room whose lamps can be put out keeps only what they give it */
+      const y = o.y + (j + 0.5) * csy; if (y < lo.y - (s.up?.part === 'room' ? 0.15 : 0.6) || y > hi.y + 0.4) continue; const x = o.x + (i + 0.5) * cs, z = o.z + (k + 0.5) * cs, c = (k * ny + j) * nx + i; if (i < 0 || k < 0 || i >= nx || k >= nz) continue; if (!s.keep) { irr.fill(0, c * 3, c * 3 + 3); dir.fill(0, c * 3, c * 3 + 3); } sky[c] = s.sky ?? 0.14; if (s.keep) continue; /* a room whose lamps can be put out keeps only what they give it */
       for (const [p, w] of L) { const d2 = (p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2, e = w * 1.5 / (d2 + 0.6), d = Math.sqrt(d2) + 1e-3, t = (s.light.r + s.light.g + s.light.b) / 3 * e / d; irr[c * 3] += s.light.r * (e + 0.35); irr[c * 3 + 1] += s.light.g * (e + 0.35); irr[c * 3 + 2] += s.light.b * (e + 0.35); dir[c * 3] += (p.x - x) * t; dir[c * 3 + 1] += (p.y - y) * t; dir[c * 3 + 2] += (p.z - z) * t; }
     }
   }
@@ -118,7 +119,7 @@ export async function bakeVolume(v, rooms = []) {
       }
       if (n) { r /= n; g /= n; b /= n; x /= n; y /= n; z /= n; s /= n; } else s = v.down ? 0.035 : v.cellar && j < 9 ? 0.05 : j > 13 ? 0.9 : 0.5;
     }
-    const m = Math.max((r + g + b) / 3, 1e-4), p = c * 4, enc = v => Math.min(255, Math.sqrt(Math.max(0, v) / IRR_SCALE) * 255);
+    const m = Math.max((r + g + b) / 3, 1e-4), p = c * 4, own = v.hue ? Math.min(1, IRR_SCALE / Math.max(r, g, b, 1e-4)) : 1 /* firelight keeps its colour right up to the fire */, enc = v => Math.min(255, Math.sqrt(Math.max(0, v * own) / IRR_SCALE) * 255);
     A[p] = enc(r); A[p + 1] = enc(g); A[p + 2] = enc(b); A[p + 3] = Math.min(1, s) * 255;
     B[p] = (x / m * 0.5 + 0.5) * 255; B[p + 1] = (y / m * 0.5 + 0.5) * 255; B[p + 2] = (z / m * 0.5 + 0.5) * 255; B[p + 3] = 255;
   } };
@@ -180,7 +181,7 @@ export function patch(mat, opt = {}) {
         #endif
           vWP = (modelMatrix*q).xyz; }`);
     let f = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4], uBoat;\n${opt.pars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4], uBoat[3], uBeam; uniform vec3 uBeamD;\n${opt.pars || ''}`)
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = clamp(applyAir(gl_FragColor.rgb, vWP), 0.0, 48.0); // an edge sample can run away; keep it in range before it is blended`)
       .replace('#include <colorspace_fragment>', '');
     if (mat.isMeshStandardMaterial) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -193,17 +194,19 @@ export function patch(mat, opt = {}) {
         reflectedLight.directDiffuse += A.rgb*w*material.diffuseContribution*0.56;
         vec3 vw = normalize(cameraPosition-vWP), Hh = normalize(L+vw); float nh = max(dot(wN,Hh),0.0);
         float a2 = max(pow(material.roughness,4.0),0.004), dd = nh*nh*(a2-1.0)+1.0;
-        float fr = 0.04+0.96*pow(1.0-max(dot(vw,Hh),0.0),5.0);
+        float fr = 0.04+0.96*pow(1.0-clamp(dot(vw,Hh),0.0,1.0),5.0);
         vec3 F0 = mix(vec3(fr), material.diffuseColor, material.metalness);
         reflectedLight.directSpecular += A.rgb*F0*min(a2/(3.1416*dd*dd),14.0)*max(nl,0.0)*dl*0.32;
         float ao = mix(0.10,1.0,A.a);
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao;
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
-        if (uBoat.w > 0.0) { vec3 cv = uBoat.xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/6.5,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uBoat.w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
-        if (uNight > 0.5) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
+        for (int i = 0; i < 3; i++) if (uBoat[i].w > 0.0) { vec3 cv = uBoat[i].xyz-vWP; float cd = length(cv); if (cd > 6.5) continue; float cf = 1.0-cd/6.5; cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uBoat[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
+        if (uNight > 0.5 || uWild > 0.0) for (int i = 0; i < 4; i++) if (uCarry[i].w > 0.0) { vec3 cv = uCarry[i].xyz-vWP; float cd = length(cv), cf = clamp(1.0-cd/7.0,0.0,1.0); cv /= max(cd,1e-3); reflectedLight.directDiffuse += vec3(1.0,0.60,0.27)*uCarry[i].w*2.6*cf*cf/(0.35+cd*cd)*clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0)*material.diffuseContribution; }
+        if (uBeam.w > 0.0) { vec3 cv = uBeam.xyz-vWP; float cd = length(cv); cv /= max(cd,1e-3); float ca = dot(-cv,uBeamD); if (ca > 0.80 && cd < 34.0) { float cf = 1.0-cd/34.0, cs = 0.14*smoothstep(0.80,0.95,ca)+0.86*smoothstep(0.925,0.990,ca); reflectedLight.directDiffuse += vec3(1.0,0.80,0.52)*uBeam.w*34.0*cs*cf*cf/(3.2+0.085*cd*cd)*sqrt(clamp((dot(wN,cv)+wrap)/(1.0+wrap),0.0,1.0))*material.diffuseContribution; } }
         ${opt.lit || ''}
       }`);
     if (opt.edge) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= mix( smoothstep( 0.04, 0.30, dot( geometryNormal, geometryViewDir ) ), 1.0, smoothstep( -0.35, 0.25, dot( directLight.direction, geometryViewDir ) ) );\n float rake = dot( nonPerturbedNormal, directLight.direction ); vec3 clothN = normalize( mix( nonPerturbedNormal, geometryNormal, 0.15 + 0.85 * smoothstep( 0.10, 0.70, rake ) ) ); directLight.color *= smoothstep( -0.05, 0.22, rake );').replace(/(pointLightShadow[\s\S]*?RE_Direct\( directLight, geometryPosition, )geometryNormal/, '$1clothN')); /* a flame that only grazes the cloth would turn every thread of its folds into a black crag: there the shape of the sleeve decides, not its grain */ /* cloth seen edge-on is a pixel wide: a lamp on its far side would draw it as a string of bright dots */
+    if (opt.nmap) f = f.replace('#include <normal_fragment_maps>', opt.nmap);
     if (opt.normal) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${opt.normal}`);
     if (opt.rough) f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${opt.rough}`);
     if (opt.color) f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${opt.color}`);
@@ -230,7 +233,7 @@ float gWet, gPud;`,
       vec4 rc = uReflM*vec4(vWP,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.10,0.05);
       float lod = mix(4.2, 0.6, gPud); vec3 rcol = vec3(0.0);
       for (int i=0;i<5;i++){ float o = (float(i)-2.0); rcol += textureLod(uRefl, ruv+vec2(0.0,o*mix(0.030,0.004,gPud)), lod).rgb; }
-      rcol *= 0.2; float fz = 0.045+0.955*pow(1.0-max(dot(vw,mix(wN,vec3(0,1,0),0.75)),0.0),4.0);
+      rcol *= 0.2; float fz = 0.045+0.955*pow(1.0-clamp(dot(vw,mix(wN,vec3(0,1,0),0.75)),0.0,1.0),4.0);
       float k = clamp(fz*mix(0.75,1.35,gPud)*(0.35+0.65*gWet),0.0,0.9);
       reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, rcol, k); reflectedLight.directDiffuse *= 1.0-k*0.6; }`,
 };
@@ -254,14 +257,14 @@ export function makeWater() {
       normal = normalize((viewMatrix*vec4(normalize(vec3(sl.x,1.0,sl.y)),0.0)).xyz); }`,
     lit: `reflectedLight.directDiffuse += A.rgb*gFoam*0.05; reflectedLight.directDiffuse *= gShade;
       if (uReflWOn > 0.5) { vec4 rc = uReflWM*vec4(vWP.x,${WATER_Y.toFixed(2)},vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.30,0.42);
-        float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uReflW, ruv+vec2(0.0,(float(i)-1.5)*0.007), 0.8).rgb;
+        float fz = 0.04+0.96*pow(1.0-clamp(dot(vw,wN),0.0,1.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uReflW, ruv+vec2(0.0,(float(i)-1.5)*0.007), 0.8).rgb;
         reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.35+0.05,0.0,1.0)); }
       else if (uReflOn > 0.5) { vec4 rc = uReflM*vec4(vWP.x,0.0,vWP.z,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.35,0.5);
-        float fz = 0.04+0.96*pow(1.0-max(dot(vw,wN),0.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
+        float fz = 0.04+0.96*pow(1.0-clamp(dot(vw,wN),0.0,1.0),4.0); vec3 c = vec3(0.0); for(int i=0;i<4;i++) c += textureLod(uRefl, ruv+vec2(0.0,(float(i)-1.5)*0.012), 1.6).rgb;
         reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c*0.25, clamp(fz*1.2,0.0,1.0)); }
       reflectedLight.indirectSpecular *= mix(0.72,1.0,gShade);
       for (int i=0;i<4;i++) { vec4 R = uRoom[i]; vec2 q = min(vWP.xz-R.xy, R.zw-vWP.xz); if (min(q.x,q.y) > 0.0) { reflectedLight.indirectSpecular *= i == 3 ? 0.85 : 0.10; reflectedLight.indirectDiffuse *= i == 3 ? 1.0 : 0.2; /* the chapel roof lets the moon in */
-        if (i == 3) { vec3 r = reflect(-vw, normalize(wN*vec3(1.6,1.0,1.6))); if (r.y > 0.05) { vec2 h = vWP.xz+r.xz*(8.7/r.y)-vec2(-107.6,-131.6); float m = smoothstep(1.7,0.9,abs(h.x))*smoothstep(1.5,0.7,abs(h.y)); float fr = 0.05+0.95*pow(1.0-max(dot(vw,wN),0.0),4.0); reflectedLight.indirectSpecular += vec3(0.42,0.62,0.95)*m*fr*3.0; }
+        if (i == 3) { vec3 r = reflect(-vw, normalize(wN*vec3(1.6,1.0,1.6))); if (r.y > 0.05) { vec2 h = vWP.xz+r.xz*(8.7/r.y)-vec2(-107.6,-131.6); float m = smoothstep(1.7,0.9,abs(h.x))*smoothstep(1.5,0.7,abs(h.y)); float fr = 0.05+0.95*pow(1.0-clamp(dot(vw,wN),0.0,1.0),4.0); reflectedLight.indirectSpecular += vec3(0.42,0.62,0.95)*m*fr*3.0; }
           vec2 g = (vWP.xz-vec2(-106.9,-132.4))/vec2(1.7,1.3); reflectedLight.indirectDiffuse += vec3(0.024,0.038,0.056)*exp(-dot(g,g))*(0.8+0.5*vn(vWP.xz*2.3+uTime*0.5)); } } }` });
 }
 /** Boat timber. Vertex colour is the paint; wear, drips and the wet line at the actual water surface come from here. */

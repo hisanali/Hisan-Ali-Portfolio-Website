@@ -9,7 +9,7 @@ import { onBeachSeat, restById, restExit, type RestSpot } from '../config/rest';
 import type { CarAction } from './home-car';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
 import { ECON } from '../config/economy';
-import { burgerHold, TRAY_TABLE_Y } from '../gfx/characters';
+import { heldAt, TRAY_TABLE_Y } from '../gfx/characters';
 import { placeRoadCar } from '../world/street';
 import * as THREE from 'three';
 import type { Game } from '../core/game';
@@ -1072,8 +1072,8 @@ export class OnlineRoom {
         const [x, y, z, rot, look] = shown;
         const table = pose.mealTray && pose.sitting;
         const burger=kind==='burger'&&!pose.sitting&&!pose.mealTray&&!pose.groceryBasket;
-        const front = table ? 0.68 : look.scale * (burger?burgerHold.front:.46);
-        const itemY = table ? TRAY_TABLE_Y : y + look.scale * (pose.sitting ? 0.68 : burger?burgerHold.height:.74);
+        const on = heldAt(pose, kind), front = table ? 0.68 : look.scale * on.front;
+        const itemY = table ? TRAY_TABLE_Y : y + look.scale * on.up;
         this.pool.set(kind, item.slot, x + Math.sin(rot) * front, itemY, z + Math.cos(rot) * front, rot, burger?handBurgerScale:1);
       }
     }
@@ -1106,7 +1106,7 @@ export class OnlineRoom {
       let mesh = this.cars.get(car.id);
       if (!mesh) {
         mesh = car.pickup ? pickupMesh(car.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[car.kind](car.color);
-        mesh.add(vehicleLamps(car.pickup ? 'pickup' : car.kind, 0.025));
+        mesh.add(vehicleLamps(car.pickup ? 'pickup' : car.kind, 0.025, mesh));
         this.game.stage.scene.add(mesh);
         this.game.street.trackRoadVehicle(mesh);
         this.cars.set(car.id, mesh);

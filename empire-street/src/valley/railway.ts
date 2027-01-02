@@ -13,9 +13,11 @@ import { railing } from './park-kit';
 import { placer } from './placer';
 import { RAILS, railY } from './plan';
 import * as K from './rail-kit';
-import { AHEAD, EDGE, FACE, HALF, LEG, RAIL_DECKS, RAMP, WIDE, due, stationName, trainAt, type Train } from './rails';
+import { Bore, hollow } from './bore';
+import { AHEAD, EDGE, FACE, HALF, LEG, RAIL_DECKS, RAMP, WIDE, due, seam, stationName, trainAt, type Train } from './rails';
 import { solid } from './solids';
 import type { Town } from './town';
+import { RIDING, WAITING, turnOf } from './folk';
 
 export interface Stations { perches: Perch[]; missed: string[] }
 /** The doorway of each station's building, on the platform, and where a member of staff stands. */
@@ -84,7 +86,7 @@ export class Railway {
   private t = 0; private cars: { g: THREE.Group; off: number; doors: THREE.Group[] }[] = []; private axles: THREE.Object3D[] = []; private rods!: THREE.Object3D; private arms: THREE.Object3D[] = [];
   private puffs: THREE.InstancedMesh; private then: Train = trainAt(0); private m = new THREE.Matrix4(); private rolled = 0; private last = 0;
   private roof!: THREE.Object3D; private folk: { going: Traveller[]; coming: Traveller[]; riders: Look[] }[] = []; private guards: Look[];
-  private told = -1; private under = false;
+  private told = -1; private under = false; private bores: Bore[]; private deep = 0;
   readonly veil = document.createElement('div');
   constructor(private player: Player, private relocated: (x: number, z: number) => void, private say: (t: string, s?: number) => void, private ground: (x: number, z: number) => number, layer: HTMLElement) {
     const part = (f: (b: Builder, lit: Builder) => void, off: number) => {
@@ -102,6 +104,7 @@ export class Railway {
     this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshLambertMaterial({ color: 0xf3eee2 }), PUFFS); this.puffs.frustumCulled = false; this.group.add(this.puffs);
     this.guards = [0, 1].map(i => ({ ...staffLook({ shirt: i ? 0x4f7a6b : 0x2f4f6f, pants: 0x2b2f3a, hat: 'cap', hatColor: i ? 0x3f6b4c : 0x26364a }, i * 3 + 1), apron: 0 }));
     for (let k = 0; k < 6; k++) { const crowd = (n: number, line: number): Traveller[] => Array.from({ length: n }, (_, i) => ({ look: { ...randomLook(), bag: 0 }, line, from: { x: RAILS[line].x + EDGE + 1.3 + 0.7 * (i % 2), z: 0 }, door: i })); this.folk.push({ going: crowd(3, k % 2), coming: crowd(3, k % 2), riders: Array.from({ length: 3 }, () => ({ ...randomLook(), bag: 0 })) }); }
+    this.bores = RAILS.map((r, i) => new Bore(r, FACE[i], i ? 62 : 108)); for (const b of this.bores) this.group.add(b.group);
     this.veil.className = 'vl-veil'; layer.prepend(this.veil);
   }
   /** Which platform the player stands on, if any. */
@@ -140,24 +143,29 @@ export class Railway {
       this.seat(); this.player.animate(dt, 0, 1);
       if (this.train.at !== was) this.relocated(this.player.x, this.player.z);
       const face = FACE[this.train.at], z = this.player.z; this.under = this.train.under || z < face + 2.5 || (!!eye && eye.z < face + 1.2 && z < face + 16);
-    } else this.under = false;
+      const in_ = Math.max(0, Math.min(1, (face - (eye && Math.abs(eye.z - z) < 12 ? (eye.z + z) / 2 : z)) / 9)); this.deep = this.train.under ? 1 : in_;
+    } else { this.under = false; this.deep = 0; }
     // A word about the next train, once each time the player walks on to a platform.
     const on = this.riding ? -1 : this.platform;
     if (on >= 0 && this.told !== on) { const s = Math.round(due(seconds, on)); this.say(s ? `Next train for ${stationName(1 - on)} in ${Math.max(5, Math.round(s / 5) * 5)} seconds` : `This train is for ${stationName(1 - on)}`, 4); }
     this.told = on;
   }
   get dark() { return this.under; }
+  /** What a passenger sees in the tunnel: the lining, the train they sit in, and how much of it the steam hides. */
+  get sight() { return { lined: this.bores[this.train.at].lined, train: this.cars.every(c => c.g.visible), steam: Number(this.veil.style.opacity) }; }
+  /** What the tunnel does to the picture: how dark it is round the passenger, the light of the lamp they pass, and the room there is for the eye. */
+  get tunnel() { const b = this.bores[this.train.at]; return this.under ? { deep: this.deep, lamp: b.lamplight(this.player.z), ...b.room } : undefined; }
   /** How near the engine is, how fast it runs, and whether it should whistle: for the ear. */
   sound() {
     const { at, z, phase, speed, under } = this.train, p = this.player, d = Math.hypot(RAILS[at].x - p.x, z + AHEAD[at] * K.ENGINE - p.z);
     return { near: under ? this.riding ? 0.7 : 0 : Math.max(0, 1 - d / 95), speed, whistle: (phase > LEG.dwell - 1.4 && phase < LEG.dwell - 0.6) || (phase > HALF - LEG.in + 1 && phase < HALF - LEG.in + 1.8) };
   }
   private chimney(tr: Train, out: { x: number; y: number; z: number }) { const r = RAILS[tr.at], z = tr.z + AHEAD[tr.at] * (K.ENGINE + 2.6); out.x = r.x; out.z = z; out.y = railY(r, z) + K.RAIL_TOP + 2.95; return !tr.under && z > FACE[tr.at] + 1; }
-  draw(chars: CharacterRenderer, time: number, behind: boolean) {
+  draw(chars: CharacterRenderer, time: number, behind: boolean, night = 0) {
     const { train } = this, r = RAILS[train.at], a = AHEAD[train.at], p = this.player, face = FACE[train.at];
     for (const c of this.cars) {
       const z = train.z + a * c.off, y0 = railY(r, z - 2.4), y1 = railY(r, z + 2.4);
-      c.g.visible = !train.under && z > face - 5; if (!c.g.visible) continue;
+      c.g.visible = this.riding || !train.under && z > face - 5; if (!c.g.visible) continue;
       c.g.position.set(r.x, (y0 + y1) / 2 + K.RAIL_TOP, z); c.g.rotation.set(0, a > 0 ? 0 : Math.PI, 0); c.g.rotateX(-a * Math.atan2(y1 - y0, 4.8));
       if (train.speed > 0.3) c.g.position.y += 0.008 * Math.sin(this.rolled * 3 + c.off);
       c.doors.forEach((d, i) => { const side = i < 2 ? -1 : 1, open = side * a > 0 ? train.doors : 0, k = Math.min(1, open * 3); d.position.x = side * (1.1 + 0.085 * k); d.position.z = (i % 2 ? 2.3 : -2.3) + (i % 2 ? -1 : 1) * 0.96 * open; });
@@ -176,7 +184,9 @@ export class Railway {
     }
     this.puffs.count = n; this.puffs.visible = n > 0; this.puffs.instanceMatrix.needsUpdate = true;
     if (Math.hypot(p.x - r.x, p.z - train.z) < 80 || RAILS.some(o => Math.hypot(p.x - o.x, p.z) < 70)) this.people(chars, time);
-    this.veil.style.opacity = this.under ? '1' : '0';
+    hollow.uBore.value.w = 0; this.bores.forEach((b, i) => b.open(this.riding && i === train.at, p.z, night));
+    // A cloud of the engine's own steam rolls over the coach where the line joins the other side.
+    this.veil.style.opacity = this.riding ? String(Math.max(0, Math.min(1, 1.35 - seam(train) / 0.75))) : '0';
   }
   private pose = (phase: number, stride = 0): Pose => ({ phase, stride, carrying: false, sitting: false, hop: 0, lookAround: stride ? 0 : 0.4 * Math.sin(phase * 0.23) });
   private people(chars: CharacterRenderer, time: number) {
@@ -184,7 +194,7 @@ export class Railway {
     GUARD.forEach((g, i) => {
       if (Math.hypot(g.x - this.player.x, g.z - this.player.z) > 70) return;
       const wave = train.at === i && phase > LEG.dwell - 4 && phase < LEG.dwell + 1.5;
-      chars.draw(g.x, RAIL_DECKS[i * 2].y, g.z, wave ? -Math.PI / 2 - 0.7 : -Math.PI / 2 + 0.5 * Math.sin(time * 0.13 + i * 2), this.guards[i], { ...this.pose(time * 1.5 + i), wave: wave ? 1 : 0 });
+      chars.draw(g.x, RAIL_DECKS[i * 2].y, g.z, wave ? -Math.PI / 2 - 0.7 : -Math.PI / 2 + 0.5 * Math.sin(time * 0.13 + i * 2), this.guards[i], { ...this.pose(time * 1.5 + i), deed: wave ? 'signal' : 'behind' });
     });
     // Three people come out of the station before each train and get on; three get off and walk in.
     const walk = (t: Traveller, way: { x: number; z: number }[], u: number, y: number) => {
@@ -201,15 +211,15 @@ export class Railway {
         const dz = rest + a * (i % 2 ? 2.3 : -2.3), wait = { x: r.x + EDGE + 1.5 + 0.55 * (i % 3), z: dz + (i - 1) * 0.75 }, sill = { x: r.x + EDGE - 0.2, z: dz }, coach = { x: r.x + 0.3, z: dz };
         const out = [inside, step, wait], from = -17 + i * 2.2, l = length(out) / 1.35, on = 10 + i * 1.7;
         if (clock < from) return; if (clock < from + l) { walk(t, out, clock - from, y); return; }
-        if (clock < on) { chars.draw(wait.x, y, wait.z, -Math.PI / 2 + 0.3 * (i - 1), t.look, this.pose(time * 1.5 + i * 2)); return; }
+        if (clock < on) { chars.draw(wait.x, y, wait.z, -Math.PI / 2 + 0.3 * (i - 1), t.look, { ...this.pose(time * 1.5 + i * 2), deed: turnOf(WAITING, time, i * 4.1) }); return; }
         walk(t, [wait, { x: sill.x + 0.6, z: dz }, sill, coach], clock - on, y);
       });
       crowd.coming.forEach((t, i) => { const dz = rest + a * (i % 2 ? 2.3 : -2.3); walk(t, [{ x: r.x + 0.3, z: dz }, { x: r.x + EDGE + 0.9, z: dz }, { x: step.x - 0.3 * i, z: step.z + 0.3 * (i - 1) }, inside], clock - 2.2 - i * 1.5, y); });
     }
     // Company in the open coach, all the way.
-    if (!train.under && Math.hypot(RAILS[train.at].x - this.player.x, train.z - this.player.z) < 80) {
+    if ((this.riding || !train.under) && Math.hypot(RAILS[train.at].x - this.player.x, train.z - this.player.z) < 80) {
       const r = RAILS[train.at], a = AHEAD[train.at], crowd = this.folk[((Math.floor((trip + (phase > LEG.dwell / 2 ? 1 : 0)) / 2) % 6) + 6) % 6];
-      crowd.riders.forEach((look, i) => { const [u, f] = K.BENCHES[[1, 2, 3][i]], z = train.z + a * (K.OPEN + u); if (z < FACE[train.at] - 1) return; chars.draw(r.x + a * [0.5, -0.4, 0.45][i], railY(r, z) + K.RAIL_TOP + K.FLOOR - 0.03, z, a * f > 0 ? 0 : Math.PI, look, { ...this.pose(time * 1.6 + i * 2), sitting: true, seat: COACH_SEATS.train, wave: i === 1 && train.speed > 1 ? 0.8 : 0 }); });
+      crowd.riders.forEach((look, i) => { const [u, f] = K.BENCHES[[1, 2, 3][i]], z = train.z + a * (K.OPEN + u); if (!this.riding && z < FACE[train.at] - 1) return; chars.draw(r.x + a * [0.5, -0.4, 0.45][i], railY(r, z) + K.RAIL_TOP + K.FLOOR - 0.03, z, a * f > 0 ? 0 : Math.PI, look, { ...this.pose(time * 1.6 + i * 2), deed: turnOf(RIDING, time, i * 5.9), sitting: true, seat: COACH_SEATS.train, wave: i === 1 && train.speed > 1 ? 0.8 : 0 }); });
     }
   }
 }

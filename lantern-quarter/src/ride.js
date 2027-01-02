@@ -2,13 +2,14 @@
 import * as THREE from '../vendor/three.module.js';
 import { Act, hand } from './hands.js';
 import { heightAt, resolve } from './layout.js';
-import { RAIL, STABLE, TIED, country } from './land.js';
+import { abroad, backs, clearWay, narrow, report, rideable, stood } from './traffic.js';
+import { GARAGE, RAIL, STABLE, TIED, country, rideKeep } from './land.js';
 import { Cord, HOOK, SEAT, Strip, Tack } from './tack.js';
 import { Kit } from './geo.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, M4 = THREE.Matrix4, { clamp, damp, lerp, smoothstep: smooth } = THREE.MathUtils, { sin, cos, abs, max, min, PI, hypot, sqrt, atan2 } = Math, TAU = PI * 2, wrap = a => a - TAU * Math.round(a / TAU), E = PI / 2;
 const X = new V(1, 0, 0), Y = new V(0, 1, 0), ONE = new V(1, 1, 1), a = new V(), b = new V(), c = new V(), d = new V(), e = new V(), q = new Q(), q1 = new Q(), q2 = new Q(), mA = new M4(), mB = new M4(), eu = new THREE.Euler();
-const SIDE = [0.90, 0.02], HEAD = [0.66, 1.06]; // where one stands to climb on, and to make friends, seen from the horse
+const SIDE = [0.76, 0.00], HEAD = [0.66, 1.06]; // where one stands to climb on, and to make friends, seen from the horse
 
 /** Values that change through time, eased where they rest and flowing where they do not. A key: [t, value or function, rest?]. */
 export class Track {
@@ -40,10 +41,14 @@ const LEG = [['LThigh', 'LCalf', 'LFoot', 'LToe0'], ['RThigh', 'RCalf', 'RFoot',
 /** Palm laid flat: at = the place touched, o = out from it, f = the way the fingers lie. */
 export const flat = (k, at, o, f, curl = 0.12) => { a.set(...o).normalize(); b.set(...f); b.addScaledVector(a, -b.dot(a)).normalize(); c.crossVectors(a, b); if (k === 'L') c.negate(); return { at, f: b.toArray(), s: c.toArray(), curl, r: 0.004 }; };
 
+const NONE = [];
+export const legs = hero => { const R = hero.rig, A = R.at, P = n => new V().setFromMatrixPosition(R.restW[A[n]]), rq = n => new Q().setFromRotationMatrix(R.restW[A[n]]); return LEG.map(n => { const [H, K, F, T] = n.map(P); return { n, l1: H.distanceTo(K), l2: K.distanceTo(F), d1: K.clone().sub(H).normalize(), d2: F.clone().sub(K).normalize(), q1: rq(n[0]), q2: rq(n[1]), q3: rq(n[2]), ball: T.clone().sub(F), toe: T.y }; }); };
+
+const h_ = o => !!o.h?.group.visible;
 export class Ride {
   constructor(roam, hero, scene, mats, sound, note, o = {}) {
     this.name = 'bay'; this.home = TIED; this.root = [RAIL.x + 0.052, RAIL.y - 0.03, TIED.z + 0.02]; Object.assign(this, o); this.o = roam; this.h = roam.h; this.hero = hero; this.sound = sound; this.note = note; this.tack ??= new Tack(this.h, mats); this.lead = new Lead(scene, mats, this.root); this.state = 'tied'; this.calm = false; this.k = 0; this.t = 0; this.act = null; this.F = new M4(); this.Fq = new Q(); this.G = new M4(); this.Gq = new Q(); this.hold = [null, null]; this.runT = 0; this.wasV = 0; this.feet = [0, 1].map(() => ({ p: new V(), q: new Q() })); this.shut = 0; this.told = false; this.fork = 0; this.rise = 0; this.up = 0; this.hook = { p: new V(), k: 0, yaw: 0 };
-    const R = hero.rig, A = R.at, P = n => new V().setFromMatrixPosition(R.restW[A[n]]), rq = n => new Q().setFromRotationMatrix(R.restW[A[n]]); this.leg = LEG.map(n => { const [H, K, F, T] = n.map(P); return { n, l1: H.distanceTo(K), l2: K.distanceTo(F), d1: K.clone().sub(H).normalize(), d2: F.clone().sub(K).normalize(), q1: rq(n[0]), q2: rq(n[1]), q3: rq(n[2]), ball: T.clone().sub(F), toe: T.y }; });
+    this.leg = legs(hero);
     roam.rider = this; this.tie();
   }
   get on() { return this.state === 'mount' || this.state === 'ride' || this.state === 'down'; }
@@ -52,7 +57,7 @@ export class Ride {
   tie() { const h = this.h; h.v = h.want = h.turn = 0; h.side = 0; h.place(this.home.x, this.home.z, this.home.yaw, heightAt); h.y0 = undefined; h.lookTo = null; h.update(1 / 60, heightAt); this.o.what = 'tied'; this.state = 'tied'; this.tied = true; this.lead.c.fresh = true; if (this.tack.rein) this.tack.rein.fresh = true; }
   reset() { this.leave(); this.calm = false; this.tie(); }
   /** Kept out of whatever is solid, and out of the other horse with all it draws. */
-  firm(p, r) { resolve(p, r, true); this.other?.block(p, r); }
+  firm(p, r) { if (!this.car && p.z < GARAGE.z1 + 0.6 + r && p.x > -106 && p.x < -96) p.z = GARAGE.z1 + 0.6 + r; /* no horse goes in with the motor car, nor down the slit beside it */ resolve(p, r, true); if (r > 0.31) rideKeep(p, r); for (const o of this.others || NONE) o.block(p, r); }
   block(p, r) {
     const h = this.h; if (!h.group.visible) return; const s = sin(h.yaw), k = cos(h.yaw), dx = p.x - h.pos.x, dz = p.z - h.pos.z, f = clamp(dx * s + dz * k, -0.95, 1.05), ox = dx - s * f, oz = dz - k * f, l = hypot(ox, oz), R = r + 0.36; if (l >= R) return; const X = l > 1e-4 ? ox / l : k, Z = l > 1e-4 ? oz / l : -s; p.x += X * (R - l); p.z += Z * (R - l);
   }
@@ -107,7 +112,7 @@ export class Ride {
   // ---------------------------------------------------------------- up
   mount(pl) {
     const p = this.hero, T = this.tack, h = this.h; this.state = 'mount'; this.t = 0; this.len = 4.55; this.o.ridden = true; this.took = [false, false, false, false, false]; this.begin(pl); this.script(false);
-    this.act = new Act(p, this.F, function* () { while (true) yield { d: 1e9 }; }); this.act.mq.copy(this.Fq);
+    this.act = new Act(p, this.F, function* () { while (true) yield { d: 1e9 }; }); this.act.mq.copy(this.Fq); this.act.give = 0.14;
   }
   /** Where the feet and the hips are now, so that everything goes on from there. */
   begin(pl) {
@@ -118,12 +123,12 @@ export class Ride {
   script() {
     const I = this.tack.irons, iron = i => () => { const t = I[i].tread; return [t.x + SEAT[0], t.y + SEAT[1] + 0.016, t.z + SEAT[2] - 0.004, this.sole[i], this.heel[i], 0]; }, f = this.foot0, s = this.from, L0 = f[0], R0 = f[1], g = this.g0; this.sole = [-1.5, -0.2]; this.heel = [0, 0];
     // x, z, turned, hips, how much the saddle carries, bend of the back, twist
-    this.body = new Track([[0, [s[0], s[1], s[2], 0.888 + g, 0, 0.02, 0], 1], [0.55, [0.88, 0.05, -1.50, 0.888 + g, 0, 0.10, 0.15], 1], [1.45, [0.84, 0.03, -1.48, 0.90 + g, 0, 0.34, 0]], [1.80, [0.80, 0.03, -1.45, 0.96 + g, 0.15, 0.40, 0]], [2.35, [0.50, 0.02, -1.35, 1.55, 0.6, 0.50, 0]], [2.70, [0.36, -0.01, -1.15, 1.75, 1, 0.56, 0]], [3.10, [0.13, -0.03, -0.55, 1.825, 1, 0.48, 0]], [3.45, [0.01, -0.01, -0.08, 1.79, 1, 0.26, 0]], [3.95, [0, 0, 0, 1.655, 1, 0.04, 0], 1], [4.55, [0, 0, 0, 1.655, 1, 0.02, 0], 1]]);
+    this.body = new Track([[0, [s[0], s[1], s[2], 0.888 + g, 0, 0.02, 0], 1], [0.55, [0.74, 0, -1.38, 0.888 + g, 0, 0.05, 0.10], 1], [1.45, [0.70, -0.02, -1.20, 0.89 + g, 0, 0.12, 0]], [1.80, [0.62, -0.02, -1.20, 0.97 + g, 0.10, 0.19, 0]], [2.10, [0.48, -0.01, -1.15, 1.28, 0.50, 0.25, 0]], [2.40, [0.38, 0, -1.05, 1.56, 0.85, 0.29, 0]], [2.70, [0.31, -0.01, -0.90, 1.70, 1, 0.31, 0]], [3.00, [0.18, -0.02, -0.52, 1.745, 1, 0.29, 0]], [3.25, [0.07, -0.01, -0.20, 1.745, 1, 0.22, 0]], [3.55, [0.01, 0, -0.03, 1.71, 1, 0.12, 0]], [3.95, [0, 0, 0, 1.655, 1, 0.04, 0], 1], [4.55, [0, 0, 0, 1.655, 1, 0.02, 0], 1]]);
     // ball of the foot: x, y, z, the way it points, heel lifted, on the ground
-    this.path = [new Track([[0, L0, 1], [0.80, L0, 1], [1.10, [0.72, 0.72, 0.13, -1.5, 0.30, 0.2]], [1.42, iron(0), 1], [9, iron(0), 1]]),
-      new Track([[0, R0, 1], [0.30, R0, 1], [1.45, [R0[0], R0[1], R0[2], R0[3], 0.05, 1], 1], [1.72, [R0[0], R0[1], R0[2], R0[3], 0.55, 1]], [2.02, [0.80, 0.42, -0.10, -1.50, 0.75, 0]], [2.40, [0.66, 0.98, -0.42, -1.50, 0.95, 0]], [2.72, [0.52, 1.62, -0.78, -1.45, 1.10, 0]], [2.98, [0.10, 1.90, -0.86, -1.30, 1.10, 0]], [3.22, [-0.36, 1.72, -0.66, -0.75, 0.75, 0]], [3.48, [-0.50, 1.22, -0.18, -0.2, 0.35, 0]], [3.90, iron(1), 1], [9, iron(1), 1]])];
+    this.path = [new Track([[0, L0, 1], [0.80, L0, 1], [1.10, [0.60, 0.66, 0.16, -1.35, 0.30, 0.2]], [1.42, iron(0), 1], [9, iron(0), 1]]),
+      new Track([[0, R0, 1], [0.30, R0, 1], [1.45, [R0[0], R0[1], R0[2], R0[3], 0.05, 1], 1], [1.72, [R0[0], R0[1], R0[2], R0[3], 0.55, 1]], [2.02, [0.70, 0.32, -0.15, -1.25, 0.75, 0]], [2.32, [0.61, 0.76, -0.36, -1.20, 0.90, 0]], [2.60, [0.54, 1.12, -0.56, -1.10, 0.95, 0]], [2.84, [0.38, 1.50, -0.76, -0.92, 1.05, 0]], [3.05, [0.03, 1.735, -0.78, -0.72, 1.05, 0]], [3.26, [-0.32, 1.60, -0.58, -0.48, 0.80, 0]], [3.52, [-0.49, 1.20, -0.12, -0.22, 0.35, 0]], [3.90, iron(1), 1], [9, iron(1), 1]])];
     // which way the knees look: out from the middle, up, ahead
-    this.knee = [new Track([[0, [0.12, 0, 1], 1], [0.8, [0.12, 0.1, 1], 1], [1.2, [0.35, 0.9, 0.75]], [1.8, [0.40, 0.8, 0.8]], [2.7, [0.55, 0.2, 0.8]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]]), new Track([[0, [0.12, 0, 1], 1], [2.0, [0.15, 0, 1]], [2.6, [0.75, -0.1, 0.65]], [3.0, [0.9, 0.1, 0.45]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]])];
+    this.knee = [new Track([[0, [0.12, 0, 1], 1], [0.8, [0.12, 0.1, 1], 1], [1.2, [0.75, 0.75, 0.55]], [1.8, [0.80, 0.65, 0.55]], [2.7, [0.55, 0.2, 0.8]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]]), new Track([[0, [0.12, 0, 1], 1], [2.0, [0.15, 0, 1]], [2.6, [0.65, -0.45, 0.65]], [3.05, [0.95, 0.10, 0.45]], [3.6, [0.62, 0.25, 0.85], 1], [9, [0.62, 0.25, 0.85], 1]])];
   }
   /** Cues for the hands, going up. */
   cues(t) {
@@ -135,14 +140,14 @@ export class Ride {
     once(4, 3.72, () => { A.set('L', () => this.fist(1), 0.5, 0.1); A.set('R', () => this.fist(-1), 0.55, 0.1); });
     this.hold[0] = t > 1.38 ? this.hL ||= { p: new V() } : null; this.hold[1] = t > 4.15 ? this.hR ||= { p: new V() } : null;
   }
-  mane() { const w = this.neck(0.7, 1.52, 0.012); return hand(this.inF(w), [-0.86, -0.50, 0.05], [0.05, 0, -1], 1.0, 0.014); }
+  mane() { const w = this.neck(0.35, 1.52, 0.012); return hand(this.inF(w), [-0.86, -0.50, 0.05], [0.05, 0, -1], 1.0, 0.014); }
   cantle() { return hand([0.095, 1.652, -0.205], [-0.80, -0.55, -0.12], [0.1, 0, 1], 0.75, 0.014); }
   front() { return hand([-0.075, 1.630, 0.215], [0.25, -0.45, 0.85], [0.95, 0.1, -0.25], 0.65, 0.012); }
   /** A rein in each hand: thumbs up, wrists straight, low in front of the saddle; they give with the horse's head. */
   fist(s) { const h = this.h, run = this.go2 || 0, nod = this.nodZ || 0; return { ...hand([s * 0.078, 1.745 + 0.045 * run + this.up * 0.5, 0.335 + 0.07 * run + nod - 0.05 * (this.pull || 0)], [-0.32 * s, -0.12, 0.95], [0.10 * s, 0.98, 0.14], 1.22, 0.004), one: 1 }; }
   getDown(pl) {
-    this.spot([0.95, 0.05], a); b.copy(a); this.firm(b, 0.28); if (hypot(b.x - a.x, b.z - a.z) > 0.06) { this.note('There is no room to get down here', 'Its left side has to be clear'); return; }
-    this.state = 'down'; this.t = 0; this.len = 3.75; this.h.want = 0; this.took = [false, false, false, false, false]; this.g0 = heightAt(a.x, a.z) - this.h.y; const g = this.g0, y0 = -1.45; this.from = [0.92, 0.06, y0]; this.foot0 = [[0.80, g + this.leg[0].toe, 0.16, -1.48, 0, 1], [0.78, g + this.leg[1].toe, -0.09, -1.56, 0, 1]]; this.script();
+    this.spot([0.80, 0], a); b.copy(a); this.firm(b, 0.28); if (hypot(b.x - a.x, b.z - a.z) > 0.06) { this.note('There is no room to get down here', 'Its left side has to be clear'); return; }
+    this.state = 'down'; this.t = 0; this.len = 3.75; this.h.want = 0; this.took = [false, false, false, false, false]; this.g0 = heightAt(a.x, a.z) - this.h.y; const g = this.g0, y0 = -1.30; this.from = [0.76, 0, y0]; this.foot0 = [[0.66, g + this.leg[0].toe, 0.13, -1.22, 0, 1], [0.70, g + this.leg[1].toe, -0.10, -1.42, 0, 1]]; this.script();
   }
   /** And coming down. t runs backwards along the same path. */
   uncues(t) {
@@ -171,7 +176,7 @@ export class Ride {
     q.copy(this.Gq).slerp(this.Fq, 0.55 * k); a.set(B[0], 0, B[1] + this.fork); b.copy(a).applyMatrix4(this.G); a.y = v.hip; a.applyMatrix4(this.F); c.set(0, v.hip, 0).applyQuaternion(q); a.sub(c); m.position.copy(b.lerp(a, k)); m.quaternion.copy(q).multiply(q1.setFromAxisAngle(Y, B[2])); m.updateMatrix(); m.updateMatrixWorld(true);
     const A = this.act, bend = B[5] + this.bow; if (A) { A.want.look = (this.view ||= new V()).set(...(t < 1.5 ? [0.05, 1.45, 0.2] : t < 3.3 ? [0, 1.75, 1.1] : [-0.9 * (this.h.turn || 0), 2.25, 5])).applyMatrix4(this.F); A.want.lean = A.lean = bend; A.want.twist = A.twist = B[6]; A.m.copy(this.F); A.mq.copy(this.Fq); }
     // the coat parts in front and lies over the horse
-    const on = smooth(t, 0.5, 1.2); this.snug = this.state === 'mount' ? smooth(t, 3.45, 4.35) : damp(this.snug || 0, this.state === 'ride' && this.h.v < 0.3 ? 1 : 0, 1.8, this.dt); for (const l of p.cloths) { l.astride(on > 0 ? this.barrel : null, smooth(t, 2.95, 3.7)); l.snug = this.snug; }
+    const on = smooth(t, 0.5, 1.2); this.snug = this.state === 'mount' ? smooth(t, 3.45, 4.35) : damp(this.snug || 0, this.state === 'ride' && this.h.v < 0.3 ? 1 : 0, 1.8, this.dt); for (const l of p.cloths) { l.astride(on > 0 ? this.barrel : null, smooth(t, 2.95, 3.7)); l.snug = this.snug; l.swing = 0.62 - 0.26 * smooth(t, 1.7, 2.1) * (1 - smooth(t, 3.6, 4.0)); /* heavy wool: a leg lifts it, it does not fly */ }
   }
 
   // ---------------------------------------------------------------- each frame
@@ -206,17 +211,17 @@ export class Ride {
   }
   /** The rope, wherever its other end is; and the horse led home once nobody is there to see. */
   tail(dt, cam) {
-    const C = cam.position, near = hypot(C.x - this.root[0], C.z - this.root[2]) < 45 && country(C.x, C.z); this.lead.group.visible = near; if (near) this.rope(dt); if (this.state !== 'left' || this.walk) return;
-    const h = this.h, w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - C.x, dz = z - C.z, r = hypot(dx, dz); return r < 14 || r < far && (dx * w.x + dz * w.z) / r > 0.35; }; if (h.group.visible ? !seen(h.pos.x, h.pos.z, 160) && !seen(this.home.x, this.home.z, country(C.x, C.z) ? 160 : 14) : true) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.tie(); } } else this.gone = 0;
+    const C = cam.position, near = hypot(C.x - this.root[0], C.z - this.root[2]) < 45 && country(C.x, C.z); report('bay', h_(this), this.h.pos.x, this.h.pos.z, this.h.yaw, -1.0, 1.5, 0.35, this.on ? this.h.v : 0); this.lead.group.visible = near; if (near) this.rope(dt); if (this.state !== 'left' || this.walk) return;
+    const h = this.h, w = cam.getWorldDirection(a), seen = (x, z, far) => { const dx = x - C.x, dz = z - C.z, r = hypot(dx, dz); return r < (country(x, z) ? 14 : 45) || r < far && (dx * w.x + dz * w.z) / r > 0.35; }; if (h.group.visible ? !seen(h.pos.x, h.pos.z, 160) && !seen(this.home.x, this.home.z, country(C.x, C.z) ? 160 : 14) : true) { if ((this.gone = (this.gone || 0) + dt) > 6) { this.gone = 0; this.tie(); } } else this.gone = 0;
   }
   rope(dt) { if (this.held && this.act) { a.copy(this.act.R.at); this.lead.update(dt, a); } else { const w = this.tied ? this.tack.bit(1, a).add(b.set(0, -0.012, 0)) : null; this.lead.update(dt, w); } }
   shape() { const B = this.barrel ||= [0, 1, 2, 3, 4, 5].map(() => ({ a: new V(), b: new V(), r: 0.3 })), at = (i, x, y, z, X2, Y2, Z2, r) => { B[i].a.set(x, y, z).applyMatrix4(this.F); B[i].b.set(X2, Y2, Z2).applyMatrix4(this.F); B[i].r = r; }; at(0, 0, 1.175, 0.42, 0, 1.18, -0.30, 0.335); const up = 0.032 * clamp((this.h.v - 1.5) / 6, 0, 1); /* the back rounds as it runs */ at(1, 0, 1.18 + up * 0.6, -0.28, 0, 1.20 + up, -0.85, 0.345); at(2, 0, 1.50, 0.18, 0, 1.52, -0.20, 0.105); at(3, 0.13, 1.585, -0.215, -0.13, 1.585, -0.215, 0.074); /* its two hips */ for (const q of [1, -1]) at(q > 0 ? 4 : 5, q * 0.10, 1.375, -0.25, q * 0.10, 1.375, -0.66, 0.17); }
 
   // ---------------------------------------------------------------- riding
-  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, 0.42); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!country(x, z) || x > -98.3) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5) return 3; return 0; }
+  shutAt(x, z) { a.set(x, heightAt(x, z), z); b.copy(a); this.firm(b, 0.42); if (hypot(a.x - b.x, a.z - b.z) > 0.03) return 1; if (!rideable(x, z, -98.3)) return 2; if (x > STABLE.x0 - 0.5 && x < STABLE.x1 + 0.6 && z > STABLE.z0 - 0.7 && z < STABLE.z1 + 0.5 || x > GARAGE.x0 - 0.5 && z < GARAGE.z1 + 0.5) return 3; return 0; }
   /** Ridden at a slant into a hedge or a fence it turns along it, as any horse would; ridden straight at one, it stops. */
   along(to) {
-    const h = this.h, far = 2.6 + h.v * h.v / 6.0, open = y => { const s = sin(y), k = cos(y); for (let f = 0.9; f < far; f += 0.45) if (this.shutAt(h.pos.x + s * f, h.pos.z + k * f)) return false; return true; };
+    const h = this.h, far = 2.6 + h.v * h.v / 6.0, open = y => { const s = sin(y), k = cos(y); for (let f = 0.9; f < far; f += 0.45) { const X = h.pos.x + s * f, Z = h.pos.z + k * f; if (this.shutAt(X, Z) || stood(X, Z, 0.5)) return false; } return true; };
     if (abs(wrap(to - h.yaw)) > 1.6 || open(to)) { this.lean2 = 0; return to; } const w = this.lean2 || (wrap(h.yaw - to) < 0 ? -1 : 1); for (let i = 1; i < 12; i++) for (const q of [w, -w]) if (open(to + q * i * 0.12)) { this.lean2 = q; return to + q * i * 0.12; } return h.v < 0.6 ? h.yaw : to;
   }
   steer(dt, m, mag, cam) {
@@ -224,12 +229,12 @@ export class Ride {
     if (this.pushed) { const er = wrap(this.along(atan2(wx, wz)) - h.yaw), v = h.v, lim = lerp(lerp(0.95, 0.85, smooth(v, 0, 2)), 0.42, smooth(v, 3, 9)); back = abs(er) > 2.15 && (v > 0.5 || this.was2); this.was2 = back && v > 0.12;
       if (back) this.runT = 0; else { this.runT = m.run ? this.runT + dt : max(0, this.runT - dt * 3); want = m.run ? min(9.6, 3.4 + max(0, this.runT - 1.6) * 1.9) : 1.75 * min(1, 0.55 + mag * 0.45); if (abs(er) > 0.9) want = min(want, abs(er) > 1.6 ? 0.55 : 1.6); turn = clamp(er * 1.9, -lim, lim); } } else this.runT = 0;
     // it stops of its own accord before whatever it cannot get through
-    const fs = sin(h.yaw), fc = cos(h.yaw), stop = h.v * h.v / 6.0 + 0.5; let hit = 0; for (let f = 1.75; f < 1.75 + stop + 0.4; f += 0.35) { const w = this.shutAt(h.pos.x + fs * f, h.pos.z + fc * f); if (w) { hit = w; want = min(want, sqrt(max(0, f - 1.85) * 4.6)); break; } } if (hit && this.pushed && !back && h.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('It is too low to ride in there', 'Get down first') : this.note(`The ${this.name} will not go in among the houses`, 'Get down, or ride out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
+    const fs = sin(h.yaw), fc = cos(h.yaw), stop = h.v * h.v / 6.0 + 0.5; let hit = 0; for (let f = 1.75; f < 1.75 + stop + 0.4; f += 0.35) { const w = this.shutAt(h.pos.x + fs * f, h.pos.z + fc * f); if (w) { hit = w; want = min(want, sqrt(max(0, f - 1.85) * 4.6)); break; } } if (!back) want = min(want, sqrt(clearWay(h.pos.x, h.pos.z, h.yaw, 1.7, 0.42, 9 + h.v * h.v / 4.6, h.y) * 4.6)); if (hit && this.pushed && !back && h.v < 0.25) { this.stuck = (this.stuck || 0) + dt; if (this.stuck > 1.1 && hit > 1 && !(this.said > 0)) { this.said = 9; hit === 3 ? this.note('It is too low to ride in there', 'Get down first') : this.note(`The ${this.name} will not go in among the houses`, 'Get down, or ride out by the gate'); } } else this.stuck = 0; this.said = max(0, (this.said || 0) - dt);
     h.want = want; h.turn = damp(h.turn, turn, 4, dt); this.pull = damp(this.pull || 0, back || !this.pushed && h.v > 0.5 ? 1 : 0, 6, dt);
   }
   /** Kept out of walls, trees and hedges all along its length: pushed aside, and turned by the push. */
   clear() {
-    const h = this.h; for (let it = 0; it < 2; it++) { const s = sin(h.yaw), k = cos(h.yaw); let px = 0, pz = 0, tq = 0; for (const [f, r] of BODY) { a.set(h.pos.x + s * f, h.pos.y, h.pos.z + k * f); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); if (b.x > -98.0) b.x = -98.0; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; if (abs(dx) > abs(px)) px = dx; if (abs(dz) > abs(pz)) pz = dz; tq += f * (dx * k - dz * s) / (f * f + 0.6); }
+    const h = this.h; for (let it = 0; it < 2; it++) { const s = sin(h.yaw), k = cos(h.yaw); let px = 0, pz = 0, tq = 0; for (const [f, r] of BODY) { a.set(h.pos.x + s * f, h.pos.y, h.pos.z + k * f); b.copy(a); b.y = a.y = heightAt(a.x, a.z); this.firm(b, r); if (b.x > -98.0 && backs(b.x, b.z)) b.x = -98.0; const dx = b.x - a.x, dz = b.z - a.z; if (hypot(dx, dz) < 1e-4) continue; if (abs(dx) > abs(px)) px = dx; if (abs(dz) > abs(pz)) pz = dz; tq += f * (dx * k - dz * s) / (f * f + 0.6); }
       if (!px && !pz) break; h.pos.x += px * 0.8; h.pos.z += pz * 0.8; h.yaw += clamp(tq, -0.03, 0.03); const ahead = px * s + pz * k; if (ahead < -0.004) h.v = min(h.v, max(0.2, h.v * 0.9)); }
   }
   /** The rider goes with it: sits to the walk, rises to the trot, stands a little over the gallop. */

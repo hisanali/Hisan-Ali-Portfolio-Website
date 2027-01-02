@@ -57,12 +57,12 @@ export class Feet {
     const g = p.mesh, W = p.W, at = p.rig.at, bn = p.bones, yaw = g.rotation.y, cy = Math.cos(yaw), sy = Math.sin(yaw), sx = g.scale.x, sc = g.scale.y, gx = g.position.x, gz = g.position.z, gy = g.position.y, stand = wl < 0.45, run = p.run || 0, hop = Math.hypot(gx - this.px, gz - this.pz) > 1; this.px = gx; this.pz = gz; let drop = 0;
     for (let s = 0; s < 2; s++) {
       const f = this.f[s], n = LEG[s], ball = W[at[n[3]]].p, wx = gx + (ball.x * cy + ball.z * sy) * sx, wz = gz + (-ball.x * sy + ball.z * cy) * sx, ph = (p.phase + (s ? 0.5 : 0)) % 1, o = this.f[1 - s];
-      if (hop) { f.on = false; f.ox = f.oz = f.oy = f.step = 0; f.gy = floorAt(wx, wz); }
+      if (hop) { f.on = false; f.ox = f.oz = f.oy = f.step = 0; f.gy = (this.floor ?? floorAt)(wx, wz, gy); }
       const plant = stand ? f.step <= 0 : ph > 0.03 && ph < 0.58 - run * 0.24; if (!stand) f.step = 0;
       if (plant && !f.on) { f.on = true; f.x = wx + f.ox; f.z = wz + f.oz; f.yaw = yaw + f.oy; } else if (!plant && !stand) f.on = false;
       f.up = 0; if (f.on) { f.ox = f.x - wx; f.oz = f.z - wz; f.oy = near(f.yaw - yaw); const d = Math.hypot(f.ox, f.oz), far = stand ? d > 0.13 || Math.abs(f.oy) > 0.42 : d > 0.30; if (far && (!stand || o.step <= 0 || d > 0.4 || Math.abs(f.oy) > 1)) { f.on = false; if (stand) { f.step = 1; f.sx = f.ox; f.sz = f.oz; f.sy = f.oy; } } }
       if (!f.on) { if (f.step > 0) { f.step = Math.max(0, f.step - dt / 0.30); const e = f.step * f.step * (3 - 2 * f.step); f.ox = f.sx * e; f.oz = f.sz * e; f.oy = f.sy * e; f.up = Math.sin(f.step * Math.PI) * 0.05; } else { const e = Math.exp(-11 * dt); f.ox *= e; f.oz *= e; f.oy *= e; } }
-      const fl = floorAt(wx + f.ox, wz + f.oz); f.gy = f.on ? damp(f.gy, fl, 40, dt) : damp(f.gy, fl, 16, dt); f.h = (f.gy - gy) / sc + f.up; const low = p.rig.sole[s] - ball.y; f.h += stand && f.on ? clamp(low, -0.05, 0.05) : Math.max(0, low); if (f.on || stand) drop = Math.min(drop, f.h);
+      const fl = (this.floor ?? floorAt)(wx + f.ox, wz + f.oz, gy); f.gy = f.on ? damp(f.gy, fl, 40, dt) : damp(f.gy, fl, 16, dt); f.h = (f.gy - gy) / sc + f.up; const low = p.rig.sole[s] - ball.y; f.h += stand && f.on ? clamp(low, -0.05, 0.05) : Math.max(0, low); if (f.on || stand) drop = Math.min(drop, f.h);
     }
     { const to = damp(this.drop, clamp(drop, -0.22, 0), 14, dt), m = 0.75 * dt; this.drop += clamp(to - this.drop, -m, m); } /* a step down, not a trapdoor */ if (Math.abs(this.drop) > 1e-4) { bn[0].position.y += this.drop; for (const w of W) w.p.y += this.drop; }
     // bending the knees: the feet stay as they are, everything above them goes down, back and over

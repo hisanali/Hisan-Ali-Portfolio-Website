@@ -34,7 +34,7 @@ export class ParkingVisit {
     this.car = carMesh(color, true);
     this.car.name = garden ? 'Garden visitor car' : 'Bakery visitor car';
     this.car.visible = false;
-    this.car.add(vehicleLamps('car'));
+    this.car.add(vehicleLamps('car', 0.02, this.car));
     const panel = new Builder();
     panel.box(.09, .43, .96, color, 0, .33, -.48, { r: .04 });
     panel.box(.1, .047, .18, 0x444749, -.025, .68, -.72);

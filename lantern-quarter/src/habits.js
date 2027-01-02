@@ -11,10 +11,10 @@ const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, M = new THREE.Matri
 const made = {}, once = (k, f) => made[k] ??= f();
 
 // ---- smoke that leaves lips and embers
-class Puffs {
-  constructor(scene, n = 26) {
+export class Puffs {
+  constructor(scene, n = 26, tint = 0x8f8a86) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 9; i++) { const X = 32 + Math.cos(i * 2.4) * i * 1.3, Y = 32 + Math.sin(i * 2.4) * i * 1.3, R = 20 - i * 0.8, g = x.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); } const map = new THREE.CanvasTexture(c);
-    this.l = Array.from({ length: n }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0x8f8a86, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); return { s, t: 9, life: 1, v: new V(), from: 0, to: 0, k: 0 }; }); this.i = 0;
+    this.l = Array.from({ length: n }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: tint, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); return { s, t: 9, life: 1, v: new V(), from: 0, to: 0, k: 0 }; }); this.i = 0;
   }
   /** at, velocity, seconds, size at first and last, thickness */
   add(at, v, life, from, to, k) { const e = this.l[this.i = (this.i + 1) % this.l.length]; e.s.position.copy(at); e.v.copy(v); e.t = 0; e.life = life; e.from = from; e.to = to; e.k = k; e.s.material.rotation = Math.random() * 6; e.s.visible = true; }
@@ -147,7 +147,7 @@ export class Habits {
     const g = S.goal, p = S.p, m = p.mesh; if (!g || !dt) { if (S.goal === null) { p.v = p.tr = 0; } return; } const X = p.pos.x, Z = p.pos.z, Y = p.yaw, dx = g.x - X, dz = g.z - Z, d = Math.hypot(dx, dz), face = d > 0.02 && !g.side ? Math.atan2(dx, dz) : g.yaw, w = wrap(face - Y);
     let v = 0, tr = 0; const turn = Math.abs(w) > 0.5 && !g.side; S.rate = (S.rate ?? 0) + (clampv(w * 5, -2.6, 2.6) - (S.rate ?? 0)) * (1 - Math.exp(-9 * dt)); if (Math.abs(w) > 0.004) { tr = Math.abs(S.rate * dt) > Math.abs(w) ? w : S.rate * dt; p.yaw = wrap(Y + tr); } const free = !this.crowd.list.some(o => o !== p && !o.off && ahead(o.pos.x - X, o.pos.z - Z, dx / d, dz / d)) && !(player && ahead(player.x - X, player.z - Z, dx / d, dz / d));
     if (d > 0.02 && !turn && free) v = Math.min(g.v, 0.22 + d * 1.9); S.v = (S.v ?? 0) + (v - (S.v ?? 0)) * (1 - Math.exp(-6 * dt)); const k = d < 1e-6 ? 0 : Math.min(d, S.v * dt); if (d <= 0.02 && Math.abs(w) < 0.01) { p.pos.x = g.x; p.pos.z = g.z; p.yaw = g.yaw; S.goal = null; S.v = S.rate = 0; } else { p.pos.x += dx / (d || 1) * k; p.pos.z += dz / (d || 1) * k; }
-    p.v = k / dt < 0.06 ? 0 : k / dt; p.tr = tr / dt; q.setFromAxisAngle(UP, p.yaw - Y); p.pos.y = heightAt(p.pos.x, p.pos.z); for (const h of [S.A.R, S.A.L]) if (h.held) { const o = h.held.obj; o.position.x -= X; o.position.z -= Z; o.position.applyQuaternion(q); o.position.x += p.pos.x; o.position.z += p.pos.z; o.quaternion.premultiply(q); } m.position.copy(p.pos); m.rotation.y = p.yaw;
+    p.v = k / dt < 0.06 ? 0 : k / dt; p.tr = tr / dt; q.setFromAxisAngle(UP, p.yaw - Y); p.pos.y = heightAt(p.pos.x, p.pos.z, p.pos.y); for (const h of [S.A.R, S.A.L]) if (h.held) { const o = h.held.obj; o.position.x -= X; o.position.z -= Z; o.position.applyQuaternion(q); o.position.x += p.pos.x; o.position.z += p.pos.z; o.quaternion.premultiply(q); } m.position.copy(p.pos); m.rotation.y = p.yaw;
   }
 
   *sweep(S) {

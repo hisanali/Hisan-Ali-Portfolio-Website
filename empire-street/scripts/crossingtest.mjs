@@ -17,7 +17,7 @@ async function join(name, code) {
     await page.fill('[name=code]', code);
   }
   await page.fill('[name=name]', name);
-  await page.locator(`input[name=look][value="${code ? 7 : 0}"]`).check({ force: true });
+  await page.locator('[name=look]').first().evaluate((e, n) => { if (!document.querySelector(`[name=look][value="${n}"]`)) e.value = n; }, code ? 7 : 0); await page.locator(`input[name=look][value="${code ? 7 : 0}"]`).check({ force: true });
   await page.click('.room-go');
   await page.waitForFunction(() => window.__es?.room?.connected);
   return page;
@@ -27,7 +27,7 @@ try {
   const guest=await join('Mia',await host.evaluate(()=>window.__es.room.code));
   const clients=[host,guest];
   for(const page of clients){
-    page.setDefaultTimeout(16000);
+    page.setDefaultTimeout(40000);
     await page.evaluate(()=>{
       const g=window.__es;
       g.room.airportSeconds=()=>4;

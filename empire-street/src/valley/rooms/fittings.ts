@@ -62,7 +62,7 @@ function counter(b: Builder, glass: Builder, id: string, st: RoomStyle, d: Servi
   for (const x of [-1.9, 1.9]) for (const z of [-0.42, 0.42]) { b.box(0.13, 0.8, 0.13, st.beam, x, 0.06, z, { r: 0.012 }); b.box(0.16, 0.08, 0.16, st.beam, x, 0, z); }
   b.box(3.94, 0.04, 0.95, st.beam, 0, 0.86, 0); slab(b, 4.06, 1.0, 0.07, 0.9, 0.09, st.wood); for (const z of [-0.17, 0.17]) b.box(3.96, 0.0035, 0.009, shade(st.wood, -0.22), 0, 0.9895, z);
   // A brass rail to rest a foot on, and the name of the desk.
-  b.cyl(0.018, 0.018, 3.5, BRASS, -1.75, 0.13, 0.53, { rz: -Math.PI / 2, seg: 6 }); for (const x of [-1.5, 0, 1.5]) b.box(0.03, 0.03, 0.12, BRASS, x, 0.115, 0.48);
+  b.cyl(0.018, 0.018, 3.5, BRASS, 0, 0.13 - 1.75, 0.53, { rz: -Math.PI / 2, seg: 6 }); for (const x of [-1.5, 0, 1.5]) b.box(0.03, 0.03, 0.12, BRASS, x, 0.115, 0.48);
   const words = LETTERS[id]; if (words) { const w = Math.min(1.7, words.length * 0.155 + 0.2); b.box(w + 0.1, 0.3, 0.03, st.beam, 0, 0.34, 0.462, { r: 0.01 }); b.box(w + 0.02, 0.22, 0.012, shade(st.paint, -0.2), 0, 0.38, 0.478); b.custom(flatLetters(words, w - 0.14, 0.125), 0xe9c98a, 0, 0.49, 0.487); }
   // A runner under the goods, where they are put out.
   if (d.menu.length) { b.box(wide, 0.008, 0.74, CREAM, mid, 0.99, d.stock[1] - d.z, { r: 0.003 }); b.box(wide - 0.1, 0.006, 0.64, shade(st.accent, 0.3), mid, 0.996, d.stock[1] - d.z); }
@@ -86,9 +86,9 @@ function checkout(b: Builder, id: string, st: RoomStyle): WorkLight {
     for (const z of [-1.08, 1.08]) b.box(0.12, 0.8, 0.12, st.beam, s * 0.41, 0, z, { r: 0.01 }); }
   slab(b, 0.99, 2.37, 0.09, 0.82, 0.09, st.wood);
   if (soft) { // tissue on a roll, ribbon, and a folded parcel
-    b.box(0.62, 0.012, 1.0, CREAM, -0.08, 0.91, -0.52); b.cyl(0.06, 0.06, 0.62, 0xf3e8d4, -0.39, 0.97, -1.0, { rz: -Math.PI / 2, seg: 10 }); for (const x of [-0.42, 0.26]) b.box(0.03, 0.13, 0.06, st.beam, x, 0.91, -1.0);
+    b.box(0.62, 0.012, 1.0, CREAM, -0.08, 0.91, -0.52); b.cyl(0.06, 0.06, 0.62, 0xf3e8d4, -0.08, 0.97 - 0.31, -1.0, { rz: -Math.PI / 2, seg: 10 }); for (const x of [-0.42, 0.26]) b.box(0.03, 0.13, 0.06, st.beam, x, 0.91, -1.0);
     for (let i = 0; i < 3; i++) b.cyl(0.055, 0.055, 0.05, [st.accent, st.paint, BRASS][i], 0.33, 0.91, -0.72 + i * 0.14, { seg: 10 });
-  } else { b.box(0.62, 0.02, 1.12, 0x3b3630, -0.08, 0.91, -0.53, { r: 0.01 }); for (let i = 0; i < 6; i++) b.box(0.6, 0.004, 0.014, 0x57503f, -0.08, 0.929, -1.0 + i * 0.19); for (const x of [-0.41, 0.25]) b.cyl(0.016, 0.016, 1.12, BRASS, x, 0.955, -1.09, { rx: Math.PI / 2, seg: 6 }); }
+  } else { b.box(0.62, 0.02, 1.12, 0x3b3630, -0.08, 0.91, -0.53, { r: 0.01 }); for (let i = 0; i < 6; i++) b.box(0.6, 0.004, 0.014, 0x57503f, -0.08, 0.929, -1.0 + i * 0.19); for (const x of [-0.41, 0.25]) { b.cyl(0.016, 0.016, 1.12, BRASS, x, 0.985 - 0.56, -0.53, { rx: Math.PI / 2, seg: 6 }); for (const z of [-1.0, -0.53, -0.06]) b.box(0.02, 0.08, 0.02, BRASS, x, 0.91, z); }; }
   // Brass scales, then the bagging shelf with paper bags.
   b.box(0.36, 0.035, 0.24, st.beam, -0.1, 0.91, 0.17, { r: 0.01 }); b.cyl(0.14, 0.15, 0.025, BRASS, -0.1, 0.945, 0.17, { seg: 16 });
   b.box(0.62, 0.012, 0.66, shade(st.wood, -0.18), -0.08, 0.91, 0.72);

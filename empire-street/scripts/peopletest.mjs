@@ -14,12 +14,13 @@ try {
   const r = await page.evaluate(async () => {
     const v = __valley, out = {}; v.stop(); v.persist = () => {}; v.input.update = () => { v.input.x = v.input.y = 0; };
     const M = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => /gfx\/mood\.ts/.test(n)));
+    const rigOf = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => /people\/rig\.ts/.test(n))), frameOf = await import(performance.getEntriesByType('resource').map(e => e.name).find(n => /people\/frame\.ts/.test(n)));
     v.stage.renderer.render = () => {};
     const seen = new Map(), feel = v.chars.draw.bind(v.chars), p = v.player; let frame = 0;
-    v.chars.draw = (x, y, z, ry, look, pose, ...rest) => { const boots = ['shoe', 'kitBoot'].map(n => v.chars.meshes.get(n)), from = boots.map(b => b?.count ?? 0), was = feel(x, y, z, ry, look, pose, ...rest);
-      if (Math.hypot(x - p.x, z - p.z) < 16 && look !== p.look) seen.set(look, { x, z, y, frame, pose: { ...pose }, m: M.mindOf(look), feet: boots.flatMap((b, k) => b ? Array.from({ length: b.count - from[k] }, (_, i) => {
-        // The sole is a third of a metre under the knee the boot hangs from.
-        const a = b.instanceMatrix.array, o = (from[k] + i) * 16; return { x: a[o + 12] - 0.3 * a[o + 4], y: a[o + 13] - 0.3 * a[o + 5], z: a[o + 14] - 0.3 * a[o + 6] }; }) : []) }); return was; };
+    v.chars.draw = (x, y, z, ry, look, pose, ...rest) => { const row = v.chars.crowd.people, was = feel(x, y, z, ry, look, pose, ...rest);
+      if (Math.hypot(x - p.x, z - p.z) < 16 && look !== p.look) seen.set(look, { x, z, y, frame, pose: { ...pose }, m: M.mindOf(look), feet: v.chars.crowd.people === row ? [] : [frameOf.LEFT, frameOf.RIGHT].map(side => {
+        // The ball of the foot.
+        const o = (side + 11) * 3, P = rigOf.places; return { x: P[o], y: P[o + 1], z: P[o + 2] }; }) }); return was; };
     let clock = 100; const step = n => { for (let i = 0; i < n; i++) { frame++; M.senses.clock = clock += 1 / 30; v.advance(1 / 30); v.draw(1 / 30, 33); each(); } }; let each = () => {};
     const here = () => [...seen.entries()].filter(([, s]) => s.frame === frame && s.m);
     // Where most people are.
@@ -46,13 +47,13 @@ try {
     step(900); out.frames = frames; out.blinked = shut.size; out.together = together; out.jump = +jump.toFixed(3); out.eyes = eyes.size; out.known = last.size; each = () => {};
 
     // ---- a horn, and getting over it ----
-    const calm = here(); M.alarm(p.x, p.z, 1); step(12); const after = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length; out.near = calm.length; out.startled = after;
+    const calm = here().filter(([, s]) => Math.hypot(s.x - p.x, s.z - p.z) < 13); M.alarm(p.x, p.z, 1); step(12); const after = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length; out.near = calm.length; out.startled = after;
     step(240); out.still = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length;
 
     // ---- people with time on their hands, and the rest of the steps ----
     const folk = [v.folk, v.scenery?.folk, v.scenery?.park?.folk].flatMap(f => f?.people ?? []).filter(f => ['talk', 'gaze', 'listen', 'stand'].includes(f.doing) && f.from < 0.5);
     const party = folk.map(f => [folk.filter(o => Math.hypot(o.x - f.x, o.z - f.z) < 12).length, f]).sort((a, b) => b[0] - a[0])[0]; if (party) v.jumpTo(party[1].x + 3, party[1].z + 3); out.standing = party?.[0] ?? 0;
-    each = () => { plant(); idle(); }; step(600); each = () => {}; out.habits = [...habits].filter(h => h !== 'none'); slides.sort((a, b) => a - b); out.samples = slides.length; out.slide = [0.5, 0.9].map(q => +(slides[Math.floor(slides.length * q)] ?? 9).toFixed(3));
+    each = () => { plant(); idle(); }; step(1500); each = () => {}; out.habits = [...habits].filter(h => h !== 'none'); slides.sort((a, b) => a - b); out.samples = slides.length; out.slide = [0.5, 0.9].map(q => +(slides[Math.floor(slides.length * q)] ?? 9).toFixed(3));
     out.who = who; return out;
   });
   console.log(JSON.stringify(r));

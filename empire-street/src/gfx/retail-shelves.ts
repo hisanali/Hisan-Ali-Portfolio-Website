@@ -453,6 +453,7 @@ export function retailDisplay(shelf: ShelfDef, theme: ThemeDef, kind: ItemKind, 
     default:
       return null;
   }
+  if(kind==='bread'||kind==='donut'||kind==='croissant')b.box(1.9,.1,.56,DARK_OAK,0,0,0);
   const bakery=kind==='bread'||kind==='donut'||kind==='croissant';
   if(bakery)bakeryTrim(b,kind);
   const stock = new THREE.InstancedMesh(goods, MAT.instancedVC, shelf.cap);

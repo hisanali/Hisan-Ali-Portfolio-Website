@@ -21,7 +21,7 @@ export function prepareInteriorPage(html: string, pathname: string) {
 function renderPage(html: string, pathname: string) {
   if (/^\/tideworn(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/eight-worlds(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
-  if (/^\/afterdark(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
+  if (/^\/afterdark(?:\/(?:index\.html|classic(?:\.html)?))?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/(?:duneglider|reefdive|over-oman)(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/evermile(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);
   if (/^\/chess(?:\/index\.html)?\/?$/.test(pathname)) return ensureTracking(html);

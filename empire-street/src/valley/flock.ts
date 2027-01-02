@@ -99,13 +99,14 @@ ${MELT}${SIGHT_CUT}`);
     shader.fragmentShader = shader.fragmentShader.replace('float spill = texture2D(uSpill, (vSnowW.xz - uBounds.xy) * uBounds.zw).r;', `vec2 front = inverseTransformDirection(normal, viewMatrix).xz, side = vec2(-front.y, front.x); float spill = 0.;
         for (int i = 0; i < 5; i++) spill += .2 * texture2D(uSpill, (vSnowW.xz + front * 1.1 + side * (float(i) - 2.) * .55 - uBounds.xy) * uBounds.zw).r;`);
     surround(shader);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${LOOKS}\nfloat wallRise = 0., wallGlass = 0.;`)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${LOOKS}\nfloat wallRise = 0., wallGlass = 0., coated = 0.;`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + RELIEF).replace('#include <opaque_fragment>', PANES + '\n#include <opaque_fragment>');
   };
   return mat;
 }
 /** A pane in a wall shows the street and the sky, and only a little of the dark room behind it. */
 const PANES = `
+      if (coated > .5) outgoingLight += bodyLook(vSnowW, inverseTransformDirection(normal, viewMatrix), normalize(cameraPosition - vSnowW), coated < 1.5 ? vec3(.10) : coated < 2.5 ? vec3(.77) : vec3(.16), .55 + .45 * smoothstep(-.9, .3, inverseTransformDirection(normal, viewMatrix).y));
       if (wallGlass > .5) {
         vec3 see = normalize(vSnowW - cameraPosition), n = inverseTransformDirection(normal, viewMatrix); vec4 roll = texture2D(uNap, vSnowW.xy * .23 + vSnowW.zx * .19);
         n = normalize(n + (roll.r - .5) * vec3(.08, .05, -.08)); vec3 r = reflect(see, n), look = skyLook(r, .04); float nv = max(0., -dot(n, see));
@@ -122,6 +123,14 @@ const SKINS = `
         // Bricks, boards, tiles and limewash follow the wall they are on; see texture() in details.ts.
         int skin = int(vSkin.w + .5);
         if (skin == 6 && vSkin.w < 6.01) wallGlass = 1.;
+        // The parts of a parked car: paint, bright trim, windows and lamps, on panels that all swell a little.
+        if (vSkin.w > 1.1 && vSkin.w < 1.499) {
+          coated = floor((vSkin.w - 1.1) * 10. + .001) + 1.; vec3 c = diffuseColor.rgb, q = vSkin.xyz - vec3(0., .8, 0.);
+          if (coated < 1.5) { diffuseColor.rgb = mix(vec3(dot(c, vec3(.3, .6, .1))), c, 1.12) * .92; wallRise = -.045 * dot(q, q); }
+          else if (coated < 2.5) diffuseColor.rgb = mix(c, vec3(.80, .81, .82), .75) * .28;
+          else if (coated < 3.5) { diffuseColor.rgb = c * .22; wallRise = -.08 * dot(q, q); }
+          else diffuseColor.rgb = mix(vec3(.62, .65, .67), c, .35);
+        }
         if (skin > 1 && skin < 6) {
           vec3 n = abs(normalize(vSnowN));
           vec2 q = vec2(n.x > n.z ? vSkin.z : vSkin.x, vSkin.y);
@@ -220,6 +229,8 @@ export class Flock {
     const m = new THREE.Matrix4().set(c * long, 0, s, x, px * long, tall, pz, y, -s * long, 0, c, z, 0, 0, 0, 1);
     this.kinds.get(name)!.items.push({ x, y, z, m, tint: tint === undefined ? undefined : new THREE.Color(tint) });
   }
+  /** Where the last of these was put. */
+  placed(name: string) { const l = this.kinds.get(name)!.items; return l[l.length - 1].m; }
   /** Take away the one that stands here. */
   remove(name: string, x: number, z: number) {
     const g = this.kinds.get(name), i = g ? g.items.findIndex(o => Math.hypot(o.x - x, o.z - z) < 0.05) : -1; if (i < 0) return;

@@ -27,10 +27,28 @@ function river(P) {
 const UP_RIVER = [[-37.07, -5], [-37.07, -2], [-37.07, 2], [-37.3, 9], [-40.5, 17], [-47.5, 18], [-52, 11], [-53, 0], [-53, -14], [-53, -32], [-53.5, -52], [-55.4, -68], [-55.93, -79], [-55.93, -86], [-55.93, -91], [-55.93, -96]], DOWN_RIVER = [[-55.93, -96], [-55.93, -99], [-55.93, -103], [-55.6, -110], [-52, -117.5], [-45, -118], [-40.5, -111], [-40, -98], [-40, -78], [-40, -54], [-39, -34], [-37.07, -22], [-37.07, -15], [-37.07, -10], [-37.07, -5]];
 const at = (R, s) => { let a = 0, b = R.length - 1; while (b - a > 1) { const m = (a + b) >> 1; R[m][2] > s ? b = m : a = m; } const k = clamp((s - R[a][2]) / (R[b][2] - R[a][2] || 1), 0, 1); return [R[a][0] + (R[b][0] - R[a][0]) * k, R[a][1] + (R[b][1] - R[a][1]) * k]; };
 
-export class Ferry {
+/** A boat sculled by one person standing in the stern: the oar, the hands on it, the splash. */
+export class Sculled {
+  constructor(o, sound, rings) { this.o = o; this.sound = sound; this.rings = rings; this.oarQ = new Q(); this.H = new V(); this.hands = [new V(), new V()]; this.bar = new V(); this.tip = new V(); this.dir = new V(); this.ph = 0.62; this.amp = 0; }
+  /** One oar over the quarter, from the catch through the drive and back, with what it does to the water. row: how hard he is pulling, 0 to 1. */
+  stroke(dt, row) {
+    const o = this.o; this.amp = damp(this.amp, row, 1.6, dt); const p0 = this.ph; if (this.amp > 0.03) this.ph = (this.ph + dt / 2.7 * (0.55 + 0.45 * this.amp)) % 1; else this.ph += (0.62 - this.ph) * (1 - Math.exp(-2 * dt)); this.drive = this.ph < 0.45; const hit = x => (p0 < x && this.ph >= x) || (this.ph < p0 && (p0 < x || this.ph >= x));
+    if (this.amp > 0.15) { const t = this.tip, pos = [t.x, t.z]; if (hit(0.03)) { this.sound.play('splash', 0.15 * this.amp, { pos, rate: 0.62 + Math.random() * 0.12 }); this.sound.pull(this.amp, pos); this.rings.drop(t.x, t.z, 0.8 * this.amp); } if (hit(0.2) && Math.random() < 0.6) this.sound.play('creak', (0.07 + 0.06 * Math.random()) * this.amp, { pos: [o.x, o.z], rate: 0.55 + Math.random() * 0.12 }); if (hit(0.47)) { this.rings.drop(t.x, t.z, this.amp); this.sound.play('splash', 0.07, { pos, rate: 0.9 + Math.random() * 0.15 }); } if (hit(0.6) || hit(0.72)) { this.sound.play('drip', 0.35, { pos, rate: 0.9 + Math.random() * 0.3 }); this.rings.drop(t.x, t.z, 0.35); } }
+  }
+  /** After the boat has been placed: the oar in its crutch, the oarsman at his post. dt = 0 only sets them. */
+  sit(dt, player) {
+    const o = this.o, y = o.yaw + o.dw, g = o.g, d = wrap(y - this.yaw); this.turned = d; const ph = this.ph, dr = ph < 0.45, u = dr ? ease(ph / 0.45) : ease((ph - 0.45) / 0.55), sw = dr ? -1 + 2 * u : 1 - 2 * u, a = 0.30 + 0.70 * this.amp;
+    const dip = dr ? Math.min(1, Math.sin(clamp(ph / 0.45, 0, 1) * PI) * 2.2) : 0, tipY = 0.10 + 0.10 * (dr ? 0 : Math.sin((ph - 0.45) / 0.55 * PI)) - 0.30 * dip * a, H = this.H.set(0.27, 1.4, -1.985 + 0.225 * sw * a), P = PIVOT; // handle; then its height, so the blade is where it should be
+    for (let i = 0; i < 6; i++) { const l = H.distanceTo(P), r = OAR / l; H.y = (P.y * r - tipY) / (r - 1); } const D = this.bar.subVectors(P, H).normalize(), oar = o.oar; oar.position.copy(H); const roll = dr ? 0 : Math.sin(clamp((ph - 0.45) / 0.55, 0, 1) * PI) * 1.15; ZX.copy(UP).addScaledVector(D, -D.y).normalize(); ZY.crossVectors(D, ZX); oar.quaternion.setFromRotationMatrix(M.makeBasis(ZX, ZY, D)).multiply(q.setFromAxisAngle(FWD, roll)); g.updateMatrixWorld(true);
+    this.tip.copy(H).addScaledVector(D, OAR * 0.93).applyMatrix4(g.matrixWorld); this.hands[0].copy(H).addScaledVector(D, 0.44).applyMatrix4(g.matrixWorld); this.hands[1].copy(H).addScaledVector(D, 0.07).applyMatrix4(g.matrixWorld); this.dir.copy(D).transformDirection(g.matrixWorld); this.swing = sw * a;
+    const ox = this.px ?? g.position.x, oz = this.pz ?? g.position.z; this.move = [ox, oz, g.position.x, g.position.z, d]; this.px = g.position.x; this.pz = g.position.z; this.yaw = y; this.worker.place(dt, this.move, player);
+  }
+}
+
+export class Ferry extends Sculled {
   constructor(scene, boats, sound, man, habits) {
-    this.o = boats.list.find(o => o.ferry); this.sound = sound; this.man = man; this.boats = boats; this.routes = { '0>1': route(BERTHS[0], BERTHS[1]), '1>0': route(BERTHS[1], BERTHS[0]), '0>2': river(UP_RIVER), '2>0': river(DOWN_RIVER) };
-    this.oarQ = new Q(); this.H = new V(); this.hands = [new V(), new V()]; this.bar = new V(); this.tip = new V(); this.rings = makeRings(scene); this.dir = new V(); this.at = BERTHS[0]; this.worker = new Ferryman(scene, this, man, habits, sound);
+    super(boats.list.find(o => o.ferry), sound, makeRings(scene)); this.man = man; this.boats = boats; this.routes = { '0>1': route(BERTHS[0], BERTHS[1]), '1>0': route(BERTHS[1], BERTHS[0]), '0>2': river(UP_RIVER), '2>0': river(DOWN_RIVER) };
+    this.at = BERTHS[0]; this.worker = new Ferryman(scene, this, man, habits, sound);
     this.inv = new THREE.Matrix4(); this.v3 = new V(); deck.at = (x, z) => this.floor(x, z); this.item = { verb: 'Board', text: () => BERTHS[this.side].text, use: () => this.side === 0 && this.ask ? this.ask() : this.board() }; this.reset();
   }
   reset() { this.side = 0; this.to = 1; this.state = 'moored'; this.t = 0; this.s = 0; this.v = 0; this.ph = 0.62; this.amp = 0; this.on = false; this.lx = SPOT[0]; this.lz = SPOT[1]; this.berth(0); this.o.dx = this.o.dz = this.o.dw = this.o.vx = this.o.vz = this.o.vw = 0; this.yaw = this.o.yaw; this.px = undefined; this.boats.place(this.o); this.o.g.updateMatrixWorld(true); this.worker.reset(); this.sit(0); this.rings.clear(); }
@@ -61,18 +79,7 @@ export class Ferry {
       const p = at(R, this.s), a = at(R, Math.max(0, this.s - 0.35)), b = at(R, Math.min(L, this.s + 0.35)); o.x = p[0]; o.z = p[1]; const y = Math.atan2(b[0] - a[0], b[1] - a[1]); o.yaw += wrap(y - o.yaw); if (left < 0.02) this.go('close');
     }
     this.sound.way = this.on ? this.v : 0;
-    // ---- the oar
-    this.amp = damp(this.amp, row, 1.6, dt); const p0 = this.ph; if (this.amp > 0.03) this.ph = (this.ph + dt / 2.7 * (0.55 + 0.45 * this.amp)) % 1; else this.ph += (0.62 - this.ph) * (1 - Math.exp(-2 * dt)); this.drive = this.ph < 0.45; const hit = x => (p0 < x && this.ph >= x) || (this.ph < p0 && (p0 < x || this.ph >= x));
-    if (this.amp > 0.15) { const t = this.tip, pos = [t.x, t.z]; if (hit(0.03)) { this.sound.play('splash', 0.15 * this.amp, { pos, rate: 0.62 + Math.random() * 0.12 }); this.sound.pull(this.amp, pos); this.rings.drop(t.x, t.z, 0.8 * this.amp); } if (hit(0.2) && Math.random() < 0.6) this.sound.play('creak', (0.07 + 0.06 * Math.random()) * this.amp, { pos: [o.x, o.z], rate: 0.55 + Math.random() * 0.12 }); if (hit(0.47)) { this.rings.drop(t.x, t.z, this.amp); this.sound.play('splash', 0.07, { pos, rate: 0.9 + Math.random() * 0.15 }); } if (hit(0.6) || hit(0.72)) { this.sound.play('drip', 0.35, { pos, rate: 0.9 + Math.random() * 0.3 }); this.rings.drop(t.x, t.z, 0.35); } }
-    this.rings.update(dt);
-  }
-  /** After the boat has been placed: the oar in its crutch, the oarsman at his post. dt = 0 only sets them. */
-  sit(dt, player) {
-    const o = this.o, y = o.yaw + o.dw, g = o.g, d = wrap(y - this.yaw); this.turned = d; const ph = this.ph, dr = ph < 0.45, u = dr ? ease(ph / 0.45) : ease((ph - 0.45) / 0.55), sw = dr ? -1 + 2 * u : 1 - 2 * u, a = 0.30 + 0.70 * this.amp;
-    const dip = dr ? Math.min(1, Math.sin(clamp(ph / 0.45, 0, 1) * PI) * 2.2) : 0, tipY = 0.10 + 0.10 * (dr ? 0 : Math.sin((ph - 0.45) / 0.55 * PI)) - 0.30 * dip * a, H = this.H.set(0.27, 1.4, -1.985 + 0.225 * sw * a), P = PIVOT; // handle; then its height, so the blade is where it should be
-    for (let i = 0; i < 6; i++) { const l = H.distanceTo(P), r = OAR / l; H.y = (P.y * r - tipY) / (r - 1); } const D = this.bar.subVectors(P, H).normalize(), oar = o.oar; oar.position.copy(H); const roll = dr ? 0 : Math.sin(clamp((ph - 0.45) / 0.55, 0, 1) * PI) * 1.15; ZX.copy(UP).addScaledVector(D, -D.y).normalize(); ZY.crossVectors(D, ZX); oar.quaternion.setFromRotationMatrix(M.makeBasis(ZX, ZY, D)).multiply(q.setFromAxisAngle(FWD, roll)); g.updateMatrixWorld(true);
-    this.tip.copy(H).addScaledVector(D, OAR * 0.93).applyMatrix4(g.matrixWorld); this.hands[0].copy(H).addScaledVector(D, 0.44).applyMatrix4(g.matrixWorld); this.hands[1].copy(H).addScaledVector(D, 0.07).applyMatrix4(g.matrixWorld); this.dir.copy(D).transformDirection(g.matrixWorld); this.swing = sw * a;
-    const ox = this.px ?? g.position.x, oz = this.pz ?? g.position.z; this.move = [ox, oz, g.position.x, g.position.z, d]; this.px = g.position.x; this.pz = g.position.z; this.yaw = y; this.worker.place(dt, this.move, player);
+    this.stroke(dt, row); this.rings.update(dt);
   }
   /** The passenger. Returns null while they are ashore and their own master. */
   ride(dt, pl, mv, cam) {
@@ -96,7 +103,7 @@ export class Ferry {
 const V1 = new V(), ZX = new V(), ZY = new V(), UP = new V(0, 1, 0), FWD = new V(0, 0, 1), q = new Q(), M = new THREE.Matrix4();
 
 /** Rings where the blade goes in and comes out, laid on the moving surface itself. */
-function makeRings(scene) {
+export function makeRings(scene) {
   const n = 10, g = new THREE.PlaneGeometry(2, 2, 14, 14); g.rotateX(-PI / 2); const list = Array.from({ length: n }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uAt: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: `uniform float uTime; uniform vec4 uAt; varying vec2 q; varying float d; ${WAVE_GLSL} void main(){ q=position.xz; vec2 w=uAt.xy+q*uAt.z; vec4 v=viewMatrix*vec4(w.x,${WATER_Y.toFixed(3)}+waveAt(w)+0.012,w.y,1.0); d=-v.z; gl_Position=projectionMatrix*v; }`, fragmentShader: 'varying vec2 q; varying float d; uniform vec4 uAt; void main(){ float r=length(q); if(r>1.0) discard; float a=smoothstep(0.10,0.0,abs(r-0.86))+0.6*smoothstep(0.08,0.0,abs(r-0.58))+0.35*smoothstep(0.07,0.0,abs(r-0.33)); gl_FragColor=vec4(vec3(0.50,0.52,0.60),a*uAt.w*0.34*exp(-d*0.03)); }' })); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; scene.add(m); return { m, t: 9, k: 0 }; }); let i = 0;
   return { list, drop(x, z, k) { const r = list[i = (i + 1) % n]; r.t = 0; r.k = k; r.m.material.uniforms.uAt.value.set(x, z, 0.05, 0); r.m.visible = true; }, update(dt) { for (const r of list) if (r.m.visible) { r.t += dt; const u = r.m.material.uniforms.uAt.value; u.z = 0.08 + r.t * 0.42; u.w = r.k * clamp(1 - r.t / 2.4, 0, 1) * Math.min(1, r.t * 8); if (r.t > 2.4) r.m.visible = false; } }, clear() { for (const r of list) r.m.visible = false; } };
 }

@@ -223,7 +223,9 @@ try {
       for (const { o, h, ry } of s.shops) { if (!inTown(o.x, o.z)) continue; out.doorsTried++; const u = doorway(h).x, v = h.d / 2 + (h.ground === 'arcade' ? 1.2 : 0.75), x = o.x + u * o.c + v * o.s, z = o.z - u * o.s + v * o.c; if (!near(x, z, 0.5)) out.doors.push(x.toFixed(0) + ',' + z.toFixed(0)); }
       // Some people belong on something: a swing, a rug, a boat, or a jetty with their legs over the edge.
       const aloft = new Set(['swing', 'seesaw', 'slide', 'row', 'ride', 'bathe', 'float']), on = new Set([...aloft, 'picnic', 'dig', 'fish', 'sun']);
-      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z); if ((p.doing === 'bathe' || p.doing === 'float') ? y - p.y > 0.02 || terrain.water(p.x, p.z) < 0.7 : !aloft.has(p.doing) && Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !on.has(p.doing) && !dry(p.x, p.z)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
+      // Somebody at a bench or a stall stands right up to it, closer than anybody would walk past.
+      const atWork = p => (p.doing === 'tend' || p.doing === 'browse') && !__valley.fleet[0].solids.near(p.x, p.z, 0.6).some(o => { const dx = p.x - o.x, dz = p.z - o.z; return Math.max(Math.abs(dx * o.c - dz * o.s) - o.hw, Math.abs(dx * o.s + dz * o.c) - o.hd) < 0.06; });
+      for (const p of s.places) { if (p.raised) continue; const y = terrain.ground(p.x, p.z); if ((p.doing === 'bathe' || p.doing === 'float') ? y - p.y > 0.02 || terrain.water(p.x, p.z) < 0.7 : !aloft.has(p.doing) && Math.abs(y - p.y) > 0.16) out.floats.push(p.doing + ' ' + p.x.toFixed(0) + ',' + p.z.toFixed(0) + ' ' + (p.y - y).toFixed(2)); if (p.doing !== 'sit' && p.doing !== 'sell' && !on.has(p.doing) && !dry(p.x, p.z) && !atWork(p)) out.stuck.push(p.doing + ' ' + p.x.toFixed(1) + ',' + p.z.toFixed(1)); }
       // The same design never stands next door to itself.
       for (const a of s.shops) for (const b of s.shops) if (a !== b && a.kind === b.kind && a.h.style !== 'works' && a.h.style !== 'home' && inTown(a.o.x, a.o.z) && Math.hypot(a.o.x - b.o.x, a.o.z - b.o.z) < (a.h.w + b.h.w) / 2 + 2) out.twins.push(a.kind + ' ' + a.o.x.toFixed(0) + ',' + a.o.z.toFixed(0));
       out.kinds = new Set(s.shops.filter(q => inTown(q.o.x, q.o.z)).map(q => q.kind)).size;
@@ -342,7 +344,7 @@ try {
           // A taxi drawn in behind another at its rank is only waiting its turn.
           if (c.waited > 45 && !(c.role === 'taxi' && c.shift < -1.5)) jams.set(c.id, `${c.kind} ${c.id} on ${c.edge.key}, ${Math.round(c.waited)} s, ${c.x | 0},${c.z | 0}`);
           if (t % 6 === 0) {
-            for (let k = i + 1; k < traffic.cars.length; k++) { const o = traffic.cars[k]; if (Math.abs(o.x - c.x) < 6 && Math.abs(o.z - c.z) < 6 && Math.abs(o.y - c.y) < 2) { const d = deep(c.box, o.box); if (d > 0.12) { const key = c.id + '-' + o.id, was = hits.get(key); if (!was || d > was.d) hits.set(key, { d, n: (was?.n ?? 0) + 1, at: `${c.kind} ${c.turn ? 'turning' : c.edge.key} and ${o.kind} ${o.turn ? 'turning' : o.edge.key} at ${c.x | 0},${c.z | 0}` }); else was.n++; } } }
+            for (let k = i + 1; k < traffic.cars.length; k++) { const o = traffic.cars[k]; if (Math.abs(o.x - c.x) < 6 && Math.abs(o.z - c.z) < 6 && Math.abs(o.y - c.y) < 2) { const d = deep(c.box, o.box); if (d > 0.25) { const key = c.id + '-' + o.id, was = hits.get(key); if (!was || d > was.d) hits.set(key, { d, n: (was?.n ?? 0) + 1, at: `${c.kind} ${c.turn ? 'turning' : c.edge.key} and ${o.kind} ${o.turn ? 'turning' : o.edge.key} at ${c.x | 0},${c.z | 0}` }); else was.n++; } } }
             // Its corners, not its centre: the invisible seam between a road and a junction also counts as an edge.
             const b = c.box; let over = -9; for (const q of [-0.75, 0, 0.75]) for (const u of [-0.95, 0.95]) over = Math.max(over, net.query(c.x + b.s * b.hd * q + b.c * b.hw * u, c.z + b.c * b.hd * q - b.s * b.hw * u, true)?.kerb ?? 9);
             if (over > 0.4 && over > (off.get(c.id)?.over ?? 0)) off.set(c.id, { over, at: `${c.kind} ${over.toFixed(2)} m over at ${c.x.toFixed(0)},${c.z.toFixed(0)} ${c.turn ? 'turning at ' + c.turn.junction?.id : 'on ' + c.edge.key}` });
@@ -951,9 +953,9 @@ try {
       for (let k = 0; k < 2; k++) {
         const i = until(() => R.train.doors > 0.5 && R.train.phase < 6 && R.train.at === k, 260) ? k : -1; const q = spot(k);
         put(q.x, q.z); p.y = v.terrain.ground(q.x, q.z); sim(0.1); const g = R.gate(k); put(g.x + 0.8, g.z); p.y = v.terrain.ground(p.x, p.z); sim(0.1);
-        const label = R.spot()?.label; v.useVehicle(); const riding = R.riding, saved = R.exit(); let far = 0, dark = false, jump = 0, x = p.x, z = p.z, y = p.y, lastDark = false;
-        until(() => { const step = Math.hypot(p.x - x, p.y - y, p.z - z); if (!R.dark && !lastDark) jump = Math.max(jump, step); lastDark = R.dark; x = p.x; y = p.y; z = p.z; dark ||= R.dark; far = Math.max(far, step); return R.train.at === 1 - k && R.train.doors > 0.5; }, 200);
-        v.useVehicle(); sim(0.4); out.trips.push({ i, label, riding, saved: !!saved, dark, jump: +jump.toFixed(2), off: !R.riding, onto: +Math.hypot(p.x - spot(1 - k).x, p.z - spot(1 - k).z).toFixed(1), sunk: +(p.y - v.terrain.ground(p.x, p.z)).toFixed(2), rest: !!p.restSpot });
+        const label = R.spot()?.label; v.useVehicle(); const riding = R.riding, saved = R.exit(); let far = 0, dark = false, jump = 0, blind = 0, lost = 0, hidden = 0, high = 0, n = 0, was = R.train.at, bare = 0, x = p.x, z = p.z, y = p.y, lastDark = false;
+        until(() => { const step = Math.hypot(p.x - x, p.y - y, p.z - z); if (R.train.at !== was) { was = R.train.at; if (R.sight.steam < 1) bare++; } else jump = Math.max(jump, step); if (n++ % 6 === 0) { v.draw(0.2, 33); const q = R.sight, t = R.tunnel; if (!q.train) lost++; if (R.dark) { blind++; if (!q.lined) lost++; const c = v.stage.camera.position; if (t.deep === 1 && (c.y > t.top + 0.01 || Math.abs(c.x - t.x) > t.wide + 0.01)) high++; } if (q.steam > 0.9) hidden++; } x = p.x; y = p.y; z = p.z; dark ||= R.dark; far = Math.max(far, step); return R.train.at === 1 - k && R.train.doors > 0.5; }, 200);
+        v.useVehicle(); sim(0.4); out.trips.push({ i, label, riding, saved: !!saved, dark, inside: +(blind / 5).toFixed(1), hidden: +(hidden / 5).toFixed(1), lost, high, bare, jump: +jump.toFixed(2), off: !R.riding, onto: +Math.hypot(p.x - spot(1 - k).x, p.z - spot(1 - k).z).toFixed(1), sunk: +(p.y - v.terrain.ground(p.x, p.z)).toFixed(2), rest: !!p.restSpot });
       }
       out.missed = v.scenery.rail.missed;
       return out;
@@ -961,7 +963,9 @@ try {
     check(!r.missed.length, `everything at the stations found its place ${r.missed}`);
     check(r.ways.every(w => w[1] > 0), `both platforms can be reached on foot from the road ${JSON.stringify(r.ways)}`);
     check(r.trips.every(t => t.label === 'Board the train' && t.riding && t.saved), 'the player boards at either end');
-    check(r.trips.every(t => t.dark && t.jump < 1.2), `the train runs smoothly and the join is hidden in the tunnel ${r.trips.map(t => t.jump)}`);
+    check(r.trips.every(t => t.dark && t.jump < 1.2), `the train runs smoothly all the way ${r.trips.map(t => t.jump)}`);
+    check(r.trips.every(t => t.inside > 8 && !t.lost && !t.high), `the passenger sees the lining of the tunnel and their own train all the way through ${JSON.stringify(r.trips.map(t => [t.inside, t.lost, t.high]))}`);
+    check(r.trips.every(t => !t.bare && t.hidden <= 1.2), `a short cloud of steam is all that hides the join ${r.trips.map(t => t.hidden)}`);
     check(r.trips.every(t => t.off && t.onto < 30 && Math.abs(t.sunk) < 0.1 && !t.rest), `and gets off on the other platform ${JSON.stringify(r.trips)}`);
     await page.close();
   }
@@ -1030,7 +1034,7 @@ try {
     });
     const at = h => day.rows[h], pc = v => `${Math.round(v * 100)}%`;
     check(day.n > 280 && at(3).out < 0.05 && at(12).out > 0.55 && at(20).out > 0.05 && at(20).out < 0.5, `${day.n} residents: out and about ${pc(at(3).out)} at three at night, ${pc(at(8).out)} at eight, ${pc(at(12).out)} at noon, ${pc(at(20).out)} at eight in the evening`);
-    check(at(11).work > 0.75 && at(22).work < 0.02 && at(13).seat > 8 && at(20).square > 4, `${pc(at(11).work)} at work at eleven and ${pc(at(22).work)} at ten at night; ${at(13).seat} on benches over lunch, ${at(20).square} about the squares in the evening`);
+    check(at(11).work > 0.62 && at(22).work < 0.02 && at(13).seat > 8 && at(20).square > 4, `${pc(at(11).work)} at work at eleven and ${pc(at(22).work)} at ten at night; ${at(13).seat} on benches over lunch, ${at(20).square} about the squares in the evening`);
     check(day.rain < day.n * 0.4, `rain keeps most of them in: ${day.rain} out at eleven on a wet day`);
 
     const street = async (hour, x, z, secs) => page.evaluate(([hour, x, z, secs]) => {

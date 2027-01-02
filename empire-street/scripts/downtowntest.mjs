@@ -39,9 +39,9 @@ const watchToasts = () => page.evaluate(() => {
 });
 const seenToast = (re) => page.evaluate((src) => window.__toasts.some((t) => new RegExp(src, 'i').test(t)), re.source);
 const walkEast = async (from, seconds) => {
-  await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 1.7; g.stage.snapTo(x, 1.7); }, from);
+  await page.evaluate((x) => { const g = window.__es; g.player.x = x; g.player.z = 0.66; g.stage.snapTo(x, 0.66); }, from);
   await page.evaluate(() => { const g = window.__es; g.bot = () => { const c = Math.cos(g.stage.yaw), s = Math.sin(g.stage.yaw); g.input.x = c; g.input.y = -s; }; });
-  await gameWait(seconds);
+  await gameWait(seconds * 1.6);   // a walk is a walk, since 0.73
   return page.evaluate(() => { const g = window.__es; g.bot = null; g.input.x = 0; g.input.y = 0; return g.player.x; });
 };
 /** Buys a business and builds everything in it. */
@@ -350,7 +350,7 @@ await page.click('[data-open="map"]');
 await page.waitForTimeout(450);
 const map = await page.evaluate(() => {
   const d = [...document.querySelectorAll('.district')].find((e) => /Downtown/.test(e.querySelector('b').textContent));
-  return { all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => e.textContent.trim() !== 'Beach entrance').length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked') };
+  return { all: [...document.querySelectorAll('.district .row .row-title')].filter((e) => !/Beach entrance|Picnic for two/.test(e.textContent)).length, here: [...d.querySelectorAll('.row-title')].map((e) => e.textContent.trim().replace(/\s+\d\.\d$/, '')), locked: d.classList.contains('locked') };
 });
 check('the map lists the three shops of Downtown', map.all === 21 && !map.locked && map.here.join() === 'Turbo Fuel,Thread & Co.,Volt House', JSON.stringify(map));
 await shot('d-map');

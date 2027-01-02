@@ -21,6 +21,25 @@ const open = async (query, look = { viewport: { width: 640, height: 360 } }, bro
   });
   return { page, close: () => b.close() };
 };
+/** Real fingers, a car to sit in, and a long straight road with nobody else on it. */
+async function atTheWheel(width, height, drive) {
+  const { page, close } = await open('&quiet&view=behind', { viewport: { width, height }, hasTouch: true, isMobile: true });
+  const cdp = await page.context().newCDPSession(page), held = new Map(), send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...held].map(([id, p]) => ({ id, ...p })) });
+  const down = (id, p) => { held.set(id, p); return send('touchStart'); }, move = (id, p) => { held.set(id, p); return send('touchMove'); }, up = id => { const p = held.get(id); held.delete(id); return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...p }] }); };
+  const go = s => page.evaluate(t => { const c = __valley.car; go60(t); return { v: c.speed, rot: c.rot, x: c.x, z: c.z, yaw: __valley.stage.yaw }; }, s);
+  const mid = q => page.evaluate(k => { const r = document.querySelector(k).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q), turned = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), at = `${width}×${height}`;
+  await page.evaluate(d => { const v = __valley; v.shops.save.settings.drive = d; beside(v.car, 2.1, -0.4); step(0.1); v.useVehicle(); step(6); window.go60 = s => { for (let i = 0; i < Math.round(s * 60); i++) { v.advance(1 / 60); v.stage.followBehind(v.player, 1 / 60, []); } };
+    // A long straight piece of road, with nobody else on it.
+    const c = v.car; let best; v.obstacles = () => []; v.traffic.boxes = () => [];
+    for (const e of v.net.edges) if (e.spec.speed && e.kind !== 'path') for (let s = 8; s + 70 < e.length; s += 10) { const p = v.net.frame(e, s), q = v.net.frame(e, s + 60), m = v.net.frame(e, s + 30), bend = 2 - p.tx * q.tx - p.tz * q.tz - (p.tx * m.tx + p.tz * m.tz - 1) + Math.abs(p.y - q.y) * 0.02; if (!best || bend < best.bend) best = { bend, p }; }
+    window.again = v0 => { const was = c.speed; c.put(best.p.x, best.p.z, Math.atan2(best.p.tx, best.p.tz)); c.speed = v0 ?? was; c.seat(v.player); }; again(0); go60(0.3); v.draw(1 / 60, 16); }, drive);
+  /** Which of these buttons and signs lie on top of each other or off the screen. */
+  const clash = list => page.evaluate(names => { const box = names.map(q => [q, document.querySelector(q)?.getBoundingClientRect()]).filter(([, r]) => r?.width), hits = [];
+    for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) hits.push(a + b); }
+    return { n: box.length, hits, off: box.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(b => b[0]) }; }, list);
+  return { page, close, down, move, up, go, mid, turned, at, clash };
+}
+
 const parts = {
   async doors() {
     const { page, close } = await open('&quiet');
@@ -41,7 +60,7 @@ const parts = {
   async sides() {
     const { page, close } = await open('&quiet');
     const r = await page.evaluate(() => {
-      const v = __valley, P = v.player, kinds = ['car', 'saloon', 'pickup', 'van', 'truck', 'engine', 'ambulance', 'bubble', 'estate', 'coupe', 'offroad', 'limousine', 'camper', 'buggy'], out = [], home = v.car, spot = { x: home.x, z: home.z, rot: home.rot };
+      const v = __valley, P = v.player, kinds = ['car', 'saloon', 'pickup', 'van', 'truck', 'engine', 'ambulance', 'bubble', 'estate', 'coupe', 'offroad', 'limousine', 'camper', 'buggy', 'baron', 'fellrunner', 'grandee', 'solenne', 'drover', 'falchion', 'halcyon', 'larkspur'], out = [], home = v.car, spot = { x: home.x, z: home.z, rot: home.rot };
       const Car = home.constructor, local = c => (P.x - c.x) * Math.cos(c.rot) - (P.z - c.z) * Math.sin(c.rot);
       for (const kind of kinds) {
         const c = kind === 'car' ? home : new Car(v.net, v.terrain, v.scenery.solids, 0xc8553d, kind); if (c !== home) { home.put(spot.x + 60, spot.z + 60, 0); v.borrowed.push(c); v.stage.scene.add(c.mesh); }
@@ -82,20 +101,13 @@ const parts = {
   /** The steering wheel and the pedals, with real fingers: two thumbs at once, on a phone and on a tablet. */
   async wheel() {
     for (const [width, height] of [[844, 390], [667, 330], [1180, 820]]) {
-      const { page, close } = await open('&quiet&view=behind', { viewport: { width, height }, hasTouch: true, isMobile: true });
-      const cdp = await page.context().newCDPSession(page), held = new Map(), send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...held].map(([id, p]) => ({ id, ...p })) });
-      const down = (id, p) => { held.set(id, p); return send('touchStart'); }, move = (id, p) => { held.set(id, p); return send('touchMove'); }, up = id => { const p = held.get(id); held.delete(id); return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...p }] }); };
-      const go = s => page.evaluate(t => { const c = __valley.car; go60(t); return { v: c.speed, rot: c.rot, x: c.x, z: c.z, yaw: __valley.stage.yaw }; }, s);
-      const mid = q => page.evaluate(k => { const r = document.querySelector(k).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }, q), turned = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), at = `${width}×${height}`;
-      await page.evaluate(() => { const v = __valley; beside(v.car, 2.1, -0.4); step(0.1); v.useVehicle(); step(6); window.go60 = s => { for (let i = 0; i < Math.round(s * 60); i++) { v.advance(1 / 60); v.stage.followBehind(v.player, 1 / 60, []); } };
-        // A long straight piece of road, with nobody else on it.
-        const c = v.car; let best; v.obstacles = () => []; v.traffic.boxes = () => [];
-        for (const e of v.net.edges) if (e.spec.speed && e.kind !== 'path') for (let s = 8; s + 70 < e.length; s += 10) { const p = v.net.frame(e, s), q = v.net.frame(e, s + 60), m = v.net.frame(e, s + 30), bend = 2 - p.tx * q.tx - p.tz * q.tz - (p.tx * m.tx + p.tz * m.tz - 1) + Math.abs(p.y - q.y) * 0.02; if (!best || bend < best.bend) best = { bend, p }; }
-        window.again = v0 => { const was = c.speed; c.put(best.p.x, best.p.z, Math.atan2(best.p.tx, best.p.tz)); c.speed = v0 ?? was; c.seat(v.player); }; again(0); go60(0.3); v.draw(1 / 60, 16); });
+      const { page, close, down, move, up, go, mid, turned, at } = await atTheWheel(width, height, 'wheel');
       const seen = await page.evaluate(() => { const on = q => !!document.querySelector(q)?.getClientRects().length, list = ['.vl-place', '.vl-mini', '.vl-corner', '.vl-helm', '.vl-stop', '.vl-gas', '.vl-speed', '.vl-car', '.goal'], box = list.map(q => [q, document.querySelector(q)?.getBoundingClientRect()]).filter(([, r]) => r?.width), hits = [];
         for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) hits.push(a + b); }
         const off = box.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(b => b[0]); return { on: on('.vl-helm') && on('.vl-gas') && on('.vl-stop'), old: on('.vl-brake') || on('.vl-stick') || on('.vl-horn'), hits, off }; });
       check(seen.on && !seen.old && !seen.hits.length && !seen.off.length, `${at}: wheel and pedals are there without asking, nothing overlaps ${seen.hits} ${seen.off}`);
+      const big = await page.evaluate(() => { const r = q => document.querySelector(q)?.getBoundingClientRect(), box = ['.vl-helm', '.vl-gas', '.vl-stop', '.vl-speed', '.vl-view', '.vl-car'].map(r), hits = box.some((a, i) => box.some((b, j) => i < j && a?.width && b?.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); return { wheel: box[0].width, gas: box[1].width, hits }; });
+      check(!big.hits && big.wheel >= (width > 1000 ? 185 : 110) && big.wheel <= 220 && big.gas >= (width > 1000 ? 110 : 60), `${at}: the wheel is ${big.wheel.toFixed(0)} px across and the accelerator ${big.gas.toFixed(0)}, clear of the other buttons`);
       const w = await mid('.vl-helm'), gas = await mid('.vl-gas'), stop = await mid('.vl-stop'), rim = a => ({ x: w.x + Math.sin(a) * w.r * 0.85, y: w.y - Math.cos(a) * w.r * 0.85 });
       await down(1, gas); const a = await go(1.6); check(a.v > 6, `${at}: the accelerator goes (${a.v.toFixed(1)} m/s)`);
       await down(2, rim(-0.6)); for (const t of [-0.2, 0.2, 0.6]) await move(2, rim(t)); const b = await go(0.7); check(turned(a.rot, b.rot) < -0.15 && b.v > 5, `${at}: both thumbs at once, right goes right (${turned(a.rot, b.rot).toFixed(2)})`);
@@ -104,10 +116,34 @@ const parts = {
       check(Math.abs(turned(d.yaw, d.rot + Math.PI)) < 0.35, `${at}: the view stays behind the car (${turned(d.yaw, d.rot + Math.PI).toFixed(2)})`);
       await page.evaluate(() => again()); await up(1); const e = await go(0.5); check(e.v > d.v * 0.6 && e.v < d.v, `${at}: off the pedal it rolls on, slowing (${d.v.toFixed(1)} to ${e.v.toFixed(1)})`);
       await page.evaluate(() => again(0)); await down(1, gas); await go(0.8); await move(1, stop); const f = await go(0.15), lit = await page.evaluate(() => __valley.car.braking); await go(1); const g = await go(1.2); check(lit && f.v > 0 && g.v < -1, `${at}: one thumb slides over to the brake: it stops, then backs up (${g.v.toFixed(1)})`);
-      await up(1); await go(3); await page.evaluate(() => __valley.draw(1 / 60, 16)); const honk = await page.evaluate(() => __valley.honked); await down(3, { x: w.x, y: w.y }); await up(3); check(await page.evaluate(h => __valley.honked > h, honk), `${at}: the middle of the wheel is the horn`);
+      await up(1); const side = async to => { await down(2, rim(-1.2)); for (let i = 1; i <= 6; i++) await move(2, rim(-1.2 + to * i / 6 * 90 / (w.r * 0.85))); await page.waitForTimeout(150); const k = await page.evaluate(() => { step(1 / 30); return __valley.input.pedals.steer; }); await up(2); await go(1); return k; }, full = [await side(1), await side(-1)];
+      if (process.env.SHOT && width > 1000) { await page.evaluate(() => __valley.draw(1 / 60, 16)); await page.screenshot({ path: process.env.SHOT }); }
+      check(full[0] > 0.97 && full[1] < -0.97, `${at}: a thumb's width of movement, 90 px, turns the wheel all the way (${full.map(n => n.toFixed(2))})`);
+      await go(3); await page.evaluate(() => __valley.draw(1 / 60, 16)); const honk = await page.evaluate(() => __valley.honked); await down(3, { x: w.x, y: w.y }); await up(3); check(await page.evaluate(h => __valley.honked > h, honk), `${at}: the middle of the wheel is the horn`);
       const yaw = (await go(0.1)).yaw; await down(4, { x: width * 0.5, y: height * 0.45 }); for (let i = 1; i < 6; i++) await move(4, { x: width * 0.5 - i * 14, y: height * 0.45 }); const look = await go(0.6); await up(4); check(Math.abs(turned(yaw, look.yaw)) > 0.2 && Math.abs(look.v) < 0.3, `${at}: a drag on the picture looks round and drives nothing`);
       await page.evaluate(() => { __valley.shops.setDrive('stick'); step(0.1); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !document.querySelector('.vl-helm').getClientRects().length && !!document.querySelector('.vl-brake').getClientRects().length), `${at}: the thumb drag is still there in Settings`);
       await page.evaluate(() => { __valley.shops.setDrive('wheel'); step(0.1); __valley.useVehicle(); step(6); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !__valley.player.carSeat && !document.querySelector('.vl-helm').getClientRects().length && !__valley.input.pedals), `${at}: on foot they are gone`);
+      await close();
+    }
+  },
+  /** The same with the four arrows, chosen in Settings: steering eases in, one thumb rolls from side to side, and both pedals work as before. */
+  async arrows() {
+    for (const [width, height] of [[844, 390], [667, 330], [1180, 820]]) {
+      const { page, close, down, move, up, go, mid, turned, at, clash } = await atTheWheel(width, height, 'arrows');
+      const seen = await clash(['.vl-place', '.vl-mini', '.vl-corner', '.vl-left', '.vl-right', '.vl-toot', '.vl-stop', '.vl-gas', '.vl-speed', '.vl-car', '.goal']);
+      check(seen.n >= 9 && !seen.hits.length && !seen.off.length && await page.evaluate(() => !document.querySelector('.vl-helm').getClientRects().length && !document.querySelector('.vl-brake').getClientRects().length), `${at}: four arrows and the horn, no wheel, nothing overlaps ${seen.hits} ${seen.off}`);
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${width}.png` });
+      const left = await mid('.vl-left'), right = await mid('.vl-right'), gas = await mid('.vl-gas'), stop = await mid('.vl-stop'), steer = () => page.evaluate(() => __valley.input.pedals.steer);
+      await down(1, gas); const a = await go(1.6); check(a.v > 6, `${at}: the green arrow goes (${a.v.toFixed(1)} m/s)`);
+      await down(2, right); await go(0.1); const early = await steer(); const b = await go(0.6), full = await steer(); check(early > 0.03 && early < 0.6 && full > 0.98, `${at}: a tap steers a little, holding it goes right round (${early.toFixed(2)}, then ${full.toFixed(2)})`);
+      check(turned(a.rot, b.rot) < -0.15 && b.v > 5, `${at}: right goes right, both thumbs at once (${turned(a.rot, b.rot).toFixed(2)})`);
+      await move(2, left); const c = await go(0.8); check(await steer() < -0.98 && turned(b.rot, c.rot) > 0.1, `${at}: the thumb rolls over to left without lifting (${turned(b.rot, c.rot).toFixed(2)})`);
+      await up(2); await page.evaluate(() => again()); const d0 = await go(0.6), d = await go(0.5); check(Math.abs(turned(d0.rot, d.rot)) < 0.02 && await steer() === 0, `${at}: let go, it runs straight`);
+      await up(1); await page.evaluate(() => again(0)); await down(1, gas); await go(0.8); await move(1, stop); await go(1.1); const g = await go(1.2); check(g.v < -1, `${at}: the red arrow stops it, then backs up (${g.v.toFixed(1)})`);
+      await up(1); await go(3); const honk = await page.evaluate(() => __valley.honked), toot = await mid('.vl-toot'); await down(3, toot); await up(3); check(await page.evaluate(h => __valley.honked > h, honk), `${at}: the horn is above the arrows`);
+      const yaw = (await go(0.1)).yaw; await down(4, { x: width * 0.5, y: height * 0.45 }); for (let i = 1; i < 6; i++) await move(4, { x: width * 0.5 - i * 14, y: height * 0.45 }); const look = await go(0.6); await up(4); check(Math.abs(turned(yaw, look.yaw)) > 0.2 && Math.abs(look.v) < 0.3, `${at}: a drag on the picture still looks round`);
+      await page.evaluate(() => { __valley.shops.setDrive('wheel'); step(0.1); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !!document.querySelector('.vl-helm').getClientRects().length && !document.querySelector('.vl-arrows').getClientRects().length), `${at}: the wheel comes back when it is chosen`);
+      await page.evaluate(() => { __valley.shops.setDrive('arrows'); step(0.1); __valley.useVehicle(); step(6); __valley.draw(1 / 60, 16); }); check(await page.evaluate(() => !__valley.player.carSeat && !document.querySelector('.vl-arrows').getClientRects().length && !__valley.input.pedals), `${at}: on foot they are gone`);
       await close();
     }
   },
@@ -120,11 +156,11 @@ const parts = {
       for (const c of all()) seen[c.style ?? 'saloon'] = (seen[c.style ?? 'saloon'] ?? 0) + 1;
       const drives = new Set(v.borrow.w.gardens.filter(g => g.car && g.parked !== undefined).map(g => g.parked)).size;
       for (const style of Object.keys(seen).filter(k => k !== 'saloon')) for (const c of T.parked.filter(c => c.style === style)) {
-        const parts = m => { let n = 0; m.traverse(o => { if (o === m || /wheel/.test(o.parent?.name + o.parent?.parent?.name)) n += o.geometry?.index?.count ?? 0; }); return n; }, body = parts(c.mesh); let label;
+        const parts = m => { let n = 0; m.traverse(o => { if (/wheel/.test(o.parent?.name + o.parent?.parent?.name)) n += o.geometry?.index?.count ?? 0; }); return n; }, body = parts(c.mesh); let label;
         for (const [u, w] of [[-2.05, 0.6], [2.05, 0.6], [0, 2.9], [0, -2.9]]) { beside(c, u, w); step(0.05); if (v.ride?.key === c) { label = v.handyLabel; break; } } if (!label) continue;
         v.useVehicle(); let t = 0; while (t++ < 900 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
         const w = v.atWheel; if (!w) continue;
-        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: parts(w.mesh) === body, top: w.spec.top });
+        rode.push({ style, label, kind: w.kind, paint: w.paint === c.color, body: parts(w.mesh) >= body && !!w.cabin /* a modelled car shows its full wheels once one drives it */, top: w.spec.top });
         v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60); w.mesh.removeFromParent(); v.borrowed.splice(v.borrowed.indexOf(w), 1); break;
       }
       return { seen, drives, rode };
@@ -132,6 +168,23 @@ const parts = {
     check(Object.keys(r.seen).length >= 6, `cars on the road and in the car parks come in ${Object.keys(r.seen).length} shapes: ${Object.entries(r.seen).map(e => e.join(' ')).join(', ')}`);
     check(r.drives >= 5, `${r.drives} different cars stand on people's drives`);
     check(r.rode.length >= 3 && r.rode.every(q => q.kind === q.style && q.paint && q.body && /^Drive /.test(q.label)), `what one gets into is the very car that stood there: ${r.rode.map(q => q.label).join(', ')}`);
+    await close();
+  },
+  /** The View button by finger: from behind, from one's own seat, from above; and the seat is left with the car. */
+  async inside() {
+    const { page, close, down, up, go, mid, at, clash } = await atTheWheel(844, 390, 'wheel');
+    const see = async () => { await go(0.6); return page.evaluate(() => { const v = __valley, s = v.stage, c = v.car, e = c.mesh.worldToLocal(s.camera.position.clone()), p = c.cabin.plan;
+      v.draw(1 / 60, 16); return { inside: s.inside, chase: s.chase, unseen: !!v.player.unseen, off: Math.hypot(e.x, e.z), roof: p.roof - e.y, dash: e.y - p.dash }; }); };
+    const press = async () => { await down(1, await mid('.vl-view')); await up(1); await page.waitForTimeout(150); return see(); };
+    const behind = await see(), over = await clash(['.vl-view', '.vl-car', '.vl-gas', '.vl-stop', '.vl-speed', '.vl-helm', '.vl-mini', '.vl-menu', '.goal']), seat = await press(), again = await press();
+    check(!behind.inside && behind.chase && behind.off > 3 && over.n > 6 && !over.hits.length && !over.off.length, `${at}: driving starts from behind the car, and the button for the inside is clear of the rest ${over.hits} ${over.off}`);
+    check(seat.inside && seat.unseen && seat.off < 1.2 && seat.roof > 0.05 && seat.dash > 0.1, `one tap sits in the driver's seat, ${seat.dash.toFixed(2)} m above the dashboard and ${seat.roof.toFixed(2)} m under the roof`);
+    check(!again.inside && !again.unseen && again.chase && again.off > 3, 'another looks from outside again');
+    await page.keyboard.press('c'); const key = await see(); await page.keyboard.press('c'); const above = await see(); await page.keyboard.press('c'); const round = await see();
+    check(key.inside && !above.inside && !above.chase && round.chase && !round.inside, 'and C goes from behind to inside to above and round again');
+    await press(); await page.evaluate(() => { __valley.car.speed = 0; __valley.useVehicle(); }); await go(6);
+    const out = await page.evaluate(() => { __valley.draw(1 / 60, 16); return { seat: !!__valley.stage.seat, unseen: !!__valley.player.unseen, far: __valley.stage.camera.position.distanceTo(__valley.player.pos ?? { x: __valley.player.x, y: __valley.player.y, z: __valley.player.z }) }; });
+    check(!out.seat && !out.unseen, 'getting out leaves the seat, and the driver is seen whole again');
     await close();
   },
   /** Every vehicle in a car park or at the station, from a few steps behind it or in front of it. */
@@ -167,7 +220,7 @@ const parts = {
         let y0 = P.y, d0, g0 = 0, x = P.x, z = P.z; v.input.x = i % 3 - 1; v.input.y = y; ride.rides++;
         for (let k = 0; k < 200; k++) {
           step(1 / 60); const gone = Math.hypot(P.x - x, P.z - z), d = P.y - y0; ride.metres += gone;
-          /* A hop over a fence is meant. */ const hop = v.vault.active, landed = P.hopped && !hop; P.hopped = hop; if (hop || landed) d0 = undefined; else if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Stopped short by a wall on a slope is a stop, not a jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0) > ride.jolt) { ride.jolt = Math.abs(d - d0); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
+          /* A hop over a fence is meant. */ const hop = v.vault.active, landed = P.hopped && !hop; P.hopped = hop; if (hop || landed) d0 = undefined; else if (P.cycling && gone < 0.5 && k > 20) { const g = Math.abs(P.y - t.ground(P.x, P.z)); if (g > ride.gap) { ride.gap = g; ride.at = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } /* Slowed by a wall on a slope, it climbs less in a frame too: that is no jump. */ if (d0 !== undefined && gone > g0 * 0.6 && Math.abs(d - d0 * Math.min(1, gone / g0)) > ride.jolt) { ride.jolt = Math.abs(d - d0 * Math.min(1, gone / g0)); ride.where = `${e.name} ${P.x.toFixed(1)},${P.z.toFixed(1)}`; } d0 = d; }
           g0 = gone; y0 = P.y; x = P.x; z = P.z;
         }
       }
@@ -267,10 +320,25 @@ const parts = {
       check(!bad.length, `${name}: brake, horn, speed and Get out each have their own place${bad.length ? ': ' + bad.join(', ') : ''}`); await close();
     }
   },
+  /** Everybody else's cars: something inside them, somebody at the wheel, and front wheels that point where they are going. */
+  async others() {
+    const { page, close } = await open('');
+    const r = await page.evaluate(async () => {
+      const AIM = m => m.getObjectByName('wheels')?.children.find(h => h.position.z > 0.3 && h.children.length)?.rotation.y ?? 0, v = __valley, T = v.traffic, P = v.player, out = { cars: 0, open: 0, driver: 0, near: 0, bends: 0, turned: 0, straight: 0 };
+      const cars = () => T.cars.filter(c => c.mesh && !['bus', 'scooter'].includes(c.kind) && !['engine'].includes(c.style)); for (let k = 0; k < 6000 && T.inside.busy; k++) T.inside.step(4, () => 0);
+      for (const c of cars()) { out.cars++; if (c.mesh.userData.glance) out.open++; }
+      for (const c of cars().filter(c => !c.off && c.kind !== 'truck').slice(0, 6)) { P.x = c.x + 5; P.z = c.z + 5; v.advance(1 / 60); v.draw(1 / 60, 16); out.near++; if (c.mesh.userData.glance?.near) out.driver++; }
+      const most = new Map(); for (let i = 0; i < 1500; i++) { v.advance(1 / 60); if (i % 5 === 0) { v.draw(1 / 12, 83); for (const c of cars()) if (c.v > 1 && c.mesh.visible && Math.abs(c.steer ?? 0) > 0.15 && Math.hypot(c.x - P.x, c.z - P.z) < 90) most.set(c.id, Math.max(most.get(c.id) ?? 0, Math.abs(AIM(c.mesh) - c.steer))); } }
+      out.bends = most.size; out.turned = [...most.values()].filter(a => a < 0.12).length; return out;
+    });
+    check(r.cars > 10 && r.open === r.cars, `every car in the traffic has an inside (${r.open} of ${r.cars})`);
+    check(r.near > 3 && r.driver === r.near, `and somebody at the wheel (${r.driver} of ${r.near})`);
+    check(r.bends > 2 && r.turned >= r.bends * 0.8, `front wheels turn into the corners (${r.turned} of ${r.bends} cars)`); await close();
+  },
   async friends() {
     const bs = await Promise.all([launch(), launch()]);
     const enter = async (b, name, query) => {
-      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
+      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message + ' ' + String(e.stack).split('\n')[1])); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
       await page.locator('.room-go').waitFor({ timeout: 60_000 }); await page.locator('[name=name]').fill(name); await page.locator('.room-go').click(); await page.waitForFunction(() => window.__valley?.room?.connected && window.__valley.frames.count > 1, undefined, { timeout: 60_000 });
       await page.evaluate(() => { __valley.stage.render = () => {}; }); return page;
     };
@@ -282,6 +350,12 @@ const parts = {
     await a.waitForFunction(() => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, { timeout: 40_000 }).catch(() => {}); await b.waitForTimeout(900);
     const over = await b.evaluate(() => { clearInterval(eye); return { n: over.length, most: Math.max(0, ...over), at: __valley.room.cars.some(c => c.driving) }; });
     check(over.n > 2 && over.most > 0.6 && over.at, `a friend sees somebody move across to the wheel (${over.n} looks, ${(over.most * 100).toFixed(0)}% of the way)`);
+    // Round a bend, with the friend watching the front wheels.
+    await b.evaluate(async () => { const AIM = m => m.getObjectByName('wheels')?.children.find(h => h.position.z > 0.3 && h.children.length)?.rotation.y ?? 0; window.aims = []; window.eye = setInterval(() => { const c = __valley.room.cars.find(c => c.driving); if (c?.mesh) aims.push([AIM(c.mesh), (() => { const m = c.mesh.getObjectByName('cabin'); return m && m.visible && c.mesh.visible ? m.geometry.attributes.position.count : 0; })()]); }, 30); });
+    await a.keyboard.down('w'); await a.keyboard.down('d'); await a.waitForTimeout(3500); await a.keyboard.up('d'); await a.keyboard.up('w');
+    await a.waitForFunction(() => { const c = window.__valley.atWheel; return !c || Math.abs(c.speed) < 0.05; }, undefined, { timeout: 30_000 }).catch(() => {});
+    const aims = await b.evaluate(() => { clearInterval(eye); return { n: aims.length, most: Math.max(0, ...aims.map(a => Math.abs(a[0]))), cabin: Math.max(0, ...aims.map(a => a[1])) }; });
+    check(aims.n > 5 && aims.most > 0.12 && aims.cabin > 1000, `the friend sees the front wheels turn (${aims.most.toFixed(2)} rad) and the inside of the car (${aims.cabin} points of it)`);
     await a.evaluate(() => __valley.useVehicle()); await a.waitForFunction(() => !window.__valley.boarding && !window.__valley.player.carSeat, undefined, { timeout: 40_000 }).catch(() => {});
     const got = await a.evaluate(async () => { const v = __valley, P = v.player, c = v.rescue.units.map(u => u.car).find(c => v.borrow.kindOf(c) === 'ambulance'), s = Math.sin(c.rot), k = Math.cos(c.rot); P.x = c.x + s * 3; P.z = c.z + k * 3; v.settle(); await new Promise(r => setTimeout(r, 600)); v.useVehicle(); return 'ambulance'; });
     const wheel = await a.waitForFunction(() => window.__valley.atWheel?.driving && !window.__valley.boarding, undefined, { timeout: 40_000 }).then(() => true, () => false);
@@ -310,19 +384,21 @@ const parts = {
       }
       let i = 0; for (const o of sol.all) { if (!o.low || ++i % 15) continue; const nx = o.s, nz = o.c;
         if (![-2, -1.4, -0.8, 0.8, 1.2].every(d => { const x = o.x + nx * (o.hd * Math.sign(d) + d), z = o.z + nz * (o.hd * Math.sign(d) + d); return !sol.push({ x, z }, 0.45) && t.water(x, z) < -0.1 && t.lots.distance(x, z) > 0.3 && Math.abs(G(x, z) - G(o.x, o.z)) < 1.2; })) continue;
-        for (const k of [0, 1]) { put(o.x - nx * (o.hd + 2), o.z - nz * (o.hd + 2), nx, nz, !!k); out.fences[k]++; for (let j = 0; j < 120; j++) { push(nx, nz); const y = P.y; v.advance(1 / 60); out.jolt = Math.max(out.jolt, Math.abs(P.y - y)); if ((P.x - o.x) * nx + (P.z - o.z) * nz > o.hd + 0.3 && !v.vault.active) { out.over[k]++; break; } } } }
+        // Nobody rides straight up a steep bank, so a fence along the top of one is for walkers only.
+        const bank = [2.1, 1.7, 1.3, 0.9, 0.5].some(d => G(o.x - nx * (d - 0.7), o.z - nz * (d - 0.7)) - G(o.x - nx * d, o.z - nz * d) > 0.55 * 0.7);
+        for (const k of bank ? [0] : [0, 1]) { put(o.x - nx * (o.hd + 2), o.z - nz * (o.hd + 2), nx, nz, !!k); out.fences[k]++; for (let j = 0; j < 180; j++) { push(nx, nz); const y = P.y; v.advance(1 / 60); out.jolt = Math.max(out.jolt, Math.abs(P.y - y)); if ((P.x - o.x) * nx + (P.z - o.z) * nz > o.hd + 0.3 && !v.vault.active) { out.over[k]++; break; } } } }
       return out;
     });
     check(r.still[0] <= r.n[0] * 0.06 && r.still[1] <= r.n[1] * 0.12, `nothing unseen stops you on the way down (${r.still[0]} of ${r.n[0]} on foot, ${r.still[1]} of ${r.n[1]} riding, at houses and trees)`);
     check(r.drop < 0.6, `and the ground never breaks away (most ${r.drop.toFixed(2)} m in a step)`);
-    check(r.fences[0] > 20 && r.over[0] >= r.fences[0] * 0.95 && r.over[1] >= r.fences[1] * 0.9, `a low fence is hopped over (${r.over[0]} of ${r.fences[0]} on foot, ${r.over[1]} of ${r.fences[1]} riding)`);
+    check(r.fences[0] > 20 && r.fences[1] > 9 && r.over[0] >= r.fences[0] * 0.95 && r.over[1] >= r.fences[1] * 0.9, `a low fence is hopped over (${r.over[0]} of ${r.fences[0]} on foot, ${r.over[1]} of ${r.fences[1]} riding)`);
     check(r.jolt < 0.25, `in one smooth arc (${r.jolt.toFixed(2)} m at most in a frame)`); await close();
   },
   // On the back of a friend's bicycle: offered, seen from both sides, carried along, and off again.
   async pillion() {
     const bs = await Promise.all([launch(), launch()]);
     const enter = async (b, name, query) => {
-      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message)); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
+      const page = await (await b.newContext({ viewport: { width: 420, height: 300 } })).newPage(); page.on('pageerror', e => errors.push(e.message + ' ' + String(e.stack).split('\n')[1])); await page.addInitScript(() => localStorage.setItem('hisan-cookie-choice', 'essential')); await page.goto(BASE + query);
       await page.locator('.room-go').waitFor({ timeout: 60_000 }); await page.locator('[name=name]').fill(name); await page.locator('.room-go').click(); await page.waitForFunction(() => window.__valley?.room?.connected && window.__valley.frames.count > 1, undefined, { timeout: 60_000 });
       await page.evaluate(() => { const r = __valley.stage.render; __valley.stage.render = () => {}; window.picture = () => r.call(__valley.stage); }); return page;
     };

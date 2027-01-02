@@ -48,6 +48,7 @@ export const boathouse: Make = (b, lit) => {
   b.box(w + 0.3, 1.1, d + 0.3, STONE, 0, -0.95, 0, { r: 0.04 });
   b.box(w, 2.9, d, wall, 0, 0.14, 0); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) b.box(w + 0.03, 0.035, 0.03, shade(wall, -0.12), 0, 0.42 + i * 0.3, s * (d / 2 + 0.01));
   for (const s of [-1, 1]) for (const q of [-1, 1]) b.box(0.2, 2.95, 0.2, WHITE, s * w / 2, 0.14, q * d / 2);
+  for (const s of [-1, 1]) b.box(w - 0.1, 0.48, 0.12, wall, 0, 3.02, s * (d / 2 - 0.07));
   // The roof runs along the building, with deep eaves over the terrace.
   const rise = 2.1, half = d / 2 + 0.75, slope = Math.atan2(rise, half), run = Math.hypot(rise, half);
   for (const s of [-1, 1]) {
@@ -75,7 +76,7 @@ export const boathouse: Make = (b, lit) => {
   for (const s of [-1, 1]) { b.box(0.05, 0.05, 2.5, PALE, 2.75 + s * 0.02, 2.6, d / 2 + 0.09, { ry: Math.PI / 2, rx: s * 0.14 }); b.box(0.04, 0.17, 0.5, RED, 2.75 + s * 1.1, 2.55 - 0.0, d / 2 + 0.1, { ry: Math.PI / 2, rx: s * 0.14 }); }
   // Round the back: stacked oars, a water butt and logs.
   b.lathe([[0.36, 0], [0.42, 0.5], [0.38, 1.0]], WOOD, -w / 2 - 0.5, -0.1, -1.4, { seg: 10 }); for (const y of [0.18, 0.75]) b.torus(0.42, 0.02, IRON, -w / 2 - 0.5, y, -1.4, { rx: Math.PI / 2, seg: 12, rings: 4 });
-  for (let i = 0; i < 9; i++) b.cyl(0.13, 0.13, 0.7, i % 2 ? WOOD : PALE, w / 2 + 0.42, 0.05 + 0.23 * Math.floor(i / 3), -1.6 + (i % 3) * 0.27, { rz: Math.PI / 2, seg: 7 });
+  for (let i = 0; i < 9; i++) b.cyl(0.13, 0.13, 0.7, i % 2 ? WOOD : PALE, w / 2 + 0.42, 0.13 - 0.35 + 0.23 * Math.floor(i / 3), -1.6 + (i % 3) * 0.27, { rz: Math.PI / 2, seg: 7 });
 };
 export const boathouseFar: Make = b => { b.box(9, 4, 5, SAGE, 0, -0.9, 0); for (const s of [-1, 1]) b.box(10, 0.16, 3.85, 0x7d5140, 0, 3.98, s * 1.62, { rx: s * 0.576 }); b.box(1.2, 1, 1.2, WHITE, 0, 4.75, 0); b.cone(1.1, 0.85, 0x5f8a80, 0, 5.6, 0, { seg: 4, ry: Math.PI / 4 }); b.box(4.8, 0.05, 1.35, RED, -1.4, 2.56, 3.12, { rx: 0.3 }); };
 
@@ -185,12 +186,11 @@ export function easel(b: Builder, seed: number) {
   b.box(0.78, 0.6, 0.035, WHITE, 0, 0.78, 0.09, { rx: -0.13 }); b.push(0, 0.78, 0.115); b.box(0.7, 0.24, 0.02, 0x9fc9cf, 0, 0.29, 0.0, { rx: -0.13 }); b.box(0.7, 0.16, 0.02, 0x7fa05c, 0, 0.14, 0.018, { rx: -0.13 }); b.box(0.7, 0.1, 0.02, 0x4b9fab, 0, 0.04, 0.034, { rx: -0.13 }); b.sphere(0.07, [GOLD, RED][seed % 2], 0.18, 0.43, 0.0, { seg: 7, rings: 5, sz: 0.3 }); b.pop();
   b.box(0.32, 0.4, 0.3, WOOD, 0.62, 0, 0.42); for (let i = 0; i < 4; i++) b.cyl(0.03, 0.03, 0.1, PETAL[i], 0.52 + i * 0.07, 0.4, 0.42, { seg: 6 });
 }
-/** A fishing rod for somebody sitting `seat` above the floor: the grip in their hands, the line running down to a float `water` above it. */
-export function rod(b: Builder, seat = 0, water = -0.42) {
-  const tilt = 0.96, long = 2.7, y = seat + 0.13, z = 0.14, up = y + long * Math.cos(tilt), out = z + long * Math.sin(tilt);
-  const along = (h: number, r0: number, r1: number, color: number, at: number) => b.cyl(r1, r0, h, color, 0, y + (at + h / 2) * Math.cos(tilt) - h / 2, z + (at + h / 2) * Math.sin(tilt), { rx: tilt, seg: 6 });
-  along(long, 0.018, 0.008, 0x7a5139, 0); along(0.36, 0.026, 0.024, 0xb98a57, 0); along(0.05, 0.034, 0.034, 0x3a2c24, 0.36);
-  b.cyl(0.004, 0.004, up - water, 0xf4efe2, 0, water, out, { seg: 3 }); b.sphere(0.05, RED, 0, water, out, { seg: 6, rings: 4 });
+/** What hangs from a fishing rod: a metre of line, to be stretched to the water, and the float at its end. */
+export function floatAndLine() {
+  const line = new Builder(), float = new Builder(); line.cyl(0.0035, 0.0035, 1, 0xf4efe2, 0, 0, 0, { seg: 3 });
+  float.sphere(0.045, RED, 0, 0.012, 0, { seg: 9, rings: 6, sy: 0.8 }); float.sphere(0.0455, WHITE, 0, -0.004, 0, { seg: 9, rings: 6, sy: 0.7 }); float.cyl(0.006, 0.006, 0.07, RED, 0, 0.03, 0, { seg: 5 });
+  return [line, float] as const;
 }
 export function chessTable(b: Builder) {
   b.cyl(0.13, 0.2, 0.7, STONE, 0, 0, 0, { seg: 8 }); b.box(0.86, 0.07, 0.86, SLAB, 0, 0.7, 0, { r: 0.02 }); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) b.box(0.08, 0.006, 0.08, 0x5c4a3e, -0.28 + i * 0.08, 0.77, -0.28 + j * 0.08);
@@ -200,7 +200,7 @@ export function chessTable(b: Builder) {
 export function iceCart(b: Builder, lit: Builder) {
   b.box(1.5, 0.75, 0.78, 0xf3e4c4, 0, 0.36, 0, { r: 0.06 }); b.box(1.52, 0.16, 0.8, 0xe3a3ab, 0, 0.5, 0, { r: 0.03 }); for (const x of [-0.45, 0, 0.45]) { b.cyl(0.17, 0.17, 0.05, 0xc9cfcb, x, 1.1, 0, { seg: 10 }); b.sphere(0.13, [0xe3a3ab, 0xf0e6d2, 0x8a5a3c][Math.round(x / 0.45) + 1], x, 1.12, 0, { seg: 8, rings: 5, sy: 0.6 }); }
   for (const s of [-1, 1]) { b.torus(0.3, 0.035, DARK, -0.45, 0.31, s * 0.44, { seg: 14, rings: 5 }); for (let i = 0; i < 4; i++) b.box(0.03, 0.56, 0.03, DARK, -0.45, 0.03, s * 0.44, { rz: i * Math.PI / 4 }); b.box(0.07, 0.4, 0.07, DARK, 0.6, 0, s * 0.3); b.box(0.05, 1.4, 0.05, WHITE, 0.66, 1.05, s * 0.32); b.box(0.05, 1.4, 0.05, WHITE, -0.66, 1.05, s * 0.32); }
-  for (let i = 0; i < 8; i++) b.box(0.22, 0.05, 1.15, i % 2 ? WHITE : 0xe3a3ab, -0.77 + i * 0.22, 2.42 - 0.05 * Math.abs(i - 3.5), 0); lit.sphere(0.08, 0xffd592, 0, 2.28, 0, { seg: 7, rings: 5 }); b.box(0.5, 0.05, 0.05, WOOD, -1.0, 0.98, 0); b.cone(0.13, 0.4, 0xd8a45c, 0.95, 1.4, 0, { rx: Math.PI, seg: 8 }); b.sphere(0.15, 0xe3a3ab, 0.95, 1.86, 0, { seg: 8, rings: 6 }); b.cyl(0.02, 0.02, 1.05, WHITE, 0.95, 0.4, 0, { seg: 5 });
+  for (let i = 0; i < 8; i++) b.box(0.22, 0.05, 1.15, i % 2 ? WHITE : 0xe3a3ab, -0.77 + i * 0.22, 2.42 - 0.05 * Math.abs(i - 3.5), 0); lit.sphere(0.08, 0xffd592, 0, 2.28, 0, { seg: 7, rings: 5 }); b.box(0.5, 0.05, 0.05, WOOD, -1.0, 0.98, 0); for (const h of [0.5, 0.92]) b.box(0.24, 0.05, 0.05, WHITE, 0.85, h, 0); b.cone(0.13, 0.4, 0xd8a45c, 0.95, 1.4, 0, { rx: Math.PI, seg: 8 }); b.sphere(0.15, 0xe3a3ab, 0.95, 1.86, 0, { seg: 8, rings: 6 }); b.cyl(0.02, 0.02, 1.05, WHITE, 0.95, 0.4, 0, { seg: 5 });
 }
 /** A menu in chalk: a cup with steam, a slice of cake, and what they cost. */
 export function chalkMenu(b: Builder, z: number) {
@@ -219,7 +219,7 @@ export function rowboat(b: Builder, c: number, stowed = true) {
   for (let i = 0; i < p.count; i++) { const l = p.getY(i) / 1.45, k = 1 - Math.pow(Math.abs(l), 2.6) * (l > 0 ? 0.98 : 0.55), x = p.getX(i), z = p.getZ(i); p.setXYZ(i, z * k, -x * 0.68 * (0.55 + 0.45 * k) + 0.3 + 0.16 * l * l, l * 1.45); }
   hull.computeVertexNormals(); b.custom(hull.clone(), c, 0, 0, 0); const inner = hull.toNonIndexed(); inner.scale(0.93, 0.93, 0.95);
   const q = inner.getAttribute('position'); for (let i = 0; i < q.count; i += 3) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i); q.setXYZ(i, q.getX(i + 1), q.getY(i + 1), q.getZ(i + 1)); q.setXYZ(i + 1, x, y, z); } inner.computeVertexNormals(); b.custom(inner, PALE, 0, 0.03, 0);
-  b.box(0.82, 0.03, 2.0, WOOD, 0, 0.02, -0.08); for (const z of [-0.95, -0.05, 0.72]) b.box(z > 0.5 ? 0.86 : 1.08, 0.05, 0.26, PALE, 0, 0.24, z);
+  b.box(0.82, 0.03, 2.0, WOOD, 0, 0.02, -0.08); for (const z of [-1.02, 0.1, 0.78]) b.box(z > 0.5 ? 0.86 : 1.08, 0.05, 0.26, PALE, 0, 0.24, z);
   if (stowed) for (const s of [-1, 1]) { b.box(0.05, 0.05, 2.0, DARK, s * 0.72, 0.36, 0.15, { ry: s * 0.12, rx: 0.02 }); b.box(0.16, 0.03, 0.42, WHITE, s * 0.6, 0.35, -0.95, { ry: s * 0.12 }); }
 }
 export function reeds(b: Builder, seed: number) {
@@ -231,7 +231,7 @@ export function willow(b: Builder, seed: number) {
   const lean = 0.12, leaf = [0x8aa84f, 0x7b9b48, 0x9ab65e];
   b.cyl(0.17, 0.34, 2.6, 0x6d5140, 0, -0.3, 0, { seg: 8, rz: -lean * 0.6 }); for (let i = 0; i < 4; i++) { const a = i * 1.57 + seed; b.cyl(0.07, 0.13, 1.5, 0x6d5140, Math.sin(a) * 0.5 + 0.2, 2.0, Math.cos(a) * 0.5, { seg: 6, rx: 0.75 * Math.cos(a), rz: -0.75 * Math.sin(a) }); }
   for (const [x, y, z, r, k] of [[0.2, 3.7, 0, 1.45, 0], [1.05, 3.35, 0.45, 1.05, 1], [-0.75, 3.4, 0.5, 1.1, 2], [0.1, 3.4, -0.95, 1.1, 1], [0.35, 3.3, 1.1, 0.95, 0]]) b.sphere(r, leaf[k], x, y, z, { seg: 9, rings: 6, sy: 0.62 });
-  for (let i = 0; i < 44; i++) { const a = i * 2 * Math.PI / 44 + 0.16 * Math.sin(i * 3 + seed), r = 1.5 + 0.5 * Math.sin(i * 5.3 + seed), l = 1.55 + 0.95 * Math.abs(Math.sin(i * 2.7 + seed)), y = 3.5 + 0.2 * Math.sin(i * 1.9); b.cyl(0.17, 0.035, l, leaf[i % 3], 0.15 + Math.sin(a) * r, y - l, Math.cos(a) * r, { seg: 5, ry: a, rx: -0.05, sz: 0.5 }); }
+  for (let i = 0; i < 44; i++) { const a = i * 2 * Math.PI / 44 + 0.16 * Math.sin(i * 3 + seed), r = 1.42 + 0.3 * Math.sin(i * 5.3 + seed), l = 1.55 + 0.95 * Math.abs(Math.sin(i * 2.7 + seed)), y = 3.5 + 0.2 * Math.sin(i * 1.9); b.cyl(0.17, 0.035, l, leaf[i % 3], 0.15 + Math.sin(a) * r, y - l, Math.cos(a) * r, { seg: 5, ry: a, rx: -0.05, sz: 0.5 }); }
 }
 export const willowFar: Make = b => { b.cyl(0.18, 0.3, 2.6, 0x6d5140, 0, -0.2, 0, { seg: 5 }); b.sphere(1.95, 0x86a44e, 0.15, 3.1, 0, { seg: 8, rings: 5, sy: 0.72 }); for (let i = 0; i < 9; i++) { const a = i * 0.698 + (i % 3) * 0.11, h = 1.5 + (i * 7 % 5) * 0.22; b.cyl(0.4, 0.17, h, i % 2 ? 0x7b9b48 : 0x88a550, 0.15 + Math.cos(a) * 1.6, 3.05 - h, Math.sin(a) * 1.6, { seg: 4 }); } };
 

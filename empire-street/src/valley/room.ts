@@ -2,20 +2,21 @@
 // everyone sees them; each player walks, cycles, drives and rides by themselves. The room server is the
 // one Maple Street uses, and a room belongs to the city it was opened in.
 
-import type { Feeling } from '../gfx/mood';
+import { mindOf, type Feeling } from '../gfx/mood';
 import { portraitUrl } from '../online/looks';
 import type { Groundwork } from './groundwork';
 import * as THREE from 'three';
-import { crafted, finished } from '../gfx/builder';
+import { crafted, finished, unfurnished } from '../gfx/builder';
 import { COACH_SEATS, HOUSE_SEATS, restById, type RestSpot } from '../config/rest';
 import { bus, type SaveData } from '../core/state';
 import type { ItemKind } from '../config/types';
-import { burgerHold, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../gfx/characters';
+import { heldAt, type CharacterRenderer, type Look, TRAY_TABLE_Y } from '../gfx/characters';
 import { LOAD_SECONDS, pickupMesh, showPickup } from '../gfx/furniture-pickup';
-import { handBurgerScale, ITEM_HEIGHT, type ItemPool } from '../gfx/items';
+import { CarryStack, layOf, type ItemPool } from '../gfx/items';
 import type { Bubbles } from '../gfx/labels';
 import { styleFor, styleMesh } from '../gfx/car-styles';
 import { rollingOf } from './rolling';
+import { ownKind } from './traffic';
 import { CAR_COLORS, carMesh, scooterMesh, truckMesh, vanMesh } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Input } from '../core/input';
@@ -89,7 +90,7 @@ export class ValleyRoom implements Room {
   protected gestures: Together[] = []; protected pairs = new Map<HTMLElement, [number, number]>(); protected picker?: ReactionPicker;
   protected scene?: StreetScene; protected sceneAt = 0; protected blend = 0;
   protected looks = new WeakMap<Look, number>(); protected nextLook = 1;
-  protected shown = new Map<number, SceneCharacter>(); protected held = new Map<number, { kind: ItemKind; slot: number }>(); protected wheels = new Map<number, THREE.Mesh>();
+  protected shown = new Map<number, SceneCharacter>(); protected held = new Map<number, CarryStack>(); protected wheels = new Map<number, THREE.Mesh>();
   protected panel!: HTMLDialogElement; protected roster!: HTMLUListElement; protected status!: HTMLElement; protected chip!: HTMLButtonElement;
 
   constructor(protected entry: Entry) { this.host = entry.welcome.host || entry.welcome.map === 'meet'; this.code = entry.code; this.myNumber = entry.welcome.number; }
@@ -269,6 +270,9 @@ export class ValleyRoom implements Room {
   /** The car somebody is at the wheel of. */
   protected carOf(number: number) { return number === this.myNumber ? this.valley.atWheel : this.mates.get(number)?.cars.find(c => c.driving); }
 
+  /** The car this player is a passenger in. */
+  get carriage() { return this.riding ? this.carOf(this.riding) : undefined; }
+
   // ---- riding along ------------------------------------------------------------------------------
   /** Somebody who is on a bicycle, with room on the rack behind them. */
   protected cyclist(number: number) { const a = number === this.myNumber ? this.valley.player : this.mates.get(number)?.actor; return a?.cycling && !a.passenger ? a : undefined; }
@@ -332,7 +336,7 @@ export class ValleyRoom implements Room {
       g.ax = a.x; g.az = a.z; g.ar = a.rot; a.cycling = !!t.cycling;
       a.updateBrakeLight(dt, m.info.braking === true);
       const car = m.cars.find(c => c.driving), moved = Math.hypot(a.x - x, a.z - z);
-      if (car) { car.put(a.x, a.z, a.rot); car.braking = m.info.braking === true; car.seat(a); }
+      if (car) { car.carry(a.x, a.z, a.rot, dt); car.braking = m.info.braking === true; car.seat(a); }
       if (a.cycling && moved < 3) a.rollBicycle(dt, (a.x - x) * Math.sin(a.rot) + (a.z - z) * Math.cos(a.rot), a.rot - rot, t.stride > 0.08 ? 1 : 0);
       if (a.cycling || a.carSeat || a.restSpot) a.animate(dt, a.restSpot ? 0 : t.stride, 4); else a.animateTravel(dt, t.stride, moved);
     }
@@ -474,6 +478,8 @@ export class ValleyRoom implements Room {
   }
   /** People the player would rather not hear from. Kept on this device, and never told to anybody. */
   muted(m: Mate) { return !!m.info.tag && mutes().includes(m.info.tag); }
+  /** Where a friend who holds this person's hand is taking them. */
+  led(p: Player, dt: number) { for (const g of this.gestures) if (g.a === p || g.b === p) return g.leading(p, dt); return undefined; }
   protected part(...actors: Player[]) { this.gestures = this.gestures.filter(g => { if (!actors.includes(g.a) && !actors.includes(g.b)) return true; g.clear(); return false; }); }
   protected showReaction(number: number, id: Reaction, ms = REACTION_MS) {
     const m = this.mates.get(number); if (!m || this.muted(m)) return;
@@ -522,14 +528,14 @@ export class ValleyRoom implements Room {
       if (was && Math.hypot(x - was[0], z - was[2]) < 4) { const { phase, stride, hop, reach } = was[5]; this.shown.set(id, [was[0], was[1], was[2], was[3], look, { ...pose, phase, stride, hop, reach }]); }
       else this.shown.set(id, [x, y, z, rot, look, { ...pose }]);
     });
-    for (const [id, h] of this.held) if (this.shown.get(id)?.[5].heldItem !== h.kind) { items.release(h.kind, h.slot); this.held.delete(id); }
+    for (const [id, h] of this.held) if (!this.shown.get(id)?.[5].goods?.length) { h.match([], 0, 0, 0); this.held.delete(id); }
     const hot = new Set(scene.kitchens ?? []); for (const s of shops.sites) s.applyKitchenScene(hot);
     shops.site('carwash')?.applyWashScene(scene.cars); shops.site('petrol')?.applyPumpScene(scene.cars);
     const here = new Set(scene.cars.map(c => c.id));
     for (const [id, mesh] of this.wheels) if (!here.has(id)) { mesh.removeFromParent(); this.wheels.delete(id); }
     for (const c of scene.cars) if (!this.wheels.has(c.id)) {
-      const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = finished(crafted('body', () => style ? styleMesh(style, c.color) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color)));
-      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup };
+      const style = c.kind === 'car' && !c.pickup ? styleFor(c.color) : undefined, mesh = finished(crafted('body', () => style ? unfurnished(() => styleMesh(style, c.color)) : c.pickup ? pickupMesh(c.color) : { truck: truckMesh, van: vanMesh, scooter: scooterMesh, car: carMesh }[c.kind](c.color)));
+      mesh.add(vehicleLamps(c.pickup ? 'pickup' : style ?? c.kind, 0.025, mesh)); mesh.userData.vehicle = { kind: c.kind, color: c.color, pickup: c.pickup, style }; if (c.kind !== 'scooter') valley.traffic.fit(mesh, ownKind(mesh.userData.vehicle));
       mesh.position.set(c.x, valley.terrain.ground(c.x, c.z), c.z); mesh.rotation.y = c.rot;
       valley.stage.scene.add(mesh); shops.mind(mesh); this.wheels.set(c.id, mesh);
     }
@@ -545,18 +551,20 @@ export class ValleyRoom implements Room {
       c[3] = angleLerp(c[3], to[3], k);
       pose.phase += (to[5].phase - pose.phase) * k; pose.stride += (to[5].stride - pose.stride) * k; pose.hop += (to[5].hop - pose.hop) * k;
       if (pose.reach || to[5].reach) pose.reach = (pose.reach ?? 0) + ((to[5].reach ?? 0) - (pose.reach ?? 0)) * k;
-      chars.draw(...c);
-      const [x, y, z, rot, look] = c, kind = pose.heldItem;
+      const [x, y, z, rot, look] = c, goods = pose.goods, lay = layOf(pose); let load: CarryStack | undefined;
+      if (goods?.length) { load = this.held.get(id); if (!load) this.held.set(id, load = new CarryStack(items)); load.match(goods, x, y + look.scale, z); }
+      const main = (mindOf(look)?.seed ?? 0) > .88 ? 1 : -1, hands = load && (lay === 'hand' || lay === 'bags') ? load.hands : undefined;
+      chars.draw(x, y, z, rot, look, pose, hands?.[main > 0 ? 0 : 1], hands?.[main > 0 ? 1 : 0]);
       if (pose.forklift) { const s = shops.site('warehouse'); if (s) { const { place } = s.lot as Lot, q = place.toLocal({ x, z }); s.drawRoomForklift(pose.forklift, pose.forkItem, pose.forkCount ?? 0, q.x, q.z, rot - place.turn, dt); } }
-      if (!kind || !Object.prototype.hasOwnProperty.call(ITEM_HEIGHT, kind)) return;
-      let item = this.held.get(id); if (!item) this.held.set(id, item = { kind, slot: items.alloc(kind) });
-      const table = pose.mealTray && pose.sitting, burger = kind === 'burger' && !pose.sitting && !pose.mealTray && !pose.groceryBasket;
-      const front = table ? 0.68 : look.scale * (burger ? burgerHold.front : 0.46), up = table ? TRAY_TABLE_Y : look.scale * (pose.sitting ? 0.68 : burger ? burgerHold.height : 0.74);
-      items.set(kind, item.slot, x + Math.sin(rot) * front, y + up, z + Math.cos(rot) * front, rot, burger ? handBurgerScale : 1);
+      if (!load) return;
+      const table = pose.mealTray && pose.sitting, on = heldAt(pose), front = table ? 0.68 : look.scale * on.front, up = table ? TRAY_TABLE_Y : look.scale * on.up;
+      const px = x + Math.sin(rot) * front, py = y + up, pz = z + Math.cos(rot) * front;
+      if (lay === 'tray') load.hands[0].set(px, py, pz);
+      load.update(dt, px, py, pz, rot, true, !!pose.groceryBasket, 0, lay);
     });
     for (const c of scene.cars) {
       const mesh = this.wheels.get(c.id)!, p = mesh.position, far = Math.hypot(c.x - p.x, c.z - p.z), f = far > 9 ? 1 : Math.min(k, 15 * dt / Math.max(far, 0.01));
-      p.x += (c.x - p.x) * f; p.z += (c.z - p.z) * f; p.y = valley.terrain.ground(p.x, p.z); mesh.rotation.y = angleLerp(mesh.rotation.y, c.rot, f); rollingOf(mesh).follow();
+      p.x += (c.x - p.x) * f; p.z += (c.z - p.z) * f; p.y = valley.terrain.ground(p.x, p.z); mesh.rotation.y = angleLerp(mesh.rotation.y, c.rot, f); { const r = rollingOf(mesh); r.follow(); if (c.kind !== 'scooter') valley.traffic.inside.ride(mesh, Math.hypot(p.x - valley.player.x, p.z - valley.player.z), r.aim, true); }
       if (c.pickup) showPickup(mesh, c.cargo ?? [], c.loading && { kind: c.loading.kind, progress: Math.min(1, c.loading.progress + Math.min(0.25, (performance.now() - this.sceneAt) / 1000) / LOAD_SECONDS) });
       if (c.kind === 'car') setCarSignals(mesh, !!c.indicator, c.brakes ?? 0);
     }
@@ -568,8 +576,11 @@ export class ValleyRoom implements Room {
     for (const [n, m] of this.mates) {
       const a = m.actor, me = n === this.myNumber, head = a.waterPose || a.sitting || a.carSeat ? 1.6 : 2;
       point.set(a.together?.x ?? a.x, a.y + head, a.together?.z ?? a.z).project(stage.camera);
-      m.tag.hidden = hush || !!a.aboard || !onScreen() || (!me && m.bubble.hidden && m.said.hidden); if (m.tag.hidden) continue;
-      if (m.reply) m.reply.hidden = !canReply(m.reaction) || friendDistance(player, a) > FRIEND_REACH;
+      // A friend at the player's elbow may be just out of the picture: what they are waiting to have answered still shows, on their side.
+      const asks = !!m.reply && canReply(m.reaction) && friendDistance(player, a) <= FRIEND_REACH, seen = onScreen();
+      m.tag.hidden = hush || !!a.aboard || !(seen || asks) || (!me && m.bubble.hidden && m.said.hidden); if (m.tag.hidden) continue;
+      if (m.reply) m.reply.hidden = !asks;
+      if (asks) { const back = point.z > 1 ? -1 : 1; point.x = Math.max(-0.6, Math.min(0.6, point.x * back)); point.y = seen ? Math.min(0.1, point.y) : 0; }
       const x = (point.x + 1) * w / 2, y = (1 - point.y) * h / 2 - (me ? 0 : 28);
       m.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; if (me) this.picker?.position(x, y);
     }

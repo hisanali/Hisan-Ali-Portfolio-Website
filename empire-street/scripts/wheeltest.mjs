@@ -14,9 +14,9 @@ const rows = await page.evaluate(async () => {
     const raw = make(), marks = raw.geometry.userData.wheels ?? [], m = B.finished(B.crafted('body', () => raw)); m.geometry.computeBoundingBox(); const box = m.geometry.boundingBox.clone(), tris = m.geometry.index.count;
     if (!m.userData.style && !plain.includes(name)) m.userData.lampKind ??= lamp[name] ?? name;
     const roll = R.rollingOf(m); roll.turn(0.7, 0.6); m.updateMatrixWorld(true);
-    let reach = 0, side = 0, moved = 0; const hubs = roll.axles.flatMap(a => a.hubs ?? []).length;
+    let reach = 0, side = 0, moved = 0; const hubs = roll.axles.flatMap(a => a.hub ?? []).length;
     m.getObjectByName('wheels')?.traverse(o => {
-      if (!o.isMesh) return; const g = o.geometry, ix = g.index, P = g.attributes.position; moved += ix.count;
+      if (!o.isMesh || o.name === 'under-car') return; const g = o.geometry, ix = g.index, P = g.attributes.position; moved += ix.count;
       for (let i = 0; i < ix.count; i++) {
         const v = o.position.clone().set(P.getX(ix.getX(i)), P.getY(ix.getX(i)), P.getZ(ix.getX(i))).applyMatrix4(o.matrixWorld); let best = Infinity, w0;
         for (const w of marks) { const d = Math.hypot(v.x - w.x, v.y - w.r, v.z - w.z); if (d < best) { best = d; w0 = w; } }
@@ -24,7 +24,13 @@ const rows = await page.evaluate(async () => {
       }
     });
     const shell = m.geometry.index.count; const out = [];
-    for (const s of [1, -1]) { N.setCarSignals(m, true, 1, s); m.updateMatrixWorld(true); const L = m.userData.signals; for (const k of ['turn', 'stop']) { const g = L[k].geometry; g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(L[k].matrix.compose(L[k].position, L[k].quaternion, L[k].scale)); const gap = Math.max(b.min.x < box.min.x ? box.min.x - b.min.x : 0, b.max.x - box.max.x, b.max.z - box.max.z, box.min.z - b.min.z, b.max.y - box.max.y); out.push(gap); if (k === 'turn' && Math.sign((b.min.x + b.max.x) / 2) !== s) out.push(9); } }
+    // The lamps that light up are triangles of the body itself: a pair of brake lamps, and an indicator at both ends of the side it signals.
+    for (const s of [1, -1]) {
+      N.setCarSignals(m, true, 1, s); const glass = m.children.filter(o => o.name === 'lamp-glass' && o.visible); if (glass.length !== 2) { out.push(9); continue; }
+      const [turn, stop] = glass.map(o => { const P = o.geometry.attributes.position, I = o.geometry.index, q = []; for (let i = 0; i < I.count; i++) { const k = I.getX(i); q.push([P.getX(k), P.getY(k), P.getZ(k)]); } return q; });
+      for (const q of [turn, stop]) { if (!q.length) out.push(8); for (const [x, y, z] of q) out.push(Math.max(box.min.x - x, x - box.max.x, box.min.z - z, z - box.max.z, box.min.y - y, y - box.max.y, 0)); }
+      if (turn.some(p => p[0] * s < 0)) out.push(7); if (!turn.some(p => p[2] > 0.3) || !turn.some(p => p[2] < -0.3)) out.push(6); if (stop.some(p => p[2] > 0)) out.push(5);
+    }
     return { name, wheels: marks.length, moved: moved / 3, kept: (shell + moved) === tris, reach: +reach.toFixed(2), below: +side.toFixed(3), lamps: +Math.max(...out).toFixed(3), hubs };
   });
 });

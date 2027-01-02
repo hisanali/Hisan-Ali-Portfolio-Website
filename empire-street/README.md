@@ -115,6 +115,7 @@ same Wi-Fi can open `http://<your-computer-ip>:5183`).
 | `npm run test:people` | Measure the people of the running city: blinking, eyes, faces, idle hands, starting at a horn, and planted feet (dev server must be running) |
 | `npm run test:stairs` | Walk every shop from the door up the stairs to the roof and back down, and measure the room on the way (dev server must be running) |
 | `npm run test:flight` | Check holiday flights: the prompt at the gate, paying the fare and boarding, the take-off and landing, the passport stamp and first-visit bonus, walking on the island and its shoreline, flying home, the map from the island, and reopening a game closed on holiday (dev server must be running) |
+| `npm run test:float` | Check that nothing hangs in the air: every piece of every shop, inside, outside, upstairs and on the roof, touches something that stands on the ground. `1/2` and `2/2` run it in halves |
 | `npm run test:across` | Check the shops across the road: crossing over, buying Lucky Noodle on its pad, carrying noodles and serving customers who come along the far pavement, staff in all three, travel from the map, the shop the camera follows switching with the side of the road, the claw machine and the plush collection, the map tags, the shops never hiding the player from the camera, and a reload (dev server must be running) |
 | `npm run test:valley` | Check the valley: every road and path joins up, no land shows through, every turn is drivable, then drive, cycle and walk all of it both ways, watch the traffic for 12 minutes, ride the buses and a taxi, park in every car park, send out the rescue service, follow the residents through a whole day, open a shop from nothing, watch every business serve, climb every stair, live in the home, walk every garden, sit on every park seat, swim from the beach, dive from the pontoons, climb the mountain, fly away on holiday and back, ride the train, watch the port load its lorries, reload, and come back safely from anywhere on the map (dev server must be running; add parts after `--`, such as `plan land`). Add part names to run only those; `floors 1of3`, `2of3` and `3of3` share the shops between three runs |
 | `npm run test:valleyrooms` | Play in the new city with two browsers in one room: walking, cycling, giving a lift, sitting, the host's shops and customers, passing food, waving, meeting on the first floor, coming back with the same code, the host leaving, and codes from the other city (`npm run dev` and `npm run dev:rooms` must be running) |
@@ -158,7 +159,7 @@ sharp as the screen allows, softened by itself when the game slows down), Low (n
 softer picture and fewer passers-by, for older phones and a longer battery) or High (the
 sharpest picture and finest shadows, never softened). All three choices are saved.
 
-- **Cars by touch, in the city:** a steering wheel on the left, brake and accelerator on the right. The horn is the middle of the wheel.
+- **Cars by touch, in the city:** a steering wheel on the left, brake and accelerator on the right. The horn is the middle of the wheel. Settings can change this to arrow buttons.
   Held on after the car has stopped, the brake backs up. Settings → Driving → Car controls brings back the thumb drag.
 - **Touch:** press anywhere and drag; a floating joystick appears under your thumb. Tap **Run** to go faster, and
   again to stroll.
@@ -798,3 +799,73 @@ manifest and service worker in `public/` make it installable and playable offlin
 over HTTPS.
 
 See [ROADMAP.md](./ROADMAP.md) for what is built and what comes next.
+
+## Version 0.69
+
+- New bodies for the lorry, flatbed, both buses and the fire engine (`src/gfx/heavy.ts`).
+- Every vehicle's lamps are part of its body and light up themselves.
+- Baron, Fellrunner and Grandee are redrawn, and Drover, Falchion, Halcyon and Larkspur are new (`src/gfx/car-marques.ts`).
+- Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.
+
+## Version 0.70
+
+The insides of the cars, build 189.
+
+- Every car, taxi, pickup, van and lorry a player drives has a fitted cabin behind real openings: a dashboard with dials, vents, a radio or a lit screen, a steering wheel on its column, pedals, a gear lever, stitched seats with head restraints and belts, door linings with handles and speakers, a mirror and a roof lining. Older models have round cream dials and a wireless; newer ones have a screen.
+- **Inside** / **Outside**, beside *Get out*, looks out of the driver's own eyes. On a keyboard C goes from behind to inside to above.
+- An opened door shows its lining, lock and sill, and people step past it onto the seat.
+- Buses, the fire engine and the scooters keep their earlier cabs.
+- `node scripts/drivetest.mjs inside` tests the inside view by touch and by keyboard. The code is in `src/gfx/car-cabin.ts` and `src/gfx/car-interior.ts`.
+
+## Version 0.71
+
+Cars that look and behave more like real ones, build 190.
+
+- **Bodies:** pressed lines along the flanks, tinted glass, slimmer headlamps with a deep bowl, crisper number plates, true wheel and tyre sizes and a contact shadow under every tyre. Paint keeps its own colour in the sun instead of washing out to white.
+- **Grandee, Halcyon, Larkspur and Fellrunner** are redrawn most: new grilles, lamps, sills and proportions.
+- **Insides:** every car, taxi, pickup, van and lorry in the city has a cabin that shows through the glass, with a driver when it is close by. `src/gfx/car-glance.ts` builds them a little at a time. Buses, the fire engine and the scooters have none.
+- **Front wheels** steer on traffic, on friends' cars and on visitors' cars (`src/valley/rolling.ts`).
+- **At the wheel:** the steering wheel stands on a real column, and doors carry their own window, frame and lining. Getting in passes nothing through the bodywork.
+- **Tablets** get a larger steering wheel and pedals.
+- Doors on a slope have stone steps under them.
+- `node scripts/drivetest.mjs others` tests other people's cars.
+
+## Version 0.76
+
+The railway tunnel has an inside. Passengers used to see a black sheet; now the train runs through a brick vault with stone ribs, lanterns on the walls, track, ballast and daylight at the far mouth. The train, the player and the other passengers stay in view all the way. `src/valley/bore.ts` builds it. The lamplight is worked out once per corner, and it is only drawn for somebody on the train, so it costs a phone less than the meadow outside. The two stations are far apart on the map: the line joins them in the middle of the tunnel, behind about a second of the engine's steam.
+
+## Version 0.75
+
+Patty Palace, the first shop, looks like the main shop. It is a pavilion of pale stone with a tall glass hall over the way in, a red crest edged with bulbs, a canopy with lamps under it, flowers along the front, columns between the upper windows and lit cases with the day's dishes on its side. The burger sits in a gold crown on top, seen from far along the street. It looks like this from the first minute, with or without its upper floors. The bin, the breaker cabinet and the district's signpost no longer stand before its door.
+
+On a tablet the steering wheel is smaller (190 to 216 px), and on every screen a thumb movement of about 85 px turns it all the way; before, a tablet asked for about twice that.
+
+## Version 0.74
+
+A check of the whole game, with the faults found put right. In the new city: the view turns smoothly in
+a doorway instead of jumping, bicycles ride over slopes and kerbs without steps, long cars fit their
+parking bays, cars, taxis and tow trucks that wedge each other in free themselves, nobody is moved to
+another place while you look, tables at the quay café leave the way open, lamps and trim on the lorry,
+buses and fire engine no longer flicker, pickets and posts reach the ground, and no top is so near the
+skin colour that it looks like none. Sofas upstairs can be sat on from in front of their table, a queue
+behind somebody standing in the road waits instead of pushing through itself, and lorries and buses keep
+clear of others in their turns. On the original street the factory lorries can leave their dock
+again, two pairs of overlapping walls are gone, and snow reaches the shoreline.
+
+## Version 0.73
+
+Walking is a walk again. Everybody in the new city strolls at about 1.55 m a second, whoever they chose
+to be, taking about 114 steps a minute. Before, Kit went at 2 m a second and every other character at
+4.3 m a second, on running legs. Run (the button, or Shift) is still a run, at 4.8 m a second. Faster
+shoes mostly help the run. The few steps to a car door are walked too, with the legs following the ground.
+The original street keeps its own speeds.
+
+## Version 0.72
+
+The big SUV (Grandee) built again the way a real one is, build 191.
+
+- The body is pressed panel by panel from a script (`tools/cars/`, run with Blender's Python): doors, bonnet, wings and tailgate are separate sheets with folded edges and dark gaps, and the glass is set in.
+- It has a mesh grille, a column of light blocks at the front, tall tail lamps, multi-spoke wheels, roof rails and running boards. The badge and details are our own.
+- `python bake.py grandee ../../src/gfx/cars/grandee.bin` writes both versions of the car: about 95,000 triangles for the one you drive on a computer, 41,000 for traffic and for phones. The file is 226 KB.
+- `src/gfx/cars/pack.ts` reads it while the city loads. If it can't be fetched, the 0.71 shape is drawn instead.
+- The other cars are unchanged.

@@ -1,3 +1,5 @@
+import { minding, reachOf, TASTE, turnNow, workOf, type Turn, type Work } from './handwork';
+import type { DeedName } from '../gfx/people/deeds';
 import { styleFor, styleMesh } from '../gfx/car-styles';
 import { fitAirliner, planeMesh, PLANE_LIGHTS } from '../gfx/skyline-airliner';
 import { securityFootprints, SKYLINE, SKYLINE_DOCK } from '../config/airfield';
@@ -30,7 +32,7 @@ import type {
 } from '../config/types';
 import type { AudioSystem } from '../core/audio';
 import type { SaveData, SiteSave } from '../core/state';
-import { Builder, crafted, disposeObject, MAT } from '../gfx/builder';
+import { Builder, crafted, disposeObject, finished, MAT, unfurnished } from '../gfx/builder';
 import { sweepGlass } from '../gfx/wipers';
 import { lightWorkSurface, NightBuilder, registerWorkLamp, setCarSignals, vehicleLamps } from '../gfx/night';
 import { type CharacterRenderer, type Look, type Pose, randomLook, riderLook, staffLook, vipLook } from '../gfx/characters';
@@ -64,7 +66,7 @@ export interface Ctx {
   friends?: () => Player[];
   streetObstacles: AABB[];
   trafficEntry(x: number, side: number): number;
-  vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean): boolean;
+  vehicleBlocked(mesh: THREE.Mesh, x: number, z: number, rot: number, spawning?: boolean, slim?: number): boolean;
   trackRoadVehicle(mesh: THREE.Mesh): void;
   addCash(amount: number, x: number, z: number, quiet?: boolean): void;
   /** Nobody runs a business here: visitors take nothing from the shelves and earn nothing. */
@@ -255,6 +257,9 @@ interface Pad {
   dwell: number; flyT: number; frac: number;
 }
 
+/** Between two customers at a counter, waiting for the next thing to do, and waiting in a queue. */
+const COUNTER: readonly Turn[] = [{ deed: 'polish' }, null, { deed: 'note' }, { deed: 'polish' }, null], WAITING: readonly Turn[] = [null, { deed: 'note' }, null, null, { deed: 'phone' }], QUEUEING: readonly Turn[] = [null, { deed: 'phone' }, null, null, { deed: 'phone' }, null];
+
 type CustomerState = 'come' | 'walk' | 'browse' | 'queue' | 'security' | 'screened' | 'seat' | 'eat' | 'board' | 'jetbridge' | 'leave';
 
 class Customer extends Actor {
@@ -311,6 +316,8 @@ class Employee extends Actor {
   table: TableRT | null = null;
   cash: CashPile | null = null;
   machine: ProducerRT | null = null;
+  /** The machine they work at when nothing is to be carried. */
+  work: Work | null = null;
   /** A forklift the employee drives instead of walking. */
   rig: THREE.Mesh | null = null;
 
@@ -363,6 +370,9 @@ class Car {
   dead = false;
   /** Waiting at the edge of a lot for a gap in the traffic. */
   merging = false;
+  /** On its way out of the bay by the kerb, and how long it has waited for a gap or for somebody beside it. */
+  pulled = false;
+  stuck = 0;
   /** Where it stood when it was let out onto the road, how long it has been stuck on the way, and whether it is backing up again. */
   from?: { x: number; z: number; rot: number };
   stall = 0;
@@ -1510,8 +1520,11 @@ export class Site {
       if (s.def.kind === 'window' || s.def.kind === 'drive') e.window = s;
       const q = vehicular(s.def) ? s.def.carSlots![0] : s.def.queue.start;
       e.faceAfter = Math.atan2(q[0] - def.home[0], q[1] - def.home[1]);
+      if (this.fit && s.def.kind === 'counter') e.faceAfter = s.def.model === 'till' ? -Math.PI / 2 : 0;
     } else if (def.role === 'manager') {
       e.faceAfter = 0;
+    } else if (this.fit && def.role === 'hauler' && !e.rig) {
+      for (const q of this.def.stations) { const w = workOf(q); if (w && Math.hypot(w.x - def.home[0], w.z - def.home[1]) < .05) e.work = w; }
     }
     this.staff.push(e);
     return e;
@@ -1689,7 +1702,7 @@ export class Site {
           e.goTo(this.nav, best.src.stand[0], best.src.stand[1]);
           e.state = 'toSrc';
           e.atPost = false;
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -1757,7 +1770,7 @@ export class Site {
           e.table = t;
           e.goTo(this.nav, t.x, t.z + (t.def.model === 'room' ? 1.5 : 1.0));
           e.state = 'toTable';
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -1820,7 +1833,7 @@ export class Site {
           e.goTo(this.nav, p.zone.x, p.zone.z);
           e.state = 'toFix';
           e.atPost = false;
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -1885,7 +1898,7 @@ export class Site {
           e.goTo(this.nav, best.x + 0.2, best.z + 0.75);
           e.state = 'toCash';
           e.atPost = false;
-        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > 0.6) {
+        } else if (e.state === 'idle' && Math.hypot(e.x - this.wx(e.def.home[0]), e.z - e.def.home[1]) > (this.fit ? 0.12 : 0.6)) {
           e.goTo(this.nav, this.wx(e.def.home[0]), e.def.home[1]);
           e.state = 'home';
         } else {
@@ -2184,8 +2197,9 @@ export class Site {
       const kind = s.def.vehicle === 'truck' ? 'truck' : van ? 'van' : s.def.kind === 'delivery' ? 'scooter' : 'car';
       // The city has every shape of car; Maple Street keeps the one it always had.
       const style = kind === 'car' && !pickup && this.lot?.access ? styleFor(color) : undefined;
-      const mesh = pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : style ? styleMesh(style, color) : M.carMesh(color);
-      mesh.add(vehicleLamps(pickup ? 'pickup' : style ?? kind, 0.025));
+      const shape = () => pickup ? pickupMesh(color) : kind === 'truck' ? M.truckMesh(color) : kind === 'van' ? M.vanMesh(color) : kind === 'scooter' ? M.scooterMesh(color) : style ? styleMesh(style, color) : M.carMesh(color);
+      const mesh = this.lot?.access ? finished(crafted('body', () => style === 'buggy' ? shape() : unfurnished(shape))) : shape();
+      mesh.add(vehicleLamps(pickup ? 'pickup' : style ?? kind, 0.025, mesh));
       if (!this.lot?.access) this.ctx.trackRoadVehicle(mesh);
       mesh.userData.vehicle = { kind, color, pickup: pickup || undefined, style };
       const car = new Car(s, mesh);
@@ -2520,7 +2534,7 @@ export class Site {
             else if (td.model === 'room') {
               c.lying = true; c.y = 0.64; c.z = c.table!.z + 0.84; c.rot = 0; c.stack.clear();
             }
-            else if (td.model === 'cabinet') c.reachToward(c.table!.x, c.table!.z, 0);
+            else if (td.model === 'cabinet') { if (!this.fit) c.reachToward(c.table!.x, c.table!.z, 0); }
             else if (td.model !== 'unit') { c.sitting = true; c.y = 0; c.seatHigh = td.rowLetter ? 0.41 : td.waitFor === 'flight' ? 0.48 : SHOP_CHAIR; }
             const stay = td.stay ?? cfg.eatSeconds;
             c.eatT = td.waitFor ? Infinity : rand(stay[0], stay[1]);
@@ -2530,7 +2544,7 @@ export class Site {
         case 'eat':
           c.eatT -= dt;
           // a game in full swing: hands on the stick and the buttons
-          if (c.table!.def.model === 'cabinet' && Math.random() < dt * 2.2) c.reachToward(c.table!.x + rand(-0.25, 0.25), c.table!.z);
+          if (!this.fit && c.table!.def.model === 'cabinet' && Math.random() < dt * 2.2) c.reachToward(c.table!.x + rand(-0.25, 0.25), c.table!.z);
           if (c.table!.def.waitFor) {
             // waits for the boarding call, then walks down the jet bridge to the plane
             if (this.boardingOpen()) this.startBoarding(c);
@@ -2961,7 +2975,7 @@ export class Site {
         } else if (!pending && front.remaining === 0) {
           progressed = true;
           if (s.payTimer === 0 && s.server?.atPost && s.def.kind === 'counter') {
-            s.server.reachToward(this.wx(s.def.x) + (s.def.model === 'till' ? 0.2 : 1.25), s.def.z);
+            if (!this.fit) s.server.reachToward(this.wx(s.def.x) + (s.def.model === 'till' ? 0.2 : 1.25), s.def.z);
           }
           s.payTimer += dt * work;
           if (s.payTimer >= cfg.payTime * this.checkoutMult) {
@@ -3256,6 +3270,10 @@ export class Site {
       // Along a loading yard, let whoever is turning in off the road come past before setting off across their way.
       if (access && car.state === 'exit' && s.def.kind === 'delivery' && !car.merging && car.z < 4.8
         && this.cars.some(o => o !== car && o.state === 'drive' && o.z > 5.6 && o.x > car.x - 6 && o.x < car.x + 8)) after = true;
+      // Half out of the bay with somebody beside it who waits for it too: back in, and out again once they have gone.
+      if (!access && car.pulled && car.from) {
+        if (!car.backing && car.stuck > 4 && car.z < 6.2) { car.backing = true; car.stuck = 0; }
+      }
       // follow route
       let target = 0;
       if (after) car.v = 0;
@@ -3263,7 +3281,7 @@ export class Site {
         const { from } = car, dx = from.x - car.x, dz = from.z - car.z, d = Math.hypot(dx, dz), step = Math.min(d, 1.3 * dt), k = d > 1e-6 ? step / d : 1;
         const x = car.x + dx * k, z = car.z + dz * k, rot = car.rot + Math.atan2(Math.sin(from.rot - car.rot), Math.cos(from.rot - car.rot)) * k;
         // Looking the other way, so that what counts is whatever is behind it.
-        if (d < 0.02) { car.x = from.x; car.z = from.z; car.rot = from.rot; car.backing = false; car.from = undefined; car.v = 0; car.route = []; }
+        if (d < 0.02) { car.x = from.x; car.z = from.z; car.rot = from.rot; car.backing = false; car.from = undefined; car.v = 0; car.route = []; if (!access) { car.pulled = false; this.setCarRoute(car, this.exitRoute(car)); } }
         else if (this.ctx.vehicleBlocked(car.mesh, x, z, rot + Math.PI)) { car.v = 0; if ((car.held += dt) > 8) { car.held = 0; car.backing = false; } }
         else { car.x = x; car.z = z; car.rot = rot; car.v = 0; car.held = 0; }
       }
@@ -3293,15 +3311,23 @@ export class Site {
             }
           }
         }
+        // A delivery leaves the kerb only when nobody is beside it or coming up behind in the lane. Those who stand still there wait for it, so after a while it goes.
+        if (!access && car.state === 'exit' && s.def.kind === 'delivery' && !car.pulled) {
+          let clear = car.z > 5 || car.stuck > 5;
+          if (!clear) { clear = true; for (let x = car.x - 11; x <= car.x + 8 && clear; x += 3.8) clear = !this.ctx.vehicleBlocked(car.mesh, x, ROAD.eastbound, Math.PI / 2, true, 0.25); }
+          if (clear) { car.pulled = true; car.stuck = 0; car.from = { x: car.x, z: car.z, rot: car.rot }; } else { target = car.v = 0; car.stuck += dt; }
+        }
         const stepLen = car.v * dt;
         const snap = d <= stepLen || (target>0 && d<=.12);
         const fraction = snap ? 1 : stepLen/Math.max(d,1e-8);
         const diff = Math.atan2(Math.sin(Math.atan2(dx,dz)-car.rot),Math.cos(Math.atan2(dx,dz)-car.rot));
         const nextRot = snap || stepLen===0 ? car.rot : car.rot + diff * Math.min(1,dt*5);
         const clearance = Math.min(1,(stepLen+(car.v<.1?.68:.34))/Math.max(d,1e-8));
-        if (this.ctx.vehicleBlocked(car.mesh,car.x+dx*clearance,car.z+dz*clearance,nextRot) ||
-            this.ctx.vehicleBlocked(car.mesh,car.x+dx*fraction,car.z+dz*fraction,nextRot)) {
-          target = car.v = 0;
+        // Two that have waited side by side for long squeeze past each other, mirrors in.
+        const slim = !access && car.stuck > 9 ? 0.35 : 0;
+        if (this.ctx.vehicleBlocked(car.mesh,car.x+dx*clearance,car.z+dz*clearance,nextRot,false,slim) ||
+            this.ctx.vehicleBlocked(car.mesh,car.x+dx*fraction,car.z+dz*fraction,nextRot,false,slim)) {
+          target = car.v = 0; car.stuck += dt;
         } else if (snap) {
           car.x = tx;
           car.z = tz;
@@ -3323,6 +3349,7 @@ export class Site {
           car.x += (dx / d) * stepLen;
           car.z += (dz / d) * stepLen;
           car.rot = nextRot;
+          if (car.v > 1) car.stuck = Math.max(0, car.stuck - dt * 3);
         }
       }
       // Retire a returning visitor on the straight once outside every camera.
@@ -3787,9 +3814,57 @@ export class Site {
     return level;
   }
 
+  /** What somebody who works here does with their hands just now, on the thing itself. */
+  private employ(e: Employee) {
+    const d = e.def, home = e.arrived && Math.hypot(e.x - this.wx(d.home[0]), e.z - d.home[1]) < .2, s = d.role === 'server' ? e.window ?? this.services.find(q => q.server === e) : undefined;
+    e.deed = undefined; e.deedAt = undefined;
+    if (d.role === 'hauler') e.faceAfter = e.work && home && e.state === 'idle' ? e.work.face : null;
+    if (e.rig || e.stack.count || !e.arrived || e.reachTime > 0) return;
+    const at = (deed: DeedName, x: number, y: number, z: number) => { e.deed = deed; e.deedAt = reachOf(e.look, e.x, e.z, e.rot, [x, y, z], e.deedAt0); };
+    const turn = (t: Turn) => { if (t) { if (t.at) at(t.deed, this.wx(t.at[0]), t.at[1], t.at[2]); else e.deed = t.deed; } };
+    if (e.state === 'clean' && e.table) {
+      const dx = e.table.x - e.x, dz = e.table.z - e.z, l = Math.hypot(dx, dz) || 1, k = Math.min(.58, Math.max(.42, l - .12)) / l;
+      at('polish', e.x + dx * k, .80, e.z + dz * k); return;
+    }
+    if (e.state === 'fix') { e.deed = 'fix'; return; }
+    if (!home || e.state !== 'idle') return;
+    if (s) {
+      const c = s.queue[0], car = s.cars[0], q = s.def, open = this.stationOpen(q); if (!open) return;
+      if (q.kind === 'bay') {
+        if (!car?.atSlot || car.slot !== 0) { turn(turnNow(WAITING, e.look)); return; }
+        const pump = !s.wash && !s.roomWash; e.deed = pump ? 'fuel' : 'scrub'; return;
+      }
+      const busy = c?.arrived && c.slot === 0 || car?.atSlot && car.slot === 0;
+      if (q.kind !== 'counter') { turn(busy ? { deed: 'note' } : turnNow(WAITING, e.look)); return; }
+      const till = q.model === 'till', x = this.wx(q.x);
+      if (busy) { if (till) at('till', x + .36, 1.05, q.z + .30); else at('till', x + 1.07, 1.15, q.z - .07); return; }
+      const t = turnNow(COUNTER, e.look);
+      if (t?.deed === 'polish') { if (till) at('polish', x + .34, .93, q.z + .26); else at('polish', x + 1.02, 1.01, q.z - .34); } else turn(t);
+      return;
+    }
+    if (e.work) { if (this.stationOpen(e.work.station)) turn(turnNow(e.work.turns, e.look)); else turn(turnNow(WAITING, e.look)); return; }
+    turn(turnNow(WAITING, e.look));
+  }
+
+  /** The same for a customer: looking through a rack, waiting with a phone, eating what they bought. */
+  private occupy(c: Customer) {
+    c.deed = undefined; c.deedAt = undefined; c.inHand = 0;
+    if (!c.arrived || c.reachTime > 0) return;
+    if (c.state === 'eat') {
+      const model = c.table?.def.model;
+      if (model === 'cabinet') { c.deed = 'play'; return; }
+      const top = c.stack.items[c.stack.count - 1], bite = top && TASTE[top.kind];
+      if (c.sitting && !c.curling && bite) { c.deed = bite.deed; c.inHand = bite.whole ? 1 : 0; }
+      return;
+    }
+    if (c.stack.count) return;
+    if (c.state === 'browse') c.deed = 'browse';
+    else if (c.state === 'queue') { const t = turnNow(QUEUEING, c.look, 17); if (t) c.deed = t.deed; }
+  }
+
   draw(dt: number) {
     const { chars, bubbles } = this.ctx;
-    for (const e of this.staff) e.draw(chars, dt, this.owned);
+    for (const e of this.staff) { if (this.fit) this.employ(e); e.draw(chars, dt, this.owned); }
     for (const t of this.tables) {
       if (!t.def.unit || !this.stationOpen(t.def)) continue;
       let look = this.keepers.get(t.def.id);
@@ -3798,11 +3873,13 @@ export class Site {
         this.keepers.set(t.def.id, look);
       }
       STANDING.phase = performance.now() / 400 + t.x;
+      STANDING.deed = minding(look);
       chars.draw(t.x - 0.3, 0, t.z - 1.0, 0, look, STANDING);
     }
     if (!this.live) return;
     for (const c of this.customers) {
       c.umbrella=this.ctx.raining() && c.z>.94 && !c.sitting && !c.stack.count;
+      if (this.fit) this.occupy(c);
       c.draw(chars, dt);
       const front = c.state === 'queue' && c.slot === 0 && c.arrived;
       if (c.lying) { bubbles.draw(c.x + 0.5, 1.75, c.z - 1.3, 'zzz', 0, false, 0.62 + Math.sin(c.phase * 0.5) * 0.04); continue; }
@@ -3836,6 +3913,7 @@ export class Site {
           stride: t < 0.42 || t > 0.76 ? 0.72 : 0, reach: t > 0.42 && t < 0.76 ? 0.65 : 0,
         });
       } else {
+        STANDING.deed = minding(dock.dockHand);
         chars.draw(this.wx(dock.def.x), 0.14, dock.def.z + 0.5, 0, dock.dockHand, STANDING);
       }
     }

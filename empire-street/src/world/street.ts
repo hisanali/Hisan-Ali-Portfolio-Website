@@ -258,7 +258,9 @@ for (const site of NEAR) {
     if (station.type !== 'service' || station.kind !== 'delivery') continue;
     const slots = station.carSlots!.map(([x]) => site.lotX + x);
     const half = station.vehicle === 'truck' ? 3.6 : station.vehicle === 'van' ? 2.4 : 1.2;
-    LOADING_BAYS.push([Math.min(...slots) - half, Math.max(...slots) + half]);
+    // And room ahead to swing out into the lane: the nose of a lorry would catch whoever parks right in front.
+    const swing = station.vehicle === 'truck' ? 4.2 : station.vehicle ? 3 : 0.8;
+    LOADING_BAYS.push([Math.min(...slots) - half, Math.max(...slots) + half + swing]);
   }
 }
 const CROSSWALKS: StreetSpan[] = CROSSINGS.map(x => [x - 1.55, x + 1.55]);
@@ -373,7 +375,7 @@ export class Street {
     for (let i = 0; i < 4; i++) {
       const mesh = i===1?this.ambulance.mesh:M.carMesh(M.CAR_COLORS[(i * 3 + 1) % M.CAR_COLORS.length]);
       mesh.rotation.y = -Math.PI / 2;
-      mesh.add(vehicleLamps(i===1?'van':'car', 0.01));
+      mesh.add(vehicleLamps(i===1?'van':'car', 0.01, mesh));
       const x = -30 + i * 42;
       const t = { mesh, x, velocity:0, speed: 5.5 + i * 0.7, bounds: carBounds(x, ROAD.westbound) };
       this.roadVehicles.push(t.bounds);
@@ -1268,6 +1270,7 @@ export class Street {
       b.box(0.9, 0.14, 0.9, 0xb9824f, cx, 0, -9.5);
       b.box(0.8, 0.5, 0.8, 0x1f6f78, cx, 0.14, -9.5, { r: 0.02 });
     }
+    this.buildBackdrop(LUXURY_END, INDUSTRIAL_END, 61, 1.3, [0xbfc5cc, 0xd5d9de, 0xa9b3bd, 0xcfc6b8, 0xb8c4cf, 0xd9d2c4]);
     // a yard of containers behind the works
     const x0 = LUXURY_END;
     const x1 = Math.max(wx1, INDUSTRIAL_END);
@@ -1275,6 +1278,8 @@ export class Street {
     this.obstacles.push({x0,x1,z0:-54,z1:-48});
     const colors = [0x1f6f78, 0xe8503a, 0xf2a51e, 0x3c5a78, 0x57a773];
     for (let x = x0 + 3, i = 0; x < x1 - 3; x += 6.6, i++) {
+      // No container stands inside a building that reaches back into the yard.
+      if (this.northBlocks.some(n => n.z - 4 < -48.2 && Math.abs(n.x - x - 0.15) < n.w / 2 + 3.25)) continue;
       b.box(6.0, 2.4, 2.3, colors[i % colors.length], x, -0.13, -49.4, { r: 0.04 });
       if (i % 2 === 0) b.box(6.0, 2.4, 2.3, colors[(i + 2) % colors.length], x + 0.3, 2.27, -49.4, { r: 0.04 });
     }
@@ -1304,7 +1309,6 @@ export class Street {
     M.bench(b.push(px + 4.0, 0, -6.0, -Math.PI / 2)); b.pop();
     this.arch(b, GATES[5]);
     this.add(b);
-    this.buildBackdrop(LUXURY_END, INDUSTRIAL_END, 61, 1.3, [0xbfc5cc, 0xd5d9de, 0xa9b3bd, 0xcfc6b8, 0xb8c4cf, 0xd9d2c4]);
     this.buildProps(LUXURY_END, INDUSTRIAL_END);
     this.buildGate(5);
   }

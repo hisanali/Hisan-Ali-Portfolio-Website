@@ -187,7 +187,10 @@ export class Placement {
     const floats = Object.create(ctx.floats) as Ctx['floats'];
     floats.show = (x, y, z, text, cls) => { m.up(p.set(x, y, z)); ctx.floats.show(p.x, p.y, p.z, text, cls); };
     const chars = Object.create(ctx.chars) as Ctx['chars'];
-    chars.draw = (x, y, z, ry, look, pose) => { m.up(p.set(x, y, z)); ctx.chars.draw(p.x, p.y, p.z, ry + turn, look, pose); };
+    chars.draw = (x, y, z, ry, look, pose, right, left) => {
+      m.up(p.set(x, y, z)); right?.copy(p); left?.copy(p); ctx.chars.draw(p.x, p.y, p.z, ry + turn, look, pose, right, left);
+      if (right) m.down(right); if (left) m.down(left);
+    };
     const bubbles = Object.create(ctx.bubbles) as Ctx['bubbles'];
     bubbles.draw = (x, y, z, kind, count, vip, scale) => { m.up(p.set(x, y, z)); ctx.bubbles.draw(p.x, p.y, p.z, kind, count, vip, scale); };
     const out = Object.create(ctx) as Ctx;

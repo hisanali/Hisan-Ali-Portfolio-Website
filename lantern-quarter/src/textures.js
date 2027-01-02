@@ -228,7 +228,7 @@ export const WARES = [['Salmon', '8d lb'], ['Fillet', '1/- lb'], ['Mackerel', '2
 /** Price tickets that name what they stand in: 4 x 5 cells of 256 x 128, brushed by hand on card or slate. */
 export function tickets() {
   const [c, g] = canvas(1024, 640, '#cbbd9c'), r = rng(616); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  WARES.forEach(([name, price], i) => { const x = (i % 4) * 256, y = (i >> 2) * 128, dark = i % 5 === 3; g.save(); g.beginPath(); g.rect(x, y, 256, 128); g.clip(); g.fillStyle = dark ? '#24211e' : i % 2 ? '#cdbf9e' : '#d6cab0'; g.fillRect(x, y, 256, 128);
+  [...WARES, ['Closed', 'till morning'], ['Gone out', 'back at eight']].forEach(([name, price], i) => { const x = (i % 4) * 256, y = (i >> 2) * 128, dark = i % 5 === 3; g.save(); g.beginPath(); g.rect(x, y, 256, 128); g.clip(); g.fillStyle = dark ? '#24211e' : i % 2 ? '#cdbf9e' : '#d6cab0'; g.fillRect(x, y, 256, 128);
     for (let k = 0; k < 26; k++) { g.fillStyle = dark ? `rgba(200,200,190,${r() * 0.05})` : `rgba(90,60,30,${r() * 0.08})`; g.beginPath(); g.ellipse(x + r() * 256, y + (r() < 0.5 ? r() * 20 : 108 + r() * 20), 6 + r() * 30, 3 + r() * 9, 0, 0, 7); g.fill(); }
     g.strokeStyle = dark ? 'rgba(230,223,204,.5)' : 'rgba(60,36,20,.55)'; g.lineWidth = 3; g.strokeRect(x + 8, y + 8, 240, 112); g.fillStyle = dark ? '#ece5d2' : '#2a1a14'; g.font = 'italic 700 46px Georgia, serif'; g.fillText(name, x + 128, y + 54, 222); g.fillStyle = dark ? '#f0c878' : '#8a2014'; g.font = '700 48px Georgia, serif'; g.fillText(price, x + 128, y + 106, 222); g.restore(); });
   return ctex(c);

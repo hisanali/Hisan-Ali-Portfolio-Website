@@ -1,7 +1,7 @@
 // Everything the interface shows whichever world it is laid over: cash, level, goals, upgrades, staff,
 // missions, the list of businesses and the settings.
 
-import {cast,cityCharacters,portraitUrl} from '../online/avatar';
+import {cast,choices,LOOK_NAMES,portraitUrl} from '../online/avatar';
 import {cameraSample} from './atlas-art';
 import { floorUpgrade, floorUpgradeEffect, floorUpgradeFor } from '../world/shop-floors';
 import { BUSINESSES, DISTRICTS, PLANNED, PLAYER_UPGRADES, STYLES } from '../config/businesses';
@@ -15,7 +15,7 @@ import type { Empire } from '../core/empire';
 import type { Input } from '../core/input';
 import { streakMult, weekDaysLeft } from '../core/daily';
 import { WEATHER } from '../core/weather';
-import { bus, totalEarned } from '../core/state';
+import { bus, totalEarned, type SaveData } from '../core/state';
 import { type CameraView, type Stage, VIEWS, ZOOMS } from '../gfx/stage';
 import { ICON } from './icons';
 
@@ -55,7 +55,7 @@ export interface HudHost extends Empire {
   setQuality(quality: 'auto' | 'low' | 'high'): void;
   setTravelSpeed(key: 'bikeSpeed' | 'vehicleSpeed', value: number): void;
   /** Only where cars have a wheel and pedals on the screen. */
-  setDrive?(drive: 'wheel' | 'stick'): void;
+  setDrive?(drive: SaveData['settings']['drive']): void;
   resetProgress(): void;
 }
 
@@ -199,6 +199,8 @@ export abstract class HudCore<G extends HudHost> {
     const camera = hud.querySelector<HTMLButtonElement>('[data-camera]')!;
     const toggleCamera = () => {
       const g = this.game;
+      // In a car: from behind, then from one's own seat, then from above.
+      if (g.stage.chase && g.stage.seat && !g.stage.inside) { g.stage.inside = true; return; }
       if (!g.stage.chase) overhead = g.save.settings.view;
       g.setView(g.stage.chase ? overhead : 'chase');
       camera.setAttribute('aria-pressed', String(g.stage.chase));
@@ -402,7 +404,7 @@ export abstract class HudCore<G extends HudHost> {
     const pct = (v: number) => `${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%`;
     switch (def.effect) {
       case 'upperFloors': return floorUpgradeEffect(scope, level);
-      case 'playerSpeed': return `${playerSpeed(level).toFixed(1)} → ${playerSpeed(level + 1).toFixed(1)} m/s`;
+      case 'playerSpeed': { const gain = (l: number) => `+${Math.round((playerSpeed(l) / playerSpeed(0) - 1) * 100)}%`; return `Faster on foot ${gain(level)} → ${gain(level + 1)}`; }
       case 'playerCarry': return `Carry ${playerCarry(level)} → ${playerCarry(level + 1)}`;
       case 'price': return `Price ${pct(u.price(level))} → ${pct(u.price(level + 1))}`;
       case 'prodSpeed': return `Speed ${pct(1 / u.prodTime(level))} → ${pct(1 / u.prodTime(level + 1))}`;
@@ -712,8 +714,8 @@ export abstract class HudCore<G extends HudHost> {
       }
       html+='<div class="note">Your top speed, in everything you drive.</div>';
       if (g.setDrive && matchMedia('(pointer: coarse)').matches) html += `<div class="section">Car controls</div>
-        <div class="tabs views" role="group" aria-label="Car controls">${([['wheel', 'Steering wheel'], ['stick', 'Thumb drag']] as const).map(([id, name]) => `<button class="tab ${save.settings.drive === id ? 'on' : ''}" data-act="drive" data-id="${id}" aria-pressed="${save.settings.drive === id}">${name}</button>`).join('')}</div>
-        <div class="note">${save.settings.drive === 'stick' ? 'Drag your left thumb the way you want to go.' : 'Turn the wheel with your left thumb. Hold the brake once you have stopped to go backwards.'}</div>`;
+        <div class="tabs views" role="group" aria-label="Car controls">${([['wheel', 'Steering wheel'], ['arrows', 'Arrows'], ['stick', 'Thumb drag']] as const).map(([id, name]) => `<button class="tab ${save.settings.drive === id ? 'on' : ''}" data-act="drive" data-id="${id}" aria-pressed="${save.settings.drive === id}">${name}</button>`).join('')}</div>
+        <div class="note">${{ stick: 'Drag your left thumb the way you want to go.', arrows: 'Left and right arrows steer, the green arrow goes, the red one brakes. Hold the red one once you have stopped to go backwards.', wheel: 'Turn the wheel with your left thumb. Hold the brake once you have stopped to go backwards.' }[save.settings.drive]}</div>`;
       const QUALITY = [{ id: 'auto', name: 'Auto' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] as const;
       html += `<div class="section">Graphics</div>
         <div class="tabs views">${QUALITY.map((v) => `<button class="tab ${save.settings.quality === v.id ? 'on' : ''}" data-act="quality" data-id="${v.id}" aria-pressed="${save.settings.quality === v.id}">${v.name}</button>`).join('')}</div>
@@ -745,14 +747,10 @@ export abstract class HudCore<G extends HudHost> {
     this.root.querySelector('[data-camera]')?.setAttribute('aria-pressed',String(g.stage.chase));
     const navScroll = this.sheetBody.querySelector('.sheet-jumps')?.scrollLeft ?? 0;
     this.sheetBody.innerHTML = html;
-    const choices=this.sheetBody.querySelector<HTMLElement>('[data-characters]');
-    if(choices){
-      const current=g.player.look;
-      choices.innerHTML=[...cityCharacters,7,6,5,4,3,2,1,0].map(i=>{
-        const {label,look}=cast[i];
-        const selected=look.kit?!!current.kit:!current.kit&&look.portrait===current.portrait&&look.shirt===current.shirt;
-        return `<button data-act="character" data-id="${i}" aria-pressed="${selected}"><img src="${portraitUrl(i)}" alt="">${label}</button>`;
-      }).join('');
+    const people=this.sheetBody.querySelector<HTMLElement>('[data-characters]');
+    if(people){
+      const current=g.player.look,mine=cast.findIndex(({look})=>look.kit?!!current.kit:!current.kit&&look.portrait===current.portrait&&look.shirt===current.shirt);
+      people.innerHTML=choices(mine).map(i=>`<button data-act="character" data-id="${i}" aria-pressed="${i===mine}"><img src="${portraitUrl(i)}" alt="">${LOOK_NAMES[i]}</button>`).join('');
     }
     if (this.open === 'missions') this.sheetBody.prepend(this.missionGoal);
     if (this.open === 'map') { this.chart(); this.sheetTitle.after(this.mapClock); }
@@ -825,7 +823,7 @@ export abstract class HudCore<G extends HudHost> {
       case 'toggle': g.setSetting(id as 'music' | 'sfx' | 'haptics', !g.save.settings[id as 'music']); g.audio.tap(); this.render(); break;
       case 'view': g.setView(id as CameraView); g.audio.tap(); this.render(); break;
       case 'bikeSpeed': case 'vehicleSpeed': g.setTravelSpeed(btn.dataset.act,Number(id)); g.audio.tap(); this.render(); break;
-      case 'drive': g.setDrive?.(id as 'wheel' | 'stick'); g.audio.tap(); this.render(); break;
+      case 'drive': g.setDrive?.(id as SaveData['settings']['drive']); g.audio.tap(); this.render(); break;
       case 'zoom': g.setZoom(Number(id)); g.audio.tap(); this.render(); break;
       case 'quality': g.setQuality(id as 'auto' | 'low' | 'high'); g.audio.tap(); this.render(); break;
       case 'privacy': {

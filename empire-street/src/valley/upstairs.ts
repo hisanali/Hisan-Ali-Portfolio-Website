@@ -114,7 +114,8 @@ export class Upstairs extends ShopFloors {
     if (!this.site || !b || this.flight >= 0) return;
     const q = this.lot.place.toLocal(p); let best = 1.3, found: Seat | undefined;
     for (const s of b.seats[this.level]) {
-      const d = Math.hypot(s.x - q.x, s.z - q.z); if (d >= best) continue;
+      // From beside it, or from where one stands up again: a sofa has its table in front.
+      const d = Math.min(Math.hypot(s.x - q.x, s.z - q.z), Math.hypot(s.out[0] - q.x, s.out[1] - q.z) + 0.7); if (d >= best) continue;
       const w = this.lot.place.toWorld(s); if (this.game.room?.friends.some(f => f.sitting && Math.hypot(f.x - w.x, f.z - w.z) < 0.35)) continue;
       best = d; found = s;
     }
@@ -141,6 +142,8 @@ export class Upstairs extends ShopFloors {
     return Array.from({ length: b.count }, (_, i) => ({ x0: b.x(i) - X - GAP * b.scale, x1: b.x(i) - X + GAP * b.scale, z0: -b.landing, z1: -b.foot }));
   }
   draw(chars: CharacterRenderer) {
+    // Seen from overhead the house is cut open above the player's own floor, tables and all: nobody stays sitting up there in the open air.
+    if (!this.storey && !this.lot.cutaway?.shows(levels[1] + 1.2)) return;
     const { place, floor } = this.lot;
     const placed = Object.create(chars) as CharacterRenderer;
     placed.draw = (x, y, z, ry, look, pose) => { const p = place.toWorld({ x, z }); chars.draw(p.x, floor + y, p.z, ry + place.turn, look, pose); };

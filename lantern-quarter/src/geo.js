@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 
 /** Middles of the planks in the wood sheet, in metres: a board up to 16 cm wide laid there shows no seam. */
 export const CLEAN = [0.105, 0.305, 0.505, 0.705, 0.90, 1.105, 1.31, 1.51, 1.71];
-const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, blade: 1, paddy: 1, soil: 2, earth: 4, bush: 1, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, timber: 2, fresh: 2, aged: 2, rope: 0.17, meat: 1, ticket: 1, bark: 1.2, drystone: 2.4, frond: 1, leather: 1, still: 1, flame: 1 };
+export const METRES = { sett: 4, plaster: 6, brick: 3, stone: 3, wood: 2, iron: 2, tile: 2, cloth: 0.5, blade: 1, paddy: 1, soil: 2, earth: 4, bush: 1, plain: 1, metal: 1, glass: 1, sign: 1, window: 1, gloss: 1, enamel: 1, brass: 1, goods: 1, shade: 1, leaf: 1, turf: 2, roof: 1, hull: 2, canvas: 0.5, gilt: 1, shipname: 1, timber: 2, fresh: 2, aged: 2, rope: 0.17, meat: 1, ticket: 1, bark: 1.2, drystone: 2.4, limewash: 4, frond: 1, leather: 1, hide: 1, still: 1, flame: 1 };
 const CHUNK = 26;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -133,7 +133,7 @@ export class Kit {
     });
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = s + i * w + j; B.i.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); this.tris += 2; }
     if (!ends || this.mute) return;
-    for (const [i, q] of [[0, -1], [n - 1, 1]]) { const v = B.p.length / 3; _v.set(...T[i]).multiplyScalar(q).transformDirection(this.m); for (let j = 0; j < seg; j++) { const e = (s + i * w + j) * 3; B.p.push(B.p[e], B.p[e + 1], B.p[e + 2]); B.n.push(_v.x, _v.y, _v.z); B.u.push(Math.cos(j / seg * 6.283) * rad[i][0] * k, Math.sin(j / seg * 6.283) * rad[i][1] * k); B.c.push(_c.r, _c.g, _c.b); B.w.push(0); } for (let j = 1; j < seg - 1; j++) i ? B.i.push(v, v + j, v + j + 1) : B.i.push(v, v + j + 1, v + j); this.tris += seg - 2; }
+    for (const [i, q] of [[0, -1], [n - 1, 1]]) { const v = B.p.length / 3; _v.set(...T[i]).multiplyScalar(q).transformDirection(this.m); for (let j = 0; j < seg; j++) { const e = (s + i * w + j) * 3; B.p.push(B.p[e], B.p[e + 1], B.p[e + 2]); B.n.push(_v.x, _v.y, _v.z); B.u.push(Math.cos(j / seg * 6.283) * rad[i][0] * k, Math.sin(j / seg * 6.283) * rad[i][1] * k); B.c.push(_c.r, _c.g, _c.b); B.w.push(0); if (B.f) B.f.push(this.fin[1], this.fin[2], this.fin[3]); } for (let j = 1; j < seg - 1; j++) i ? B.i.push(v, v + j, v + j + 1) : B.i.push(v, v + j + 1, v + j); this.tris += seg - 2; }
   }
   /** Parametric sheet f(u,v)->[x,y,z], colour fn(u,v)->hex, wind fn(u,v)->0..1 */
   sheet(mat, nu, nv, f, color, wind, su = 1, sv = 1, ou = 0, ov = 0) {

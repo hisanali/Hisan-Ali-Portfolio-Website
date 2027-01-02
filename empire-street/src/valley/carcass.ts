@@ -193,10 +193,10 @@ export class Carcass {
   }
 
   /** The walls of one storey above the ground floor, with rows of windows. Returns its top. */
-  storey(y: number, tall: number, walls: { front: number; sides?: number; back?: number }, rows: Partial<Record<Side, Panes>> = {}) {
+  storey(y: number, tall: number, walls: { front: number; sides?: number; back?: number }, rows: Partial<Record<Side, Panes | Panes[]>> = {}) {
     const color = (s: Side) => s === 'front' ? walls.front : s === 'back' ? walls.back ?? walls.sides ?? walls.front : walls.sides ?? walls.front;
     // A wall nobody gave a surface to is plastered.
-    for (const s of ['front', 'back', 'west', 'east'] as const) { const c = color(s); if (!this.skins.some(k => k[0] === c)) this.skins.push([c, Skin.Lime]); this.wall(s, y, y + tall, c); const r = rows[s]; if (r) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
+    for (const s of ['front', 'back', 'west', 'east'] as const) { const c = color(s); if (!this.skins.some(k => k[0] === c)) this.skins.push([c, Skin.Lime]); this.wall(s, y, y + tall, c); for (const r of [rows[s] ?? []].flat()) { this.row(s, y, r); if (this.level) this.panes(s, y, r); } }
     return y + tall;
   }
   row(side: Side, y: number, p: Panes) {
@@ -271,6 +271,17 @@ export class Carcass {
     const n = geo.attributes.normal;
     for (let i = 0; i < n.count; i++) if (mark.getZ(i) > 1.5) n.setXYZ(i, n.getX(i) * 2, n.getY(i) * 2, n.getZ(i) * 2);
     this.words.push(geo);
+    if (o.hold && !o.ry) {
+      const { back, foot } = o.hold, iron = 0x3a3f3e, legs = Math.max(2, Math.round(width / 1.6));
+      if (back) for (const k of [0.24, 0.72]) this.b.box(width, 0.035, 0.03, iron, x, y + o.high * k, z - 0.02);
+      if (foot) this.b.box(width, 0.05, 0.1, iron, x, y - 0.045, z + 0.05);
+      for (let i = 0; i < legs; i++) {
+        const u = x + ((i + 0.5) / legs - 0.5) * width;
+        if (back) this.b.box(0.035, 0.035, back, iron, u, y + o.high * 0.5, z - 0.02 - back / 2);
+        if (back) this.b.box(0.035, o.high * 0.52, 0.03, iron, u, y + o.high * 0.24, z - 0.02);
+        if (foot) this.b.box(0.04, foot, 0.04, iron, u, y - 0.03 - foot, z + 0.05);
+      }
+    }
     return width;
   }
   /** The name on the front wall, `x` from the middle. */

@@ -18,11 +18,11 @@ import { Terrain, coastZ, noise, smooth } from './terrain';
 import { leaved, sprigged } from './foliage';
 import { Flock } from './flock';
 import { Solids, solid, type Solid } from './solids';
-import { house, houseGeometry, type House, type Roof } from './buildings';
+import { backDoorX, house, houseGeometry, type House, type Roof } from './buildings';
 import { houseFar } from './buildings-far';
 import { buildBridge } from './bridges';
 import { CORNERS, cornerNear } from './corner';
-import { yardOf } from './details';
+import { terraceReach, terracesOf, yardOf } from './details';
 import { Clutter, loosen, washing } from './furniture';
 import type { Place } from './folk';
 import { plazaAt } from './paving';
@@ -229,6 +229,11 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
     solids.add(o); lots.push(o); houses++; built.push({ o, y, ry, h, kind: i });
     const yard = yardOf(h);
     if (yard) solids.add(solid(x + yard.x * o.c + yard.z * o.s, z - yard.x * o.s + yard.z * o.c, yard.hw, yard.hd, ry));
+    // Steps down from the doors at the back and the sides, wherever the land falls away and they come out of it.
+    if (h.style !== 'alp') for (const t of terracesOf(h, backDoorX(h))) {
+      const r = terraceReach(t), c = Math.cos(t.ry), s = Math.sin(t.ry), at = (a: number, q: number) => { const lx = t.x + a * c + q * s, lz = t.z - a * s + q * c; return [x + lx * o.c + lz * o.s, z - lx * o.s + lz * o.c] as const; };
+      const [px, pz] = at(r.x, r.z); if (Math.min(...[-1, 1].map(k => terrain.ground(...at(r.x + k * r.hw * 0.8, r.z * 2)))) < y - 0.45) solids.add(solid(px, pz, r.hw, r.hd, ry + t.ry));
+    }
     flock.add('house' + i, x, y, z, ry, 1, new THREE.Color(warm, warm * (0.97 + rand() * 0.05), warm * (0.94 + rand() * 0.09)).getHex());
   };
   // The businesses' own plots, and the pavement in front of their doors and gates, are kept clear.
@@ -288,10 +293,10 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
   }
 
   // Everyone's own ground, once all the houses are standing.
-  const { gardens: yards, plots } = gardens({ net, terrain, solids, flock, night, places, open: (x, z) => {
+  const { gardens: yards, plots, dark } = gardens({ net, terrain, solids, flock, night, places, open: (x, z) => {
     const hit = net.query(x, z);
     return !(hit && hit.d < 0.18) && riverAt(x, z).d > 1.6 && z < coastZ(x) - 13 && !onPad(x, z, 6) && !inPark(x, z) && !inWorks(x, z) && !inPlaza(x, z, 0.4) && x > BOUNDS.x0 + 4 && x < BOUNDS.x1 - 4;
-  } }, homes, shuffle);
+  } }, homes, shuffle); if (dark) group.add(dark);
 
   yield;
   const benches: Perch[] = [], lawns = (x: number, z: number) => pondAt(x, z) < 1 || rosesAt(x, z) < 0.6 || sandAt(x, z) < 0.6 || !!deckAt(x, z, 1);
@@ -396,25 +401,27 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
     if (water < 9 && water > 0.8) want += 0.12;
     const hit = net.query(x, z);
     if (roll < want && (!hit || hit.d > 2.1) && water > 1.2 && terrain.depth(x, z) < -0.1 && wild(x, z, 0.9) && free(x, z, 1.3, 2.1)) {
-      const y = terrain.landHeight(x, z), grade = Math.hypot(terrain.landHeight(x + 1.5, z) - y, terrain.landHeight(x, z + 1.5) - y) / 1.5;
-      if (grade > 1.15) { if (rand() < 0.5) flock.add('rock', x, y - 0.1, z, rand() * 6, 0.8 + rand() * 1.5); continue; }
+      const y = terrain.landHeight(x, z), foot = terrain.ground(x, z), grade = Math.hypot(terrain.landHeight(x + 1.5, z) - y, terrain.landHeight(x, z + 1.5) - y) / 1.5;
+      if (grade > 1.15) { if (rand() < 0.5) flock.add('rock', x, foot - 0.1, z, rand() * 6, 0.8 + rand() * 1.5); continue; }
       const cold = smooth(12, 40, y) * 0.8 + 0.12 * forest, scale = (forest > 0.5 ? 1.05 : 0.95) + rand() * 0.62;
       const name = rand() < cold ? 'spruce' + Math.floor(rand() * 3) : inPark(x, z) && rand() < 0.16 ? 'blossom' : 'oak' + Math.floor(rand() * 4);
       const k = 0.88 + rand() * 0.22;
-      flock.add(name, x, y - 0.12, z, rand() * 6.3, scale, new THREE.Color(k * (0.98 + rand() * 0.12), k, k * 0.94).getHex(), scale * (0.94 + rand() * 0.22));
+      flock.add(name, x, foot - 0.12, z, rand() * 6.3, scale, new THREE.Color(k * (0.98 + rand() * 0.12), k, k * 0.94).getHex(), scale * (0.94 + rand() * 0.22));
       solids.add(solid(x, z, 0.17 * scale, 0.17 * scale));
     } else if ((!hit || hit.d > 0.7) && water > 0.7 && !beach && terrain.depth(x, z) < -0.05 && wild(x, z, 0.3) && free(x, z, 0.5, 0.7)) {
-      const q = rand(), y = terrain.landHeight(x, z);
-      if (q < 0.2) flock.add('bush', x, y, z, rand() * 6, 0.6 + rand() * 0.6);
-      else if (q < 0.62) flock.add(water < 7 ? 'drift-bank' : y > 26 ? 'drift-alpine' : 'drift-garden', x, y, z, rand() * 6, 0.8 + rand() * 0.7);
-      else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) flock.add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
+      const q = rand(), y = terrain.ground(x, z);
+      // Nothing takes root over the shallow end of the railway tunnel: it would hang from the vault.
+      const vault = Math.abs(x + 284) < 3.4 && z < -42 && z > -97, add: typeof flock.add = (...a) => { if (!vault) flock.add(...a); };
+      if (q < 0.2) add('bush', x, y, z, rand() * 6, 0.6 + rand() * 0.6);
+      else if (q < 0.62) add(water < 7 ? 'drift-bank' : y > 26 ? 'drift-alpine' : 'drift-garden', x, y, z, rand() * 6, 0.8 + rand() * 0.7);
+      else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
     }
   }
 
   // The airfield keeps its grass short, but flowers have the strip along the fence, and groves climb the hill behind it.
   const field = shuffle('airfield');
   for (let z = -160; z < 176; z += 2.6) {
-    const y = (x: number, at: number) => terrain.landHeight(x, at);
+    const y = (x: number, at: number) => terrain.ground(x, at);
     if (z > -82 && z < 160 && field() < 0.72) { const x = 322.2 + field() * 1.5; flock.add('drift-garden', x, y(x, z), z, field() * 6, 0.7 + field() * 0.5); }
     for (let k = 0; k < 2; k++) {
       const x = 326 + field() * 5, at = z + field() * 2.6, q = field();
@@ -433,13 +440,15 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
 
   // ---- signposts at each district ----------------------------------------------------------------
   for (const d of DISTRICTS) {
-    const near = net.nearest(d.x, d.z, true), e = near.edge, side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, first = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
+    const near = net.nearest(d.x, d.z, true), e = near.edge, kerb: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, first = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
     // Not across a way in, nor before a shop's front: a little farther along the road if need be.
-    const s = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24].map(q => first + q).find(q => {
+    const place = (clear: number, side: number) => [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24].map(q => first + q).find(q => {
       if (q < e.t0 + 5 || q > e.t1 - 5) return false;
       const a = net.frame(e, q, side * (e.hw + 0.35)), b = net.frame(e, q, side * (e.hw + 1.9));
-      return !claims.some(o => pushTest(o, a.x, a.z, 0.5) || pushTest(o, b.x, b.z, 0.4)) && !solids.near(a.x, a.z, 2).some(o => pushTest(o, a.x, a.z, 0.7)) && !terrain.lots.all.some(l => l.distance(b.x, b.z) < 2.2);
-    }) ?? first;
+      return !claims.some(o => pushTest(o, a.x, a.z, 0.5) || pushTest(o, b.x, b.z, 0.4)) && !solids.near(a.x, a.z, 2).some(o => pushTest(o, a.x, a.z, 0.7)) && !terrain.lots.all.some(l => l.distance(b.x, b.z) < clear);
+    });
+    const other = (kerb > 0 ? e.left : e.right) - e.hw > 1.2 ? -kerb as 1 | -1 : kerb, tries = [[4.5, kerb], [4.5, other], [2.2, kerb]] as const;
+    const found = tries.find(([c, k]) => place(c, k) !== undefined), side = found?.[1] ?? kerb, s = found ? place(found[0], side)! : first;
     if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
     const p = net.frame(e, s, side * (e.hw + 1.15)), ry = Math.atan2(-p.tx, -p.tz);
     // One post at the kerb with the board overhead, so the pavement stays clear.

@@ -1,5 +1,6 @@
-import { flatbedBody, scooterBody, truckBody, vanBody } from './work-vehicles';
-import {townCar} from './coach-trim';
+import { flatbedBody, truckBody } from './heavy';
+import { scooterBody, vanBody } from './work-vehicles';
+import { openBody, townBody } from './car-bodies';
 import {cabin as cabinSize,seatZ,steeringWheel as rim} from './car-seats';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -7,8 +8,8 @@ import { carGroundShadow } from './car-shadow';
 import type { NightBuilder } from './night';
 import type { ThemeDef } from '../config/types';
 import { SKYLINE, SKYLINE_DOCK } from '../config/airfield';
-import { Builder, MAT, crafting, shade } from './builder';
-import { mark } from './finish';
+import { Builder, MAT, crafting, isBare, shade } from './builder';
+import { KIND, mark } from './finish';
 export { tree, floweringTree, palm } from './trees';
 
 // Procedural low-poly props. Every function draws into a Builder at the local origin;
@@ -131,7 +132,7 @@ export function steelPress(b: Builder, tier: number) {
   b.cyl(0.055, 0.055, 0.02, WHITE, 0.3, 2.62, 0.17, { rx: Math.PI / 2, seg: 14 });
   b.box(0.008, 0.04, 0.008, 0xe8503a, 0.3, 2.62, 0.185, { rz: 0.6 });
   // a light curtain and the two-hand buttons
-  for (const x of [-0.36, 0.36]) b.box(0.04, 0.55, 0.04, 0xe8503a, x, 1.02, 0.2);
+  for (const x of [-0.36, 0.36]) b.box(0.04, 0.67, 0.04, 0xe8503a, x, 0.9, 0.2);
   b.box(0.5, 0.1, 0.16, DARK, 0, 0.92, 0.36);
   for (const x of [-0.14, 0.14]) b.cyl(0.035, 0.035, 0.04, 0x57c785, x, 1.02, 0.36, { seg: 8 });
   if (tier >= 1) b.box(1.16, 0.06, 0.66, ORANGE, 0, 2.86, -0.15);
@@ -141,7 +142,7 @@ export function steelPress(b: Builder, tier: number) {
 export function assemblyLine(b: Builder, tier: number) {
   const trim = tier >= 2 ? GOLD : 0x3c5a78;
   machineBase(b, 2.6, 1.0, trim);
-  for (let i = 0; i < 9; i++) b.cyl(0.035, 0.035, 0.7, STEEL, -1.1 + i * 0.275, 0.94, 0, { rx: Math.PI / 2, seg: 12, k: 'steel' });
+  for (let i = 0; i < 9; i++) b.cyl(0.035, 0.035, 0.74, STEEL, -1.1 + i * 0.275, 0.965 - 0.37, 0, { rx: Math.PI / 2, seg: 12, k: 'steel' });
   for (const z of [-0.38, 0.38]) b.box(2.4, 0.09, 0.04, 0x8d979c, 0, 0.92, z, { r: 0.01, k: 'steel' });
   // gantry with a hanging tool head
   for (const x of [-0.5, 0.5]) b.box(0.1, 1.55, 0.1, trim, x, 0.92, -0.38);
@@ -246,7 +247,7 @@ export function conveyor(b: Builder, x0: number, x1: number, y: number, z: numbe
   b.box(len + 0.3, 0.03, 0.4, 0x26282f, mid, y, z);
   for (const s of [-1, 1]) b.box(len + 0.4, 0.12, 0.04, HAZARD, mid, y - 0.02, z + s * 0.25);
   const rollers = Math.max(2, Math.round(len / 0.5));
-  for (let i = 0; i <= rollers; i++) b.cyl(0.035, 0.035, 0.44, STEEL_D, a - 0.1 + (i * (len + 0.2)) / rollers, y - 0.06, z, { rx: Math.PI / 2, seg: 6 });
+  for (let i = 0; i <= rollers; i++) b.cyl(0.035, 0.035, 0.44, STEEL_D, a - 0.1 + (i * (len + 0.2)) / rollers, y - 0.22, z, { rx: Math.PI / 2, seg: 6 });
   // drop chutes at both ends
   for (const x of [x0, x1]) {
     b.box(0.5, 0.28, 0.5, STEEL_D, x, y - 0.38, z, { r: 0.03 });
@@ -265,12 +266,12 @@ const truckCache = new Map<number, THREE.BufferGeometry>();
 
 /** Articulated lorry: a cab and a long box trailer. Faces +z. */
 export function truckMesh(color: number): THREE.Mesh {
-  let g = truckCache.get(color);
+  let g = truckCache.get(color+(crafting()?0x4000000:0));
   if (!g) {
     const b = new Builder();
     truckBody(b, color);
     g = b.geometry();
-    truckCache.set(color, g);
+    truckCache.set(color+(crafting()?0x4000000:0), g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
   m.castShadow = true;
@@ -300,7 +301,7 @@ export function forkliftMesh(): THREE.Mesh {
     b.box(0.5, 0.12, 0.42, 0x26282f, 0, 0.68, -0.32, { r: 0.04 });
     b.box(0.5, 0.42, 0.1, 0x26282f, 0, 0.68, -0.55, { r: 0.04 });
     for (const x of [-0.46, 0.46]) for (const z of [-0.6, 0.3]) {
-      b.cyl(0.2, 0.2, 0.18, 0x24262e, x, 0.2, z, { rz: Math.PI / 2, seg: 10 });
+      b.cyl(0.2, 0.2, 0.18, 0x24262e, x, 0.11, z, { rz: Math.PI / 2, seg: 10 });
     }
     // overhead guard
     for (const x of [-0.42, 0.42]) for (const z of [-0.62, 0.22]) b.box(0.05, 1.3, 0.05, 0x3a3e4a, x, 0.68, z);
@@ -369,6 +370,7 @@ export function grill(b: Builder, tier: number) {
   // Cast-iron bars sit above the gas jets. The pass on the right stays clear for finished burgers.
   b.box(1.20, 0.027, 0.81, 0x282a2e, -0.42, 0.94, 0);
   for (const x of [-0.996, 0.156]) b.box(0.052, 0.13, 0.79, 0x383a3e, x, 0.968, 0);
+  for (const z of [-0.34, 0.29]) b.box(1.15, 0.05, 0.03, 0x383a3e, -0.42, 1.04, z);
   for (let i = 0; i < 12; i++) b.box(0.049, 0.052, 0.70, 0x414449, -0.95 + i * 0.096, 1.088, -0.025, { r: 0.009 });
   b.box(1.16, 0.035, 0.028, 0x4c4c4c, -0.42, 0.97, 0.398);
   b.box(0.74, 0.017, 0.76, 0x939fa3, 0.62, 0.94, 0.05, { r: 0.008 });
@@ -478,8 +480,8 @@ export function mixer(b: Builder, tier: number) {
   b.box(0.34, 0.44, 0.3, 0xf3ead8, -0.05, 0.94, -0.28, { r: 0.09 });
   b.box(0.2, 0.1, 0.02, 0xc8402f, -0.05, 1.1, -0.125);
   b.box(0.86, 0.03, 0.82, 0xe2c08d, 0.52, 0.94, 0.05, { r: 0.01, k: 'wood' });
-  b.cyl(0.032, 0.032, 0.34, 0xc9955a, 0.5, 0.996, -0.27, { rz: Math.PI / 2, seg: 12, k: 'wood' });
-  for (const x of [0.235, 0.765]) b.cyl(0.013, 0.018, 0.08, 0x7b5230, x + (x < 0.5 ? -0.02 : 0.02), 1.0, -0.27, { rz: Math.PI / 2, seg: 8, k: 'wood' });
+  b.cyl(0.032, 0.032, 0.34, 0xc9955a, 0.5, 0.83, -0.27, { rz: Math.PI / 2, seg: 12, k: 'wood' });
+  for (const x of [0.235, 0.765]) b.cyl(0.013, 0.018, 0.08, 0x7b5230, x + (x < 0.5 ? -0.02 : 0.02), 0.96, -0.27, { rz: Math.PI / 2, seg: 8, k: 'wood' });
   if (tier >= 1) b.box(0.24, 0.18, 0.16, STEEL, 0.13, 0.94, 0.36, { r: 0.02, k: 'steel' });
 }
 
@@ -970,165 +972,25 @@ export function backdropBuilding(b: Builder, w: number, h: number, d: number, co
 
 export const CAR_COLORS = [0xe56857, 0x5689b6, 0xf4b840, 0x548b76, 0xf5ede0, 0x997bbc, 0x3a9b9e, 0x56677b];
 const carCache = new Map<number, THREE.BufferGeometry>();
-type CarPoint = [number, number, number];
 
-/** The glass and painted pillars share panel edges. The sloped windscreens stay readable from above. */
-function carCabin(color: number, rear: number, roofRear: number, roofFront: number, height: number) {
-  function ring(width: number, back: number, front: number, y: number): CarPoint[] {
-    const cut = 0.12;
-    return [[-width + cut, y, front], [width - cut, y, front], [width, y, front - cut],
-      [width, y, back + cut], [width - cut, y, back], [-width + cut, y, back],
-      [-width, y, back + cut], [-width, y, front - cut]];
-  }
-  const base = ring(0.76, rear, 0.99, 0.79);
-  const roof = ring(0.61, roofRear, roofFront, height);
-  const lerp = (a: CarPoint, b: CarPoint, t: number): CarPoint =>
-    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-
-  // A single low-poly shell with individually coloured panes and solid roof.
-  const vertices: number[] = [], colors: number[] = [];
-  const tint = new THREE.Color();
-  function triangle(a: CarPoint, b: CarPoint, c: CarPoint, paint: number, sky = paint) {
-    vertices.push(...a, ...b, ...c);
-    for (const point of [a, b, c]) {
-      tint.set(point[1] === height ? sky : paint);
-      colors.push(tint.r, tint.g, tint.b);
-    }
-  }
-  for (let i = 0; i < base.length; i++) {
-    const j = (i + 1) % base.length;
-    const strip = (from: number, to: number, paint: number, sky = paint) => {
-      const a = lerp(base[i], base[j], from), b = lerp(base[i], base[j], to);
-      const c = lerp(roof[i], roof[j], to), d = lerp(roof[i], roof[j], from);
-      triangle(a, b, c, paint, sky); triangle(a, c, d, paint, sky);
-    };
-    if (i === 2 || i === 6) {
-      const divider = i === 2 ? 0.48 : 0.52;
-      strip(0, divider - 0.025, 0x30424e, 0x66818a);
-      strip(divider - 0.025, divider + 0.025, 0x28363c);
-      strip(divider + 0.025, 1, 0x30424e, 0x66818a);
-    } else if (i === 0 || i === 4) {
-      strip(0, 1, i === 0 ? 0x455c67 : 0x394c56, i === 0 ? 0x91abb5 : 0x718c97);
-    } else {
-      strip(0, 1, color);
-    }
-    const beadA=lerp(base[i],roof[i],.93), beadB=lerp(base[j],roof[j],.93);
-    const edgeA=lerp(base[i],roof[i],.98), edgeB=lerp(base[j],roof[j],.98);
-    for(const pt of [beadA,beadB,edgeA,edgeB]){
-      pt[0]*=1.009;pt[2]+=i===0?.009:i===4?-.009:0;
-    }
-    triangle(beadA,beadB,edgeB,0xc9c5ac);
-    triangle(beadA,edgeB,edgeA,0xc9c5ac);
-    triangle(roof[i],roof[j],[0,height+.052,(roofRear+roofFront)/2],roofRear< -1.25?0xffefc9:color);
-  }
-  const glass = new THREE.BufferGeometry();
-  glass.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  glass.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  glass.computeVertexNormals();
-  const indexed = mergeVertices(glass);
-  glass.dispose();
-  return indexed;
-}
 
 /** Faces +z. Colour also selects a silhouette so room guests reconstruct the same vehicle. */
 // Rounded body panels share the existing axles, cabin and lamp locations.
-function coachwork(b:Builder,paint:number,separateWheels:boolean){
-  const nickel=0xd8d1be, ink=0x23252b, cab=paint===CAB_PAINT;
-  const enamel=cab?0xffe5ac:shade(paint,.09);
-  const dark=shade(paint,-.32);
-  // Crowns run into the beltline just below the windscreen and the folded top.
-  b.sphere(1,paint,0,.744,1.193,{sx:.785,sy:.183,sz:.656,seg:20,rings:10});
-  b.sphere(1,paint,0,.754,-1.53,{sx:.805,sy:.18,sz:.358,seg:18,rings:10});
-  const spine=new THREE.EllipseCurve(1.193,.744,.656,.183,.48,Math.PI-.73);
-  const crest=spine.getPoints(12).map(({x,y})=>new THREE.Vector3(0,y,x));
-  b.custom(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(crest),16,.012,5),nickel,0,0,0);
-  b.sphere(.038,nickel,0,.837,1.772,{sy:1.37,seg:10});
-  b.box(1.41,.105,.22,cab?paint:0x3c3530,0,.851,-1.33,{r:.05});
-  for(const side of [-1,1]){
-    for(const z of [-1.17,1.14]){
-      // Rolled lip and a dark reveal, built as half rings above the tyre.
-      for(const [radius,tube,x,tint] of [[.389,.048,.921,dark],[.469,.096,.862,paint],[.382,.013,.968,nickel]]){
-        b.custom(new THREE.TorusGeometry(radius,tube,6,16,Math.PI),tint,side*x,.335,z,{ry:side*Math.PI/2});
-      }
-      if(!separateWheels)b.wheel(side*.824,z,.335,()=>{
-        b.cyl(.335,.335,.222,ink,side*.824,.224,z,{rz:Math.PI/2,seg:24});
-        b.torus(.233,.035,0xf5e4bc,side*.936,.335,z,{ry:Math.PI/2,seg:22,rings:5});
-        b.cyl(.205,.205,.025,dark,side*.944,.3225,z,{rz:Math.PI/2,seg:20});
-        b.torus(.178,.014,nickel,side*.963,.335,z,{ry:Math.PI/2,seg:18,rings:4});
-        b.sphere(.135,nickel,side*.965,.335,z,{sx:.32,seg:12,rings:8});
-        b.sphere(.051,paint,side*1.005,.335,z,{sx:.23,seg:10});
-      });
-    }
-    // Piping, split doors and enamel mirror shells.
-    b.box(.11,.071,1.36,dark,side*.891,.311,0,{r:.035});
-    b.box(.027,.025,1.34,nickel,side*.945,.356,0,{r:.012});
-    b.box(.032,.021,1.58,nickel,side*.891,.789,-.126,{r:.009});
-    b.box(.018,.382,.014,dark,side*.889,.416,-.363);
-    for(const z of [-.545,-.202]){
-      b.box(.042,.054,.171,dark,side*.892,.703,z,{r:.02});
-      b.box(.048,.028,.134,nickel,side*.913,.724,z,{r:.013});
-    }
-    b.box(.18,.033,.045,nickel,side*.882,.914,.542,{rz:side*.38});
-    b.sphere(.117,paint,side*.974,.976,.553,{sy:.68,sz:.66,seg:12});
-    b.sphere(.096,0xbad5db,side*.974,.976,.502,{sy:.61,sz:.19,seg:10});
-    // Round glass lamps in nested bezels and small amber indicators.
-    for(const end of [-1,1]){
-      const x=side*.602, y=end===1?.604:.615;
-      b.sphere(.203,paint,x,y,end*1.731,{sz:.89,seg:16});
-      b.torus(.145,.022,nickel,x,y,end*1.868,{seg:16,rings:6});
-      b.sphere(.136,end===1?0xffebbb:0xbb3031,x,y,end*1.876,{sz:.46,seg:16,rings:8});
-      b.sphere(.033,end===1?0xfffaf1:0xff967e,x-.044,y+.049,end*1.932,{sz:.34,seg:8});
-      b.box(.056,.071,.143,0xe78a34,side*.886,.524,end*1.666,{r:.026});
-      b.box(.09,.162,.107,ink,side*.44,.277,end*1.91,{r:.034});
-    }
-    b.cyl(.063,.063,.167,nickel,side*.594,.211,-1.821,{rx:Math.PI/2,seg:12});
-    b.cyl(.047,.047,.17,ink,side*.594,.227,-1.831,{rx:Math.PI/2,seg:12});
-  }
-  for(const end of [-1,1])b.box(1.689,.091,.14,nickel,0,.318,end*1.838,{r:.043});
-  b.box(.776,.341,.109,nickel,0,.441,1.845,{r:.053});
-  b.box(.722,.298,.076,ink,0,.463,1.876,{r:.037});
-  if(cab)for(let j=-5;j<=5;j++)b.box(.017,.254,.019,nickel,j*.059,.482,1.917);
-  else for(let j=0;j<5;j++)b.box(.67,.016,.021,nickel,0,.497+j*.056,1.917);
-  b.sphere(.074,nickel,0,.628,1.936,{sz:.32});
-  b.sphere(.052,dark,0,.628,1.953,{sz:.29});
-  b.box(.48,.166,.048,ink,0,.462,-1.874,{r:.022});
-  b.box(.414,.115,.024,0xffdfa3,0,.485,-1.899,{r:.012});
-  b.box(.722,.026,.033,nickel,0,.695,-1.876,{r:.012});
-  b.sphere(.059,enamel,0,.709,-1.897,{sz:.51});
-}
 
 export const CAB_PAINT=0xf6b329;
 export function carGeometry(color: number, open = false, separateWheels = false): THREE.BufferGeometry {
   // A car made with a finish and a plain one are two shapes.
-  const key = (separateWheels ? 0x1000000 + color : open ? -color : color) + (crafting() ? 0x4000000 : 0);
+  const key = (separateWheels ? 0x1000000 + color : open ? -color : color) + (crafting() ? 0x4000000 : 0) + (isBare() ? 0x8000000 : 0);
   const hit = carCache.get(key);
   if (hit) return hit;
   const b = new Builder();
   const index = CAR_COLORS.indexOf(color);
   const wagon = index === 3 || index === 4;
   const hatch = index === 0 || index === 5 || index === 6;
-  const rear = wagon ? -1.57 : hatch ? -1.37 : -1.16;
-  const roofRear = wagon ? -1.36 : hatch ? -1.13 : -0.66;
-  const roofFront = hatch ? 0.51 : 0.38;
-  const height = wagon ? 1.44 : hatch ? 1.38 : 1.28;
+  if (open) openBody(b, color, !separateWheels, color === CAB_PAINT); else townBody(b, color, wagon ? 'wagon' : hatch ? 'hatch' : 'saloon');
   const trim = 0x343c42;
-  b.box(1.57, 0.24, 3.48, trim, 0, 0.24, 0, { r: 0.09 });
-  if(open){
-    // Recess the passenger tub into the body, retaining full-height doors.
-    b.box(1.78,.21,3.7,color,0,.285,0,{r:.095});
-    b.box(1.78,.44,1.24,color,0,.375,1.23,{r:.13});
-    b.box(1.78,.44,.62,color,0,.375,-1.54,{r:.12});
-    for(const side of [-1,1]){
-      b.box(.17,.51,2.07,color,side*.8,.37,-.32,{r:.054});
-      b.box(.048,.068,1.65,trim,side*.89,.31,-.04,{r:.018});
-      b.box(.083,.04,1.82,0x21282e,side*.796,.876,-.32,{r:.016});
-    }
-  }else b.box(1.78, 0.53, 3.7, color, 0, 0.285, 0, { r: 0.16 });
-  if(open) coachwork(b,color,separateWheels);
-  else townCar(b,color,roofRear,roofFront,height,wagon,hatch);
-  if (open) {
+  if (open && !isBare()) {
     // Two rows of leather seats inside a low beltline leave both players visible from above.
-    b.box(1.49,.06,1.92,0x27272e,0,.48,-.32);
     b.box(.095,.22,1.79,trim,0,.54,-.31,{r:.028});
     for(const side of [-1,1]){
       const x=side*cabinSize.side;
@@ -1140,23 +1002,16 @@ export function carGeometry(color: number, open = false, separateWheels = false)
         b.box(.44,.39,.046,0xc68b60,x,.743,z-.166,{rx:-.13,r:.02});
         b.box(.31,.205,.115,leather,x,1.245,z-.249,{r:.045});
       }
-      if(color!==CAB_PAINT)b.box(.069,.72,.069,trim,side*.73,.84,.545,{rx:-.27});
     }
     b.box(1.46,.10,.27,trim,0,.84,.61,{r:.04});
-    if(color!==CAB_PAINT)b.box(1.50,.055,.065,trim,0,1.53,.45);
     b.custom(new THREE.TorusGeometry(rim.radius,.021,8,24),trim,-cabinSize.side,rim.y,rim.z,{rx:rim.tilt});
-    b.box(.066,.075,.33,trim,-cabinSize.side,.981,.449,{rx:.70,r:.02});
+    b.cyl(.036,.03,.24,trim,-cabinSize.side,rim.y-.12*Math.sin(rim.tilt)-.12,rim.z+.12*Math.cos(rim.tilt),{rx:Math.PI/2+rim.tilt,seg:12});
     b.cyl(.057,.057,.054,trim,-cabinSize.side,rim.y-.027,rim.z,{rx:Math.PI/2+rim.tilt,seg:16});
     const geometry = b.geometry();
     carCache.set(key, geometry);
     return geometry;
   }
-  const body = b.geometry();
-  const cabin = carCabin(color, rear, roofRear, roofFront, height);
-  if (body.getAttribute('aPart')) mark(cabin, [1, 1, 1], 'box', 'lacquer');
-  const geometry = mergeGeometries([body, cabin])!;
-  geometry.userData.wheels = body.userData.wheels;
-  body.dispose(); cabin.dispose();
+  const geometry = b.geometry();
   carCache.set(key, geometry);
   return geometry;
 }
@@ -1165,12 +1020,12 @@ const scooterCache = new Map<number, THREE.BufferGeometry>();
 
 /** Delivery scooter with a pizza box on the back; the rider is a character drawn on top. Faces +z. */
 export function scooterMesh(color: number): THREE.Mesh {
-  let g = scooterCache.get(color);
+  let g = scooterCache.get(color+(crafting()?0x4000000:0));
   if (!g) {
     const b = new Builder();
     scooterBody(b, color);
     g = b.geometry();
-    scooterCache.set(color, g);
+    scooterCache.set(color+(crafting()?0x4000000:0), g);
   }
   const m = new THREE.Mesh(g, MAT.solid);
   m.castShadow = true; m.userData.lampKind = 'scooter';
@@ -1183,7 +1038,7 @@ export function carMesh(color: number, open = false): THREE.Mesh {
   const m = new THREE.Mesh(carGeometry(color, open), MAT.solid);
   const index=CAR_COLORS.indexOf(color);
   m.userData.openCar=open;
-  m.userData.glassSlope=open?-.27:-Math.atan([0,5,6].includes(index)?.48/.59:.61/([3,4].includes(index)?.65:.49));
+  m.userData.glassSlope=open?-.27:-.93; if(!open) m.userData.screen=[.93,.8,[3,4,0,5,6].includes(index)?-.88:-.95];
   if (open) {
     const windshield = new THREE.Mesh(roadsterGlass, MAT.glass);
     windshield.scale.y=1.34; windshield.position.set(0,1.20,.536); windshield.rotation.x = -.27;
@@ -1442,7 +1297,7 @@ const vanCache = new Map<number, THREE.BufferGeometry>();
 
 /** Box van for furniture deliveries. Faces +z. */
 export function vanMesh(color: number, medical=false): THREE.Mesh {
-  const key=medical?color+0x1000000:color;
+  const key=(medical?color+0x1000000:color)+(crafting()?0x4000000:0);
   let g = vanCache.get(key);
   if (!g) {
     const b = new Builder();

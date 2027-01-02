@@ -1,0 +1,304 @@
+// Keep the shop register, detailed fronts and walkable forecourts in agreement.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { overlay } from './overlay.mjs';
+overlay('mabela');
+const { Build } = await import('../src/build.js');
+const { byId } = await import('../src/mabela/plan.js');
+const { BOARDS } = await import('../src/mabela/signs.js');
+const { design } = await import('../src/mabela/houses.js');
+const { row } = await import('../src/mabela/row2.js');
+const { FORE, onFront } = await import('../src/mabela/fore.js');
+const { collide, solid } = await import('../src/mabela/ground.js');
+const { YARDCARS } = await import('../src/mabela/venues.js');
+
+test('six bays in each block line up with the street-facing shops from Bella northwards', () => {
+  for (const [id, floors, keys] of [
+    [2, 2, ['natural', 'golden', 'mawaleh', 'ceramic', 'decor', 'sawafi']],
+    [4, 3, ['sama', 'sama', 'interlock', 'interlock', 'topkapi', 'topkapi']]
+  ]) {
+    const lot = byId.get(id);
+    assert.equal(lot.floors, floors);
+    const wall = design(lot).E.find(q => q.e.n[1] < -.9);
+    const doors = wall.holes.filter(h => h.real);
+    assert.deepEqual(doors.map(h => BOARDS[h.S].key), keys);
+    for (const [i, h] of doors.entries()) {
+      assert.ok(Math.abs((h.x0 + h.x1) / 2 - (i + .5) * wall.len / 6) < .001);
+    }
+  }
+});
+
+test('stairs, stone racks and doors are solid, with a clear path to the showroom', () => {
+  for (const [key, x, z] of [['golden', 3.4, -.6], ['mawaleh', 9.6, -1.62],
+    ['sawafi', 17.3, -1.45], ['sawafi', 19.53, -1.45], ['topkapi', 14.22, -1.27]]) {
+    const [X, Z] = FORE[key].w(x, z);
+    assert.ok(solid(X, .42, Z), key);
+    assert.ok(onFront(X, Z), key);
+  }
+  for (let z = -18.25; z < -11.27; z += .05) {
+    const x = 32.64;
+    assert.deepEqual(collide(x, z, .31), [x, z]);
+    assert.equal(solid(x, 1.5, z), false);
+    for (const [cx, cz] of YARDCARS) assert.ok(Math.hypot(cx - x, cz - z) > 2.6);
+  }
+  // Former Golden and Pearl displays were in front of today's decor and Sama windows.
+  for (const [key, x, z] of [['golden', 13.67, -.77], ['sama', 4.65, -1.9]]) {
+    const [X, Z] = FORE[key].w(x, z);
+    assert.equal(solid(X, .4, Z), false);
+  }
+});
+
+test('fronts switch between close and distant geometry with complete sign panels', () => {
+  // The corner has a return, Bassit signs the alley, Glass Solutions has a blade, and
+  // Darabzin uses this sheet alongside its neighbours on the original sheet.
+  for (const [id, distant, near] of [[2, 6, 8], [4, 4, 4], [8, 4, 6], [301, 1, 1]]) {
+    for (const far of [false, true]) {
+      const builder = new Build();
+      row(builder, byId.get(id), far);
+      const signs = builder.b[far ? 'next' : 'nextup'];
+      assert.equal(signs.p.length / 12, far ? distant : near);
+      assert.ok(signs.u.every(uv => uv > 0 && uv < 1));
+      for (const bin of Object.values(builder.b)) {
+        assert.ok(bin.p.every(Number.isFinite) && bin.n.every(Number.isFinite), 'bad vertex on ' + id);
+        assert.ok(bin.i.every(i => i >= 0 && i * 3 < bin.p.length));
+      }
+    }
+  }
+});
+
+test('the junction is a west turn with open ground on the east and clear access to Jazeera', async () => {
+  const { WAYS, COURTS } = await import('../src/mabela/plan.js');
+  const paths = WAYS.filter(w => w.p.some(([x, z]) => x === 102.1 && z === -23.9));
+  assert.deepEqual(paths.map(w => w.k).sort(), ['r','t','t']);
+  assert.ok(paths.find(w => w.k === 'r').p.some(([, z]) => z < -100));
+  assert.equal(byId.has(304) || byId.has(305), false);
+  for (const [id, floors] of [[15,7],[26,6],[320,2],[27,1],[307,1]]) assert.equal(byId.get(id).floors, floors);
+  for (const id of [26,320]) assert.ok(COURTS.some(c => c.L.id === id && c.mat === 'brown' && c.d > 20));
+  for (const [x, z] of [[97.8,-35.4],[68.29,2.04],[84.47,-12.81],[92,-4],[78,12]]) {
+    assert.deepEqual(collide(x,z,.32), [x,z]);
+    assert.equal(solid(x,1.2,z), false);
+  }
+  for (const [k, x, z] of [['madina',4,-2],['nooraei',4.1,-1],['roknSteps',13,-1.2],['windscreens',6,-.8],['bassit',22,-.45]]) {
+    const [a, b] = FORE[k].w(x, z);
+    assert.ok(onFront(a, b) && solid(a,.4,b), k);
+  }
+});
+
+test('junction signs and their distant versions include each shop and the window vinyl', async () => {
+  const { row: draw } = await import('../src/mabela/near2.js');
+  for (const [id, boards, decals] of [[11,1,0],[15,3,0],[26,2,2],[307,1,0],[320,2,2]]) {
+    for (const far of [false, true]) {
+      const b = new Build();
+      draw(b, byId.get(id), far);
+      const ink = b.b[far ? 'junction' : 'junctionup'];
+      assert.equal(ink.p.length / 12, boards + (far ? decals : 0), 'panel count on ' + id);
+      assert.ok(ink.u.every(v => v >= 0 && v <= 1));
+      if (!far && id === 15) assert.equal(b.b.nighup.p.length / 12, 1, 'Madina');
+      if (!far && decals) assert.equal(b.b.junction.p.length / 12, decals);
+      for (const bin of Object.values(b.b)) {
+        assert.ok(bin.p.every(Number.isFinite) && bin.n.every(Number.isFinite));
+        assert.ok(bin.i.every(i => i >= 0 && i * 3 < bin.p.length));
+      }
+    }
+  }
+});
+
+test('Bella back street has one two-storey corner and a walkable restaurant terrace', async () => {
+  const { height } = await import('../src/mabela/ground.js');
+  const { REAL } = await import('../src/mabela/real.js');
+  assert.equal(byId.get(1).floors, 2);
+  assert.equal(byId.has(303), false);
+  const names = id => REAL.filter(q => q.id === id).flatMap(q => q.shops.map(s => s.key)).sort();
+  assert.deepEqual(names(1), ['doorsBella','laundry','pak','rearBarber']);
+  assert.deepEqual(names(3), ['afia','vivid']);
+  for (const [x,y] of [[-19.58,0],[-19.27,.18],[-19,.36],[-13,.36]]) {
+    assert.equal(height(x,29.85),y);
+    assert.deepEqual(collide(x,29.85,.31),[x,29.85]);
+  }
+  assert.deepEqual(collide(-19.58,22.42,.31),[-19.58,22.42]);
+  assert.ok(solid(-19,1,31.6));
+});
+
+test('Pristine Wraps shares a two-storey row with the barber and glass shop', async () => {
+  const { REAL } = await import('../src/mabela/real.js');
+  assert.equal(byId.get(302).floors, 2);
+  assert.deepEqual(REAL.find(q => q.id === 302).shops.map(s => s.key).sort(), ['pristine','tempered','worldPoint']);
+  assert.deepEqual(collide(41,33,.31),[41,33]);
+});
+
+test('Halban continues past Umarjaan to Al Safa with both lanes clear', async () => {
+  const { northRoad } = await import('../src/mabela/safa-plan.js');
+  const { surface, inland } = await import('../src/mabela/ground.js');
+  const p = [298.5,-21.1,...northRoad];
+  for(let i=2;i<p.length;i+=2){
+    for(let x=p[i-2];x<Math.min(1480,p[i]);x+=.75){
+      const centre=p[i-1]+(x-p[i-2])*(p[i+1]-p[i-1])/(p[i]-p[i-2]);
+      for(const z of [centre-2.5,centre+2.5]){
+        assert.ok(inland(x,z,1));
+        assert.equal(surface(x,z),'road');
+        assert.deepEqual(collide(x,z,1.1),[x,z]);
+      }
+    }
+  }
+  for(const [x,z] of [[313,-13],[317,-13],[1090,-10],[1426,11]])assert.deepEqual(collide(x,z,1.2),[x,z]);
+  assert.ok(solid(1090,1,-22) && solid(1426,1,27));
+});
+
+test('Halban showroom groups and construction yards remain solid while the side lanes stay open', async () => {
+  const { northTrucks } = await import('../src/mabela/safa-plan.js');
+  const { near } = await import('../src/mabela/ground.js');
+  for (const [x,z] of [[420,-37],[443,-35],[494,-40],[648,-31],[692,-30],[781,-29],[935,-28],[974,-25],[1207,15],[1335,20],[435,13]]) {
+    assert.ok(solid(x,1,z), 'Missing frontage at '+[x,z]);
+  }
+  for(const [owner,,x,z,len] of northTrucks){
+    assert.ok(byId.has(owner));
+    assert.ok(solid(x,1,z));
+    for(const dx of [-len/2,0,len/2])assert.ok(near(x+dx,z).d>1.2, 'Truck over road at '+x);
+  }
+  for(const [x,z] of [[365,-10],[479,-34],[626,-29],[712,-35],[1051,33],[1074,26],[1073,10],[1398,10]])assert.deepEqual(collide(x,z,1),[x,z]);
+});
+
+test('Bella approach towers, Mabela Gate and Ansar Gallery are part of the playable street', async () => {
+  const { apronWalls } = await import('../src/mabela/halban-apron.js');
+  const { northWalls } = await import('../src/mabela/halban-north.js');
+  for(const id of [72,78,97,109]){
+    assert.equal(typeof apronWalls[id],'function');
+    assert.equal(byId.get(id).floors,id===72?3:9);
+  }
+  for(const id of [1731,1733,1734,1739,1760,1761]){
+    const lot=byId.get(id);
+    assert.ok(solid(lot.x,1,lot.z));
+    assert.equal(typeof northWalls[id],'function');
+  }
+  for(const [x,z] of [[215,-15],[219,-15],[418,1],[497,5],[575,35]])assert.deepEqual(collide(x,z,1),[x,z]);
+});
+
+test('Halban to the workshops and back toward Masairah stays paved and clear',async()=>{
+  const {surface,inland}=await import('../src/mabela/ground.js');
+  function check(x,z){
+    assert.ok(inland(x,z,1.2));
+    assert.equal(surface(x,z),'road');
+    assert.deepEqual(collide(x,z,1.2),[x,z]);
+  }
+  for(let z=-2;z<=68;z+=.5)check(1174.5,z);
+  for(let x=1050;x<=1250;x+=.5)check(x,68);
+});
+
+test('east workshop doors can be approached from the service lane',async()=>{
+  const {inland}=await import('../src/mabela/ground.js');
+  for(const [id,x] of [[1771,1132],[1772,1156],[1773,1182],[1774,1205]]){
+    assert.ok(byId.has(id));
+    for(let z=68;z<=79;z+=.5){
+      assert.ok(inland(x,z,.32));
+      assert.deepEqual(collide(x,z,.32),[x,z]);
+    }
+    assert.notDeepEqual(collide(x,82.1,.32),[x,82.1]);
+  }
+  assert.equal(inland(1100,79),false);
+  assert.equal(inland(1182,-79),false);
+});
+
+test('both turns by the Alhelou and Epics row are paved and clear',async()=>{
+  const {inland,surface}=await import('../src/mabela/ground.js');
+  for(const [x,a,b] of [[1227,68,108],[1275,1,68]]){
+    for(let z=a;z<=b;z+=.5){
+      assert.ok(inland(x,z,1.2));
+      assert.equal(surface(x,z),'road');
+      assert.deepEqual(collide(x,z,1.2),[x,z]);
+    }
+  }
+  assert.equal(collide(1215.2,96,.5)[1],96);
+  assert.equal(collide(1238.8,96,.5)[1],96);
+});
+
+test('the cross street continues past the former boundary to the next junction',async()=>{
+  const {inland,surface}=await import('../src/mabela/ground.js');
+  for(let z=87;z<=199;z+=.5)for(const x of [1226,1227,1228]){
+    assert.ok(inland(x,z,1.1));
+    assert.equal(surface(x,z),'road');
+    assert.deepEqual(collide(x,z,1.1),[x,z]);
+  }
+  assert.equal(inland(1227,213),false);
+});
+
+test('the new road at the Garage Berlin junction is clear in both directions',async()=>{
+  const {surface,inland}=await import('../src/mabela/ground.js');
+  for(let x=1180;x<=1278;x+=.5){
+    assert.ok(inland(x,198,1.2));
+    assert.equal(surface(x,198),'road');
+    assert.deepEqual(collide(x,198,1.2),[x,198]);
+  }
+  for(const [x,z] of [[-41,46],[-41,63],[1121,-15],[1227,143],[1398,36],[1426,18]])
+    assert.deepEqual(collide(x,z,.3),[x,z]);
+});
+
+test('Bella showroom to Road 14 stays on continuous playable asphalt',async()=>{
+  const {deliveryRoute:p}=await import('../src/mabela/warehouse-data.js');
+  const {surface,inland}=await import('../src/mabela/ground.js');
+  let distance=0;
+  for(let i=1;i<p.length;i++){
+    const [a,b]=p[i-1],[c,d]=p[i],len=Math.hypot(a-c,b-d);
+    distance+=len;
+    for(let j=0;j<=Math.ceil(len);j++){
+      const t=Math.min(1,j/len),x=a+(c-a)*t,z=b+(d-b)*t;
+      assert.ok(inland(x,z,1.1));
+      assert.equal(surface(x,z),'road');
+      const [u,v]=collide(x,z,1.1);
+      assert.ok(Math.hypot(x-u,z-v)<.01,`obstruction at ${x},${z}`);
+    }
+  }
+  assert.ok(distance>2750&&distance<2820);
+  assert.ok(byId.get(2000).edges.some(e=>e.n[0]>.9&&e.len>12));
+});
+
+test('every guided alternative stays paved and clear through each turn',async()=>{
+  const {itineraries}=await import('../src/mabela/drives.js');
+  const {surface,inland,height,mappedBumps}=await import('../src/mabela/ground.js');
+  for(const [name,[,line,cues]] of Object.entries(itineraries)){
+    for(const [index] of cues)assert.ok(index>0&&index<line.length-1);
+    for(let i=1;i<line.length;i++){
+      const [a,b]=line[i-1],[c,d]=line[i],n=Math.ceil(Math.hypot(c-a,d-b));
+      assert.ok(n>0);
+      for(let j=0;j<=n;j++){
+        const x=a+(c-a)*j/n,z=b+(d-b)*j/n,[u,v]=collide(x,z,1.1);
+        assert.ok(inland(x,z,1.1)&&surface(x,z)==='road'&&Math.hypot(x-u,z-v)<.01, name+' '+x+','+z);
+      }
+    }
+  }
+  for(const [x,z,u,v] of mappedBumps){
+    assert.equal(height(x,z),.075);
+    assert.equal(height(x+2*u,z+2*v),0);
+  }
+});
+
+test('warehouse paving, shop fronts and roundabout follow the mapped layout',async()=>{
+  const {PADS}=await import('../src/mabela/map.js');
+  const {within,EMAAR}=await import('../src/mabela/ground.js');
+  const {deliveryWalls}=await import('../src/mabela/delivery-fronts.js');
+  assert.ok(PADS.some(({p})=>within(p,-1536,922)));
+  for(const id of Object.keys(deliveryWalls)){
+    const lot=byId.get(Number(id));
+    assert.ok(lot.edges.some(e=>e.n[1]>.95&&e.len>=20));
+  }
+  const {x,z,r}=EMAAR;
+  const [a,b]=collide(x+r-1,z,1);
+  assert.ok(Math.hypot(a-x,b-z)>=r+.99);
+});
+
+test('western compounds stay distinct and Road 14 has buildings on both sides',async()=>{
+  const {PLOTS,residentialYards}=await import('../src/mabela/plan.js');
+  const {within}=await import('../src/mabela/ground.js');
+  assert.equal(new Set(PLOTS.map(l=>l.id)).size,PLOTS.length);
+  assert.ok(residentialYards.length>=250);
+  for(const {L,sides} of residentialYards){
+    assert.equal(L.kind,'twin');
+    const front=sides.filter(s=>s.front);
+    assert.equal(front.length,1);
+    const [{gate,door,len}]=front;
+    assert.ok(gate[0]>0&&gate[1]<door[0]&&door[1]<len);
+    assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
+  }
+  for(const [x,z] of [[-1440,700],[-1590,780],[-866,303]]){
+    assert.ok(PLOTS.some(l=>within(l.p,x,z)),`missing building ${x},${z}`);
+  }
+});

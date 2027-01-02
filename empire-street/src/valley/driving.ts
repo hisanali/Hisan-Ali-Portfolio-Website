@@ -5,9 +5,11 @@ import { Rolling } from './rolling';
 import * as THREE from 'three';
 import type { Input } from '../core/input';
 import type { Player } from '../world/actors';
-import { Builder, crafted, finished } from '../gfx/builder';
+import { Builder, crafted, finished, unfurnished } from '../gfx/builder';
 import { CAR_COLORS, carMesh } from '../gfx/models';
-import { cabin, steeringWheel as rim } from '../gfx/car-seats';
+import { cabin, steeringWheel as rim, type Seats } from '../gfx/car-seats';
+import { SHELLS } from '../gfx/car-cabin';
+import { fitOut, type Cabin } from '../gfx/car-interior';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Network } from './network';
 import type { Terrain } from './terrain';
@@ -17,7 +19,7 @@ import type { VehicleKind } from '../online/home-car';
 import { openDoor, type OpenDoor } from '../gfx/car-doors';
 import { fleetMesh } from '../gfx/city-fleet';
 import { flatbedMesh } from '../gfx/models';
-import { CAR_STYLES, styleMesh, type CarStyle } from '../gfx/car-styles';
+import { CAR_STYLES, paintFor, styleMesh, type CarStyle } from '../gfx/car-styles';
 import { ambulance, fireEngine, patrolCar } from './rescue-kit';
 import { VEHICLES, type DriveKind, type VehicleSpec } from './vehicles';
 
@@ -29,7 +31,7 @@ const GRIP = 15, SOFT = 0.72;
 const KERB_ROOM = 0.16;
 const CAB = 0xf2c230;
 const LAMPS = { car: 'car', taxi: 'car', pickup: 'pickup', van: 'van', truck: 'truck', bus: 'bus', scooter: 'scooter', engine: 'engine', ambulance: 'van', patrol: 'car', saloon: 'car', flatbed: 'truck',
-  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy' } as const;
+  bubble: 'bubble', estate: 'estate', coupe: 'coupe', offroad: 'offroad', limousine: 'limousine', camper: 'camper', buggy: 'buggy', baron: 'baron', fellrunner: 'fellrunner', grandee: 'grandee', solenne: 'solenne', drover: 'drover', falchion: 'falchion', halcyon: 'halcyon', larkspur: 'larkspur' } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class PlayerCar {
@@ -44,6 +46,8 @@ export class PlayerCar {
   hit?: (hard: number) => void;
   private knock = 0;
   private wheel: THREE.Mesh;
+  /** What can be seen through the windows, and where people sit in there. */
+  cabin?: Cabin; seats?: Seats;
   private steering = 0;
   private reversing = false;
   /** How long the brake has been held since the car stood still. */
@@ -56,22 +60,22 @@ export class PlayerCar {
     if (this.door && (open <= 0 || side !== this.doorSide)) { this.door.shut(); this.door = undefined; }
     this.ajar = Math.max(0, open);
     if (open <= 0 || !this.spec.door) return;
-    this.doorSide = side; this.door ??= crafted('body', () => openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : this.paint)); this.door?.set(open);
+    this.doorSide = side; this.door ??= crafted('body', () => openDoor(this.mesh, this.spec, side, this.kind === 'taxi' ? CAB : this.kind === 'engine' ? 0xb8402f : this.kind === 'ambulance' ? 0xf0e6d4 : this.kind === 'patrol' ? 0x2f6f73 : paintFor(this.kind, this.paint), this.cabin)); this.door?.set(open);
   }
 
   constructor(private net: Network, private terrain: Terrain, private solids: Solids, readonly paint: number = CAR_COLORS[3], readonly kind: DriveKind = 'car') {
     this.spec = VEHICLES[kind]; this.box = solid(0, 0, this.spec.hw, this.spec.hd); this.probe = solid(0, 0, this.spec.hw, this.spec.hd);
-    this.mesh = finished(crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint) : fleetMesh(kind as VehicleKind, paint)));
+    this.mesh = finished(unfurnished(() => crafted('body', () => kind === 'car' ? carMesh(paint, true) : kind === 'saloon' ? carMesh(paint) : kind === 'engine' ? fireEngine() : kind === 'ambulance' ? ambulance() : kind === 'patrol' ? patrolCar() : kind === 'flatbed' ? flatbedMesh(paint) : CAR_STYLES.includes(kind as CarStyle) ? styleMesh(kind as CarStyle, paint, !matchMedia('(pointer: coarse)').matches) : fleetMesh(kind as VehicleKind, paint))));
+    if (!SHELLS.has(kind)) this.cabin = fitOut(this.mesh, kind, this.spec);
+    if (this.cabin) { const P = this.cabin.plan; this.seats = { side: P.side, hip: P.hip, front: P.z, rear: P.rows[0] ?? P.z, scale: P.scale, floor: P.open ? undefined : P.floor, wheel: P.wheel }; }
     this.mesh.rotation.order = 'YXZ'; this.rolling = new Rolling(this.mesh, kind !== 'scooter');
-    this.mesh.add(vehicleLamps(LAMPS[kind])); if (LAMPS[kind] !== 'car' && !this.mesh.userData.style) this.mesh.userData.lampKind = LAMPS[kind];
+    this.mesh.add(vehicleLamps(LAMPS[kind], 0.02, this.mesh)); if (LAMPS[kind] !== 'car' && !this.mesh.userData.style) this.mesh.userData.lampKind = LAMPS[kind];
     const b = new Builder();
     b.box(0.319, 0.033, 0.028, 0x252833, 0, -0.016, 0, { r: 0.009 });
     b.box(0.041, 0.155, 0.027, 0x252833, 0, -0.155, 0, { r: 0.01 });
     b.box(0.031, 0.009, 0.005, 0xf4c758, 0, 0.133, -0.022);
-    this.wheel = b.mesh();
-    this.wheel.position.set(-cabin.side, rim.y, rim.z);
-    this.wheel.rotation.x = rim.tilt;
-    if (this.spec.open) this.mesh.add(this.wheel);
+    this.wheel = this.cabin?.wheel ?? b.mesh();
+    if (!this.cabin) { this.wheel.position.set(-cabin.side, rim.y, rim.z); this.wheel.rotation.x = rim.tilt; if (this.spec.open) this.mesh.add(this.wheel); }
   }
 
   /** The player's own drive, and the car parks. */
@@ -95,6 +99,19 @@ export class PlayerCar {
   }
 
   private rolling: Rolling;
+  /** Where the front wheels point, and the steering wheel with them. */
+  private point = 0;
+  private aim(wheel: number) { this.point = wheel; this.wheel.rotation.z = -wheel * (this.cabin ? 3.4 : 1.4); }
+
+  /** Somebody else is driving: go where they say it is, with the wheels rolling and steering the way it goes. */
+  carry(x: number, z: number, rot: number, dt: number) {
+    const s = Math.sin(this.rot), c = Math.cos(this.rot), dx = x - this.x, dz = z - this.z, far = dx * s + dz * c, bend = wrap(rot - this.rot), jump = Math.hypot(dx, dz) > 3;
+    if (jump || dt <= 0) { this.put(x, z, rot); return; }
+    this.x = x; this.z = z; this.rot = wrap(rot); this.speed += (far / dt - this.speed) * Math.min(1, dt * 12);
+    if (Math.abs(far) > 0.002) this.aim(this.point + (THREE.MathUtils.clamp(Math.atan(2 * this.spec.axle * bend / far), -0.6, 0.6) - this.point) * Math.min(1, Math.abs(far) * 2.5));
+    this.rolling.turn(far, this.point); this.rolling.spring(dt, this.speed, this.rot); this.cabin?.show(this.speed, true);
+    this.stand(dt); this.show();
+  }
   /** Rest the four wheels on the road. */
   stand(dt: number) {
     const s = Math.sin(this.rot), c = Math.cos(this.rot), g = (u: number, v: number) => this.terrain.wheel(this.x + s * v + c * u, this.z + c * v - s * u, s, c);
@@ -155,9 +172,10 @@ export class PlayerCar {
       for (let i = 0; i < n; i++) { this.step(this.rot + turn, distance / n, others); if (Math.sign(this.speed) !== way) break; }
     } else this.settle(others);
     const curve = Math.abs(distance) > 0.001 ? wrap(this.rot - startRot) / distance : 0;
-    const wheel = keyboard || feet ? -this.steering * 0.34 : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.34, 0.34);
-    this.wheel.rotation.z = -wheel * 1.85;
-    this.rolling.turn(this.speed * dt, wheel); this.rolling.spring(dt, this.speed, this.rot);
+    // Hard over at a crawl, as a real car's wheels go, and only a little at speed.
+    const lock = THREE.MathUtils.clamp(Math.atan(2 * spec.axle * agile / Math.max(0.6, Math.abs(this.speed))), 0.2, 0.6), over = Math.abs(this.speed) < 0.6 ? 0.6 : lock;
+    const wanted = keyboard || feet ? -this.steering * over : THREE.MathUtils.clamp(Math.atan(2 * spec.axle * curve), -0.6, 0.6); this.aim(this.point + (wanted - this.point) * (1 - Math.exp(-dt * 14)));
+    this.cabin?.show(this.speed, true); this.rolling.turn(this.speed * dt, this.point); this.rolling.spring(dt, this.speed, this.rot);
     this.stand(dt);
     this.show();
   }
@@ -176,7 +194,8 @@ export class PlayerCar {
       x += out.x * d; z += out.z * d; nx += out.x; nz += out.z;
     }
     // Wedged between two things: leave the body where it was rather than squeeze it through one of them.
-    if (this.pressed(x, z, rot, others) > Math.max(0.1, was)) { this.bump(Math.abs(this.speed)); this.speed *= -0.12; return; }
+    if (this.pressed(x, z, rot, others) > Math.max(0.1, was)) { this.bump(Math.abs(this.speed)); this.speed *= -0.12; this.wedged += 1 / 60; if (this.wedged > 0.3) this.work(far, others, was); return; }
+    if (far) this.wedged = Math.max(0, this.wedged - 1 / 180);
     const hx = Math.sin(rot), hz = Math.cos(rot);
     if (!this.dry(from, x, z, rot)) {
       // The water's edge, a parapet or a drop: go along it if there is a way.
@@ -203,7 +222,17 @@ export class PlayerCar {
     if (square > 0.75) this.speed = Math.abs(this.speed) > 2.5 ? this.speed * -0.14 : 0;
     else { this.speed *= 1 - square * 0.22; this.nudge(-Math.sign(side) * Math.sign(far) * Math.min(0.03, 0.05 * square)); }
   }
-  private held = 0;
+  private held = 0; private wedged = 0;
+  /** Caught between two things: shuffle out by whichever small move leaves it freest, never deeper into either. */
+  private work(far: number, others: Solid[], was: number) {
+    const go = Math.sign(far) * 0.03; let best: { x: number; z: number; rot: number } | undefined, least = Math.max(0.1, was) + 1e-3;
+    for (const on of [go, 0]) for (const aside of [0, 0.03, -0.03]) for (const turn of [0, 0.015, -0.015, 0.04, -0.04]) {
+      if (!on && !aside && !turn) continue;
+      const rot = wrap(this.rot + turn), s = Math.sin(rot), c = Math.cos(rot), x = this.x + s * on + c * aside, z = this.z + c * on - s * aside, deep = this.pressed(x, z, rot, others) + (on ? 0 : 0.02);
+      if (deep < least && this.dry(this, x, z, rot)) { least = deep; best = { x, z, rot }; }
+    }
+    if (best) { this.x = best.x; this.z = best.z; this.rot = best.rot; }
+  }
   private nudge(turn: number) { const to = wrap(this.rot + turn); if (this.dry(this, this.x, this.z, to)) this.rot = to; }
   /** Something has come up against the car while it stood still: give way to it. */
   private settle(others: Solid[]) {
@@ -266,14 +295,14 @@ export class PlayerCar {
   /** In a closed car the driver is out of sight behind the glass, which `seatForward` tells the drawing. */
   seat(p: Player) {
     p.x = this.x; p.z = this.z; p.y = this.y; p.rot = this.rot;
-    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = this.spec.open || this.kind === 'scooter' ? 0 : Math.max(0.01, this.spec.seat.z); p.astride = this.kind === 'scooter';
+    p.carSeat = 'driver'; p.seatIndex = 0; p.seatForward = this.spec.open || this.kind === 'scooter' ? 0 : Math.max(0.01, this.spec.seat.z); p.astride = this.kind === 'scooter'; p.carRoom = this.seats;
     if (p.astride) { p.x -= Math.sin(this.rot) * 0.2; p.z -= Math.cos(this.rot) * 0.2; p.y += 0.49; }
     p.seatPitch = this.pitch + this.rolling.pitch; p.seatSlope = this.roll + this.rolling.roll; p.wheelAngle = this.wheel.rotation.z;
     p.cycling = false; p.waterPose = undefined; p.stride = 0;
     p.vx = Math.sin(this.rot) * this.speed; p.vz = Math.cos(this.rot) * this.speed;
   }
   leave(p: Player, free: (x: number, z: number) => boolean) {
-    p.carSeat = undefined; p.astride = false; p.seatForward = 0; p.seatPitch = undefined; p.seatSlope = 0; p.vx = p.vz = 0;
+    p.carSeat = p.carRoom = undefined; p.astride = false; p.seatForward = 0; p.seatPitch = undefined; p.seatSlope = 0; p.vx = p.vz = 0;
     const s = Math.sin(this.rot), c = Math.cos(this.rot), side = this.spec.hw + 0.56, end = this.spec.hd + 0.6;
     for (const [u, v] of [[side, 0.1], [-side, 0.1], [side, -1], [-side, -1], [0, -end], [0, end]]) {
       const x = this.x + c * u + s * v, z = this.z - s * u + c * v;
@@ -282,7 +311,7 @@ export class PlayerCar {
     this.speed = 0; this.driving = false; this.braking = false;
     p.y = this.terrain.ground(p.x, p.z);
   }
-  signals() { setCarSignals(this.mesh, false, this.driving && this.braking ? 1 : 0); }
+  signals() { setCarSignals(this.mesh, false, this.driving && this.braking ? 1 : 0); if (!this.driving) this.cabin?.show(0, false); }
 
   /** The nearest kerbside space with room for the car, facing the way traffic runs. */
   space(x: number, z: number, others: Solid[]) {

@@ -72,13 +72,13 @@ try {
       for (let i = 0; i < steps; i++) player.move(1 / 60, { x, y }, 0, g.playerObstacles(), 0);
     };
     player.x = water.position.x; player.z = 1;
-    walk(0, 1, 150);
+    walk(0, 1, 260);
     const basinStop = player.z - water.position.z;
-    walk(1, 0, 27);
-    walk(0, 1, 115);
+    walk(1, 0, 46);
+    walk(0, 1, 200);
     const behindBasin = player.z < water.position.z - 0.8;
     player.x = water.position.x + 2.5; player.z = 1;
-    walk(0, 1, 60);
+    walk(0, 1, 110);
     const wallStop = player.z;
     const lane = [[1.12,-2.46], [1.90,-3.55], [2.02,-4.85], [1.77,-5.96], [1.02,-6.81]];
     const circuits = [-1, 1].map(side => {

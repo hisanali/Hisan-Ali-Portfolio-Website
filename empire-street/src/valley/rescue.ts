@@ -3,7 +3,7 @@
 // traffic with its lamps going, and the crew see to whoever called. Then it comes home and backs in.
 
 import * as THREE from 'three';
-import { Builder } from '../gfx/builder';
+import { Builder, crafted, finished, unfurnished } from '../gfx/builder';
 import { type CharacterRenderer, type Look, type Pose, randomLook, staffLook } from '../gfx/characters';
 import { carMesh } from '../gfx/models';
 import type { Player } from '../world/actors';
@@ -16,6 +16,7 @@ import { HALL, ambulance, beacons, fireEngine, flagpole, hydrant, keepClear, pat
 import { overlap, solid, type Solid } from './solids';
 import type { Town } from './town';
 import type { Car, Goal, Traffic } from './traffic';
+import { HELPING, turnOf } from './folk';
 
 type P = { x: number; z: number };
 interface Call { edge: Edge; dir: 1 | -1; s: number; text: string; caller: Look; there: boolean; done: number; ry: number; at: P; door: P }
@@ -46,12 +47,12 @@ export class Rescue {
     const kit: [Unit['kind'], string, () => THREE.Mesh, number, { x: number; y: number; z: number; w: number }[], [number, number], Look[]][] = [
       ['truck', 'Fire engine', fireEngine, 3, [{ x: 0, y: 2.7, z: 1.9, w: 1.7 }, { x: 0, y: 2.0, z: -2.78, w: 1.7 }], [0x3b8cff, 0x3b8cff], [0, 3].map(n => staffLook({ shirt: 0x34404a, pants: 0x34404a, hat: 'cap', hatColor: 0xc8452f }, n + 1))],
       ['van', 'Ambulance', ambulance, 2.35, [{ x: 0, y: 2.14, z: 0.21, w: 1.4 }, { x: 0, y: 2.055, z: -1.64, w: 1.5 }], [0x3b8cff, 0xff4a38], [2, 5].map(n => staffLook({ shirt: 0x2f7f7a, pants: 0x2b4a4e, hat: 'none' }, n))],
-      ['car', 'Patrol car', patrolCar, 1.86, [{ x: 0, y: 1.57, z: -0.12, w: 0.86 }], [0x3b8cff, 0x3b8cff], [4].map(n => staffLook({ shirt: 0x33506e, pants: 0x28323f, hat: 'cap', hatColor: 0x28384c }, n))],
+      ['car', 'Patrol car', patrolCar, 2.1, [{ x: 0, y: 1.392, z: -0.2, w: 0.8 }], [0x3b8cff, 0x3b8cff], [4].map(n => staffLook({ shirt: 0x33506e, pants: 0x28323f, hat: 'cap', hatColor: 0x28384c }, n))],
     ];
     this.units = kit.map(([kind, name, make, length, spots, colors, crew], bay) => {
       const car = traffic.make(kind, [0xb8402f, 0xf0e6d4, 0x2f6f73][bay], plot.edge!, plot.dir, plot.gateOut(bay), length), lamps = beacons(spots, colors, this.still);
       for (const l of crew) l.apron = 0;
-      car.role = 'rescue'; car.mesh = make(); car.mesh.rotation.order = 'YXZ'; car.mesh.name = name; car.mesh.add(lamps.group);
+      car.role = 'rescue'; car.mesh = finished(crafted('body', () => unfurnished(make))); car.mesh.rotation.order = 'YXZ'; car.mesh.name = name; car.mesh.add(lamps.group);
       const u: Unit = { bay, kind, name, car, lamps, crew, shut: 0, state: 'home', s: 0, v: 0, stop: 0, stuck: 0, off: { x: 0, z: 0 }, rest: 0, out: 0 }; this.settle(u); return u;
     });
     // The doors, and the name over them.
@@ -187,7 +188,7 @@ export class Rescue {
       for (const [i, look] of u.crew.entries()) {
         const side = i ? 0.42 : -0.42, goal = { x: c.at.x + back.x * 1.15 + back.z * side, z: c.at.z + back.z * 1.15 - back.x * side }, from = { x: c.door.x - back.x * i * 0.7, z: c.door.z - back.z * i * 0.7 };
         const x = from.x + (goal.x - from.x) * k, z = from.z + (goal.z - from.z) * k, way = Math.atan2(goal.x - from.x, goal.z - from.z) + (home > 0 ? Math.PI : 0), ry = move ? way : c.ry + Math.PI + side * 0.35;
-        chars.draw(x, this.ground(x, z), z, ry, look, { ...idle, phase: move ? time * 8 + i * 2 : time * 1.7 + i, stride: move ? 0.8 : 0, reach: !move && !i ? 0.5 + 0.3 * Math.sin(time * 2) : undefined });
+        chars.draw(x, this.ground(x, z), z, ry, look, { ...idle, phase: move ? time * 8 + i * 2 : time * 1.7 + i, stride: move ? 0.8 : 0, deed: move ? undefined : i ? 'note' : turnOf(HELPING, time, 2, 5) });
       }
     }
   }

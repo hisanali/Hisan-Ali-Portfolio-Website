@@ -10,6 +10,7 @@ import type { Network } from './network';
 import { low, overlap, solid, type Solid } from './solids';
 import type { Town } from './town';
 import type { Car, Errand, Traffic } from './traffic';
+import { strollingDeed } from '../gfx/people/deeds';
 
 type P = { x: number; z: number };
 const TAU = Math.PI * 2;
@@ -45,8 +46,9 @@ export class CarParks {
       const bays: Bay[] = park.bays.map((_, index) => ({ index, rest: 0 })), yard = { park, bays };
       const full = (i: number) => i < bays.length && (i * 2 + n) % 3 !== 1;
       for (const [i, b] of bays.entries()) if (full(i)) {
-        const e = park.edge!, long = (i + n) % 5 === 4 && !full(i + 1), car = traffic.make(long ? 'pickup' : 'car', COLORS[(n * 3 + i) % COLORS.length], e, park.dir, park.gateOut, long ? 2.2 : 1.86), p = park.place.toWorld({ x: park.bays[i], z: park.deep });
+        const e = park.edge!, long = (i + n) % 5 === 4 && !full(i + 1), car = traffic.make(long ? 'pickup' : 'car', COLORS[(n * 3 + i) % COLORS.length], e, park.dir, park.gateOut, long ? 2.2 : 1.86);
         if (!long) traffic.restyle(car);
+        const p = park.place.toWorld({ x: park.bays[i], z: park.stand(car.length) });
         car.off = true; car.v = 0; b.car = car; b.owner = randomLook(); b.rest = 14 + Math.random() * 90; traffic.park(car); traffic.pose(car, p.x, p.z, park.place.turn + Math.PI, 0);
       }
       return yard;
@@ -74,7 +76,7 @@ export class CarParks {
       key: park.id, edge: park.edge!, dir: park.dir, gate: () => park.gateIn, kind: 'car',
       ready: () => { const at = this.free(y, car), ok = !y.mover && !this.afoot(y) && at.length > 0 && this.open(y); for (const b of y.bays) if (b.due === car) b.due = undefined; if (ok) at[Math.floor(at.length / 2)].due = car; return ok; },
       arrive: () => {
-        const b = y.bays.find(o => o.due === car)!, track = new Track([...park.way.in.slice(0, -1), ...park.into(b.index)].map(p => park.place.toWorld(p))), a = track.point(0);
+        const b = y.bays.find(o => o.due === car)!, track = new Track([...park.way.in.slice(0, -1), ...park.into(b.index, car.length)].map(p => park.place.toWorld(p))), a = track.point(0);
         b.due = undefined; b.car = car; b.owner = randomLook(); car.off = false; car.goal = undefined; car.shift = 0;
         this.traffic.park(car); y.mover = { bay: b, car, way: 'in', track, s: 0, v: car.v, stop: track.long, stuck: 0, off: { x: car.x - a.x, z: car.z - a.z } };
       },
@@ -100,7 +102,7 @@ export class CarParks {
   private inside(y: Yard, w: NonNullable<Bay['walk']>) { return y.park.distance(w.track.point(w.run).x, w.track.point(w.run).z) < -0.4; }
 
   private leave(y: Yard, b: Bay) {
-    const { park } = y, line = park.into(b.index).reverse(), end = line[line.length - 1]; line.push({ x: end.x - 0.4, z: end.z });
+    const { park } = y, line = park.into(b.index, b.car!.length).reverse(), end = line[line.length - 1]; line.push({ x: end.x - 0.4, z: end.z });
     const track = new Track(line.map(p => park.place.toWorld(p))), car = b.car!;
     car.off = false; y.mover = { bay: b, car, way: 'back', track, s: 0, v: 0, stop: track.long, stuck: 0, off: { x: 0, z: 0 } };
   }
@@ -192,7 +194,7 @@ export class CarParks {
     for (const y of this.yards) for (const b of y.bays) {
       if (!b.walk || !b.owner || Math.hypot(y.park.x - this.player.x, y.park.z - this.player.z) > NEAR + 20) continue;
       const { track, run } = b.walk, q = track.point(run);
-      chars.draw(q.x, this.ground(q.x, q.z), q.z, track.heading(run, 0.35), b.owner, { phase: time * 8.4 + b.index, stride: 0.85, carrying: false, sitting: false, hop: 0, lookAround: 0.3 * Math.sin(time * 0.4 + b.index), umbrella: wet });
+      chars.draw(q.x, this.ground(q.x, q.z), q.z, track.heading(run, 0.35), b.owner, { phase: time * 8.4 + b.index, stride: 0.85, carrying: false, sitting: false, hop: 0, lookAround: 0.3 * Math.sin(time * 0.4 + b.index), umbrella: wet, deed: strollingDeed((b.index * 0.37) % 1) });
     }
   }
   /** For the checks: where everything is. */
@@ -211,7 +213,7 @@ function sign(b: Builder) {
   for (const s of [-1, 1]) { const z = s * 0.052; b.box(0.095, 0.52, 0.02, WHITE, -0.12 * s, 2.37, z); b.torus(0.115, 0.047, WHITE, -0.02 * s, 2.72, z, { seg: 20, rings: 6, sz: 0.25 }); }
 }
 function ticket(b: Builder, lit: Builder) {
-  b.box(0.42, 1.24, 0.32, 0x3f6b6a, 0, 0, 0, { r: 0.04 }); b.box(0.54, 0.07, 0.5, WOOD, 0, 1.34, 0.02, { rx: 0.16, r: 0.02 }); b.box(0.3, 0.3, 0.02, WHITE, 0, 0.82, 0.165); lit.box(0.22, 0.12, 0.012, 0xffe0a0, 0, 0.96, 0.18); b.box(0.16, 0.05, 0.04, IRON, 0, 0.62, 0.17);
+  b.box(0.42, 1.24, 0.32, 0x3f6b6a, 0, 0, 0, { r: 0.04 }); b.box(0.54, 0.07, 0.5, WOOD, 0, 1.255, 0.02, { rx: 0.16, r: 0.02 }); b.box(0.3, 0.3, 0.02, WHITE, 0, 0.82, 0.165); lit.box(0.22, 0.12, 0.012, 0xffe0a0, 0, 0.96, 0.18); b.box(0.16, 0.05, 0.04, IRON, 0, 0.62, 0.17);
 }
 /** The low edge along the front: brick with a coping, a clipped hedge, or posts and rope in the marram. */
 function front(b: Builder, l: number, style: CarPark['style'], seed: number) {

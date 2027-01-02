@@ -597,6 +597,16 @@ The same version stops walls from showing their insides and from coming and goin
 - Wheels turn and steer, and car bodies nod, dip and lean on springs.
 - The picture has edge smoothing, contact shadows, restrained glow around lamps and soft sun rays. There is no film grain. Phones keep the materials, leaves, water and lamplight, and leave out the mirror search, contact shadows and sun rays.
 
+## Animated-movie people, and nothing in the air (built, version 0.64)
+
+- Everybody is modelled again as an original animated-movie character: a large head, big lively eyes with lids and brows, a soft face, shaped hair and real hands with fingers.
+- Clothes are made round the body that wears them: dresses, coats, aprons, hoods and uniforms in twenty-nine outfits, each checked for skin showing through in every kind of pose.
+- Every action has its own grip and motion. A burger is held in both hands, a dumpling between chopsticks, a pizza slice by its crust, a cup by its handle; there are eighty-four hand actions with fifty-five things to hold.
+- Shop staff work at the machine that belongs to the job, with the right movement. Goods have their size in life, guests eat each dish its own way, and upper floors have guests of their own.
+- Children walk hand in hand with a parent, and passengers hold on.
+- Settings has a second way to drive: arrow buttons. The steering wheel stays the default.
+- Nothing hangs in the air: rails, signs, lamps, plants, roof ornaments, tools and hillside scenery all meet what carries them. `npm run test:float` keeps it so in every shop.
+
 ## New vehicles with real wheels (built, version 0.63)
 
 - Every wheel turns on its own hub. Before, the game guessed which parts were wheels, so on some cars the wheels sat at window height, turned bodywork with them, or swung into the car when steering.
@@ -667,3 +677,40 @@ Your house in the city is a new building. The house on the original street stays
 - In a room, lips move for whoever is speaking, and friends look at them.
 - Footsteps sound like what is under them, for you and for people close by. You are out of breath after a long sprint.
 - Near people have everything; from 26 m off the small movements are worked out less often or left out.
+
+## Real vehicles (built, version 0.69)
+
+- The lorry, flatbed, buses and fire engine have new bodies, and the lamps of every vehicle are part of its body.
+- Three cars are redrawn and four are new: Drover, Falchion, Halcyon and Larkspur. All are original designs under their own names.
+- Tyres have a bulging wall, a shoulder and grooves; alloys keep their own tone, dark or bright, with a disc and caliper behind them; seats, headrests, the wheel and the mirror show dark behind the glass; headlamps are clear glass over a dark bowl; and the big cars' doors are hollowed.
+
+## Car interiors (built, version 0.70)
+
+Fitted cabins in every driven car, taxi, pickup, van and lorry, a view from the driver's seat, and lined doors. Buses and the fire engine could follow.
+
+## Cars closer to real ones (built, version 0.71)
+
+Redrawn bodies and paint, cabins and drivers in every car, front wheels that steer on everybody's cars, a real steering column, and larger driving controls on tablets. Cabins for buses, the fire engine and the scooters could follow.
+
+## Inside the railway tunnel (built, version 0.76)
+
+- A real tunnel for passengers in place of the black sheet: brick vault, stone ribs, lanterns, track and daylight at each end, by day and by night.
+- Every view looks along the train while it is underground, and goes back to the player's own choice outside.
+
+## Patty Palace as the flagship (built, version 0.75)
+
+A new front, sides and roof for the first shop, by day and by night.
+
+## The whole game checked (built, version 0.74)
+
+- Every test of the new city run, the faults found put right, and the tests brought up to today's looks and pace
+- The original street is left as it is from here on, at the owner's request
+
+## A walk that is a walk (built, version 0.73)
+
+- One calm walking pace for every character in the new city, with walking legs; Run is a clear step up
+- The walk to a car door follows the ground too
+
+## A big SUV built like a real one (built, version 0.72)
+
+The Grandee is pressed panel by panel in Blender and packed into one small file. If the owner likes it, the other cars follow the same way, one at a time.

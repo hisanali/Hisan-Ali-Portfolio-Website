@@ -1,7 +1,8 @@
 // The character of every room in the city: its plaster, timber, floor, lamps and the things on its
 // walls. Each business has its own; the joinery and the light tie them together.
 
-import type { BusinessDef, ThemeDef } from '../../config/types';
+import type { BusinessDef, StationDef, ThemeDef } from '../../config/types';
+import { postOf } from '../../world/handwork';
 
 /** How much wider a shop is here than on the original street: room for a staircase along the side wall. */
 export const BAY = 1.7;
@@ -39,21 +40,25 @@ const HOMES: Record<string, Record<string, [number, number]>> = { carwash: { man
 type Step = [number, number, number?];
 const by = (p: [number, number] | undefined, [x, z]: Step) => p && [p[0] + x, p[1] + z] as [number, number];
 function clearWay(def: BusinessDef): Partial<BusinessDef> {
-  const m = MOVED[def.id] ?? {}, pads = PADS[def.id], homes = HOMES[def.id];
-  return {
-    stations: def.stations.map(s => {
+  const m = MOVED[def.id] ?? {}, pads = PADS[def.id], homes = HOMES[def.id], taken = new Set<StationDef>();
+  const stations = def.stations.map(s => {
       const o = m[s.id]; if (!o) return s;
       const q = { ...s, x: s.x + o[0], z: s.z + o[1], rot: o[2] ?? s.rot }; if (s.unlock) q.unlock = { ...s.unlock, pad: pads?.[s.id] ?? by(s.unlock.pad, o)! };
       if (q.type === 'shelf') Object.assign(q, { browse: by(q.browse, o), restock: by(q.restock, o) });
       if (q.type === 'service') Object.assign(q, { server: by(q.server, o), stock: by(q.stock, o), restock: by(q.restock, o), cash: CASH[def.id] ?? by(q.cash, o), queue: { ...q.queue, start: by(q.queue.start, o) } });
       return q;
-    }),
-    staff: def.staff.map(s => ({ ...s, home: homes?.[s.id] ?? s.home, unlock: s.unlock && pads?.[s.id] ? { ...s.unlock, pad: pads[s.id] } : s.unlock })),
+    });
+  return {
+    stations,
+    // Everybody's own place goes with the thing they work at.
+    staff: def.staff.map(s => ({ ...s, home: homes?.[s.id] ?? postOf(s, stations, taken), unlock: s.unlock && pads?.[s.id] ? { ...s.unlock, pad: pads[s.id] } : s.unlock })),
   };
 }
+/** The bin and the breaker cabinet stand at the corners of the flagship, clear of its way in. */
+const KERBSIDE: Record<string, { bin: number; meter: number }> = { burger: { bin: 0.35, meter: 16 } };
 export function cityDef(def: BusinessDef): BusinessDef {
   let d = wide.get(def.id);
-  if (!d) wide.set(def.id, d = { ...def, shell: { ...def.shell, w: def.shell.w + BAY }, ...clearWay(def) });
+  if (!d) wide.set(def.id, d = { ...def, shell: { ...def.shell, w: def.shell.w + BAY, ...KERBSIDE[def.id] }, ...clearWay(def) });
   return d;
 }
 

@@ -173,7 +173,7 @@ export class FashionWindow extends THREE.Group {
     b.box(2.22, 0.074, 0.83, linen, 0, 0.244, 0, { r: 0.035 });
     b.push(-0.43, 0.318, 0, 0.18);
     b.cyl(0.22, 0.25, 0.055, brass, 0, 0, 0, { seg: 14 });
-    b.cyl(0.028, 0.036, 0.63, brass, 0, 0.046, 0, { seg: 8 });
+    b.cyl(0.028, 0.036, 1.3, brass, 0, 0.046, 0, { seg: 8 });
     b.lathe(
       [
         [0.2, 0.47],

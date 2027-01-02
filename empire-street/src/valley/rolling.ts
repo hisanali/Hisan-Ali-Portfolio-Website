@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import type { WheelPart } from '../gfx/builder';
+import { underCar } from '../gfx/car-shadow';
 
 interface Axle { z: number; r: number; hub: THREE.Group[] }
 interface Taken { body: THREE.BufferGeometry; wheels: { x: number; z: number; r: number; geo: THREE.BufferGeometry }[] }
@@ -22,7 +23,7 @@ function take(geo: THREE.BufferGeometry, apart: boolean | 'front') {
     while (at < m.to) w.list.push(ix.getX(at++));
   }
   while (at < ix.count) body.push(ix.getX(at++));
-  const taken: Taken = { body: part(geo, body), wheels: own.map(w => ({ x: w.x, z: w.z, r: w.r, geo: part(geo, w.list) })) }; ways.set(apart, taken); return taken;
+  const taken: Taken = { body: part(geo, body), wheels: own.map(w => ({ x: w.x, z: w.z, r: w.r, geo: part(geo, w.list) })) }; taken.body.userData.lamps = geo.userData.lamps; ways.set(apart, taken); return taken;
 }
 
 export class Rolling {
@@ -31,16 +32,25 @@ export class Rolling {
   /** How far the body has tipped on its springs: nose up, and left side up. */
   get pitch() { return this.nod; } get roll() { return this.bank; }
 
+  /** Where the front wheels were last pointed. */
+  get aim() { return this.axles.find(a => a.z > 0.3)?.hub[0]?.rotation.y ?? 0; }
   /** `apart` hangs the left and right wheels separately, so that the front ones can steer. */
   constructor(private mesh: THREE.Mesh, private apart: boolean | 'front' = false) {
     const got = take(mesh.geometry, apart); if (!got) return;
     mesh.geometry = got.body; this.under.name = 'wheels'; mesh.add(this.under);
     for (const w of got.wheels) {
-      const hub = new THREE.Group(), m = new THREE.Mesh(w.geo, mesh.material); m.position.set(-w.x, -w.r, -w.z); m.castShadow = apart === true; m.receiveShadow = true;
+      const hub = new THREE.Group(), m = new THREE.Mesh(w.geo, mesh.material); m.position.set(-w.x, -w.r, -w.z); m.castShadow = true; m.receiveShadow = true;
       hub.rotation.order = 'YXZ'; hub.position.set(w.x, w.r, w.z);
       hub.add(m); this.under.add(hub); let a = this.axles.find(q => q.z === w.z); if (!a) this.axles.push(a = { z: w.z, r: w.r, hub: [] }); a.hub.push(hub);
     }
+    // The dark on the road beneath it stays flat on the road with the wheels.
+    if (this.axles.length === 0) return; const old = mesh.getObjectByName('car-ground-shadow'); if (old) mesh.remove(old);
+    got.body.computeBoundingBox(); const box = got.body.boundingBox!, z = this.axles.map(a => a.z), wide = Math.min(box.max.x, Math.max(...got.wheels.map(w => Math.abs(w.x))) + 0.16);
+    if (wide > 0.5) { const dark = underCar(wide, (box.max.z - box.min.z) / 2 - 0.08, Math.max(...z), Math.min(...z)); this.under.add(dark); }
   }
+
+  /** The body of the vehicle was made anew, with the same wheels. */
+  recast(geo: THREE.BufferGeometry) { this.mesh.geometry = take(geo, this.apart)?.body ?? geo; }
 
   /** `far` is how much road went by, `v` how fast that is, and `steer` where the front wheels point. */
   turn(far: number, steer = 0) { this.turned += far; for (const a of this.axles) for (const h of a.hub) h.rotation.set(this.turned / a.r % (Math.PI * 2), this.apart && a.z > 0.3 ? steer : 0, 0); }
@@ -68,5 +78,7 @@ export class Rolling {
 }
 
 const owned = new WeakMap<THREE.Mesh, Rolling>();
+/** Give a vehicle another body, whether or not its wheels have been taken out yet. */
+export function recast(mesh: THREE.Mesh, geo: THREE.BufferGeometry) { const r = owned.get(mesh); if (r) r.recast(geo); else mesh.geometry = geo; }
 /** The wheels of a vehicle that changes hands, from a shop's yard to the road and back: taken apart once. A scooter's fork is part of its body, so its front wheel only rolls. */
 export function rollingOf(mesh: THREE.Mesh) { let r = owned.get(mesh); if (!r) owned.set(mesh, r = new Rolling(mesh, mesh.userData.lampKind === 'scooter' ? false : 'front')); return r; }

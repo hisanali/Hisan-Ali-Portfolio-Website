@@ -13,7 +13,17 @@ const slosh = (n, buf, T, speed, skip, e, f) => {
 /** Air shut in under a plank and let go: a few round notes, each rising as it leaves. */
 const bubbles = (n, o, r, t0, len, count, g) => { for (let b = 0; b < count; b++) { const i0 = (t0 + len * r()) * n | 0, f = 260 + 380 * r() * r(), d = 0.016 + 0.016 * r(), v = g * (0.4 + 0.6 * r()); let p = 0; for (let i = 0; i < d * 7 * n && i0 + i < o.length; i++) { const t = i / n; p += TAU * f * (1 + 2.2 * t) / n; o[i0 + i] += v * Math.sin(p) * Math.min(1, t / 0.005) * Math.exp(-t / d) * Math.min(1, (o.length - i0 - i) / (0.02 * n)); } } };
 
+/** One firing of a small old engine, added in at i0 and carried round the end: a soft thump, and a puff out of the pipe. */
+const firing = (n, o, r, i0, g) => { const N = o.length, f0 = 84 + 7 * r(), q = ring(n, 1.5), q2 = ring(n, 2.2); let p = 0, z = 0; for (let i = 0; i < 0.17 * n; i++) { const t = i / n, e = Math.min(1, t / 0.006); p += TAU * (44 + f0 * Math.exp(-t / 0.022)) / n; const w = r() * 2 - 1; z += (w - z) * 0.10; o[(i0 + i) % N] += g * (0.62 * Math.sin(p) * e * Math.exp(-t / 0.036) + (q(z, 265 - 500 * t) * 5.2 + q2(z, 610) * 1.1) * Math.min(1, t / 0.010) * Math.exp(-t / 0.040)) * Math.min(1, (0.17 - t) / 0.03); } };
+
 export const EERIE = {
+  /** The motor car standing in gear, four seconds of it that join end to end: one firing after another, no two alike, and the tappets behind. */
+  motor(n) {
+    const r = rng(4211), N = 4 * n, o = new Float32Array(N), F = 21, tap = ring(n, 5); for (let j = 0; j < F; j++) firing(n, o, r, ((j + 0.10 * (r() - 0.5)) / F * N + N) % N | 0, (j % 7 === 4 ? 0.62 : 0.86) + 0.20 * r()); const c = new Float32Array(N); for (let j = 0; j < F * 2; j++) { const i0 = (j + 0.32) / (F * 2) * N | 0, g = 0.016 * (0.6 + 0.6 * r()); for (let i = 0; i < 0.02 * n; i++) c[(i0 + i) % N] += g * tap((i < 0.002 * n ? r() * 2 - 1 : 0) * 6, 1500); }
+    let x = 0, y = 0; for (let k = 0; k < 2; k++) for (let i = 0; i < N; i++) { x += (o[i] + c[i] - x) * 0.30; y += (x - y) * 0.42; if (k) c[i] = y; } level(c, 0.6); const out = new Float32Array(N + 0.3 * n | 0); for (let i = 0; i < out.length; i++) out[i] = c[i % N]; return out;
+  },
+  /** It fires once and stops. */
+  chug(n) { const r = rng(4409), o = new Float32Array(0.6 * n | 0); firing(n, o, r, 10, 1); firing(n, o, r, 0.21 * n | 0, 0.32); return level(o, 0.6); },
   /** One lap of slack water: it comes up the boards, turns over, and runs back. */
   lap(n, k, buf) {
     const r = rng(3301 + k * 13), T = 1.0 + 0.12 * k, up = 0.16 + 0.05 * r(), back = 0.48 + 0.10 * r(), e = t => (t < up ? Math.sin(t / up * Math.PI / 2) ** 2 : Math.exp(-(t - up) / 0.15)) + 0.38 * bell(t, back, 0.12), o = slosh(n, buf, T, 0.52 + 0.04 * k, k, t => e(t) * Math.min(1, (T - t) / 0.2), t => 260 + 620 * e(t)); bubbles(n, o, r, up * 0.7, 0.34, 3 + (r() * 3 | 0), 0.42); return level(o, 0.5);

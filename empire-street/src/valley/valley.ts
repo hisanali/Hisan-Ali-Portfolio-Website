@@ -21,9 +21,10 @@ import { waterWeather } from '../gfx/open-water';
 import { type CameraView, Stage } from '../gfx/stage';
 import { cast } from '../online/avatar';
 import { Player } from '../world/actors';
+import { TASTE } from '../world/handwork';
 import { BOUNDS, DISTRICTS, SPAWN } from './plan';
 import { Network, riverAt } from './network';
-import { ROSES, pondAt } from './parkland';
+import { ROSES, pondAt, rosesAt } from './parkland';
 import { Terrain, coastZ } from './terrain';
 import { deckAt } from './parkland';
 import { LODGE } from '../config/home-city';
@@ -108,6 +109,7 @@ export class Valley {
   /** What is thinned out between the lens and the player; the picture tools switch it off. */
   readonly sight = sight;
   readonly stage: Stage; readonly input: Input; readonly net: Network; readonly terrain: Terrain;
+  private readonly phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   readonly player: Player; readonly scenery: Scenery; readonly traffic: Traffic;
   /** The car the player drives, out of all the cars they own. */
   car: PlayerCar; readonly fleet: PlayerCar[] = []; readonly guide: Guide;
@@ -122,7 +124,7 @@ export class Valley {
   private lastGood = { x: 0, z: 0 };
   private ui = document.createElement('div');
   private name!: HTMLElement; private where!: HTMLElement; private banner!: HTMLElement; private bannerText!: HTMLElement; private bannerFar!: HTMLElement; private bannerIcon!: HTMLElement;
-  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
+  private bikeButton!: HTMLButtonElement; private carButton!: HTMLButtonElement; private viewButton!: HTMLButtonElement; private pad!: HTMLElement; private speedo!: HTMLElement; private hornButton!: HTMLButtonElement;
   private notices!: Notices; private uiAt = 0; private shown = '';
   private cars: Solid[] = []; private people: Obstacle[] = []; private me = solid(0, 0, 0.3, 0.3);
   private get wet() { const sky = this.weather ?? this.shops.weather; return sky === 'rain' || sky === 'drizzle' || sky === 'squall'; }
@@ -141,25 +143,25 @@ export class Valley {
     scene.add(...work.land, this.scenery.group);
     this.car = new PlayerCar(this.net, this.terrain, this.scenery.solids, this.room?.paint);
     this.fleet.push(this.car); scene.add(this.car.mesh);
-    const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const phone = this.phone;
     this.scenery.flock.detail = phone ? 0.86 : 1;
     this.adrift = new Adrift(this.terrain, this.scenery.solids, this.scenery.shops.flatMap(l => { const f = flues.get(l.h); return f ? [{ x: l.o.x + f.x * l.o.c + f.z * l.o.s, y: l.y + f.y, z: l.o.z - f.x * l.o.s + f.z * l.o.c }] : []; }), phone ? { leaves: 26, flues: 12, flies: 22, beams: 10 } : { leaves: 54, flues: 26, flies: 40, beams: 20 });
     scene.add(this.adrift.group);
-    this.grass = new Grass(this.terrain, this.scenery.solids, this.scenery.flock, (x, z) => this.scenery.lawn(x, z), phone); scene.add(this.grass.mesh);
+    this.grass = new Grass(this.terrain, this.scenery.solids, this.scenery.flock, (x, z) => this.scenery.lawn(x, z), (x, z) => rosesAt(x, z) < 0.25 || !!this.airport?.tarmac(x, z), phone); scene.add(this.grass.mesh);
     this.vault = new Vault(this.terrain, this.scenery.solids, (x, z) => [...this.cars, ...this.shops.solidsNear(x, z)]);
     this.traffic = new Traffic(this.net, this.terrain, params.has('quiet') ? 0 : 46, this.save);
     if (phone) this.traffic.view = 95;
     scene.add(this.traffic.group);
     this.guide = new Guide(this.net, this.terrain);
     scene.add(this.guide.arrows);
-    this.items = new ItemPool(scene);
+    this.items = new ItemPool(scene, true);
     this.chars = new CharacterRenderer(scene);
     this.chars.prepare();
     this.folk = new Folk(scene, this.scenery.places, Math.min(innerWidth, innerHeight) < 600 ? 18 : 32);
     this.wildlife = new Wildlife(this.scenery.park.moving, this.terrain); scene.add(this.wildlife.group);
     this.sealife = new Sealife(this.scenery.coast, this.terrain); scene.add(this.sealife.group);
     this.hills = new Hilllife(this.scenery.heights, this.terrain, this.net, this.scenery.solids); scene.add(this.hills.group);
-    const p = this.player = new Player(this.items);
+    const p = this.player = new Player(this.items); p.strolls = true;
     this.seats = new Seats(p, this.scenery.park.perches, (x, z) => this.terrain.ground(x, z), (x, z) => this.folk.at(x, z) || this.life.sits(x, z) || !!this.room?.sits(x, z));
     try { const id = localStorage.getItem('empire-street-character'); if (id !== null && cast[Number(id)]) p.look = { ...cast[Number(id)].look }; } catch { /* private browsing */ }
     p.openGround = true; p.x = this.save.x; p.z = this.save.z; p.rot = this.save.rot; p.bikeSelected = this.save.bike;
@@ -196,7 +198,7 @@ export class Valley {
       vehicles: (x, z, r) => { const out = this.traffic.boxes(x, z, r); for (const c of this.about) if (Math.hypot(c.x - x, c.z - z) < r) out.push(c.box); return out; },
       cars: () => this.about.map(c => c.box), claims: this.traffic.claims,
       ground: (x, z) => this.terrain.ground(x, z),
-      riders: () => this.traffic.cars.filter(c => c.rider && Math.hypot(c.x - p.x, c.z - p.z) < this.traffic.view),
+      traffic: this.traffic, riders: () => this.traffic.cars.filter(c => c.rider && Math.hypot(c.x - p.x, c.z - p.z) < this.traffic.view),
       viewChanged: (view, zoom) => { this.save.view = view; this.save.zoom = zoom; },
       leaving: () => this.persist(), whereabouts: () => this.whereabouts,
     }, this.terrain.lots, floats, params, this.room);
@@ -284,6 +286,11 @@ export class Valley {
   private get spot() { return this.room?.exit() ?? this.airport?.holiday.exit() ?? this.railway?.exit() ?? this.transit?.exit() ?? this.player; }
   get whereabouts(): { x: number; z: number } { return this.spot; }
   /** The car this player is driving. */
+  /** Where the player's own eyes are while they sit in a car with windows to look out of. */
+  private get seatView() {
+    const p = this.player, c = this.boarding || !p.carSeat ? undefined : this.room?.riding ? this.room.carriage : this.atWheel, s = c?.seats; if (!c || !s) return undefined;
+    return { mesh: c.mesh, x: (p.seatIndex % 2 ? 1 : -1) * s.side, y: Math.min(Math.max(s.hip + 0.62 * s.scale, (c.cabin?.plan.dash ?? 0) + 0.25), (c.cabin?.plan.roof ?? 9) - 0.13), z: (p.seatIndex >= 2 ? s.rear : s.front) - 0.02 };
+  }
   get atWheel() { return this.player.carSeat && !this.carried ? this.car : undefined; }
   /** What this player is travelling in, for the friends who can't see them. */
   get trip() { const t = this.transit?.aboard; return this.airport?.holiday.away ? 'plane' : this.railway?.riding ? 'train' : t?.bus ? 'bus' : t?.taxi ? 'taxi' : undefined; }
@@ -470,7 +477,7 @@ export class Valley {
     const ui = this.ui; ui.className = 'vl';
     ui.innerHTML = `<div class="vl-stick" aria-hidden="true"></div><div class="vl-top"><div class="vl-place"><strong></strong><span></span></div></div><div class="vl-corner"></div>
       <div class="vl-guide" hidden><i></i><div><b></b><small></small></div><button type="button" aria-label="Stop directions">✕</button></div>
-      <div class="vl-modes"><button type="button" class="vl-run" aria-pressed="false">${ICONS.run}<span>Run</span></button><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
+      <div class="vl-modes"><button type="button" class="vl-run" aria-pressed="false">${ICONS.run}<span>Run</span></button><button type="button" class="vl-snack" hidden>${ICONS.cup}<span></span></button><button type="button" class="vl-bike" aria-pressed="false">${ICONS.bike}<span>Cycle</span></button><button type="button" class="vl-view" hidden>${ICON.camera}<span>Inside</span></button><button type="button" class="vl-car"><i class="vl-wheel">${ICONS.car}</i><i class="vl-seat">${ICON.chair}</i><i class="vl-till">${ICONS.cup}</i><span></span></button></div>
       <div class="vl-pad" hidden><div class="vl-speed"><output><span></span></output></div><button type="button" class="vl-horn"></button><button type="button" class="vl-brake">${ICONS.brake}<span>Brake</span></button></div>
       <section class="vl-order" hidden aria-label="Order"><header><h2></h2><button type="button" aria-label="Close">✕</button></header><p>Everything is on the house.</p><div class="vl-goods"></div></section>
       <div class="vl-toast" role="status"></div>`;
@@ -485,8 +492,11 @@ export class Valley {
     this.runButton = $('.vl-run'); this.input.bindRun(this.runButton);
     this.input.bindTapTarget(this.bikeButton, () => this.toggleBike());
     this.input.bindTapTarget(this.carButton, () => this.useVehicle(true));
+    this.viewButton = $('.vl-view'); this.input.bindTapTarget(this.viewButton, () => this.lookInside());
     $('.vl-guide button').onclick = () => { this.guide.clear(); this.banner.hidden = true; };
   }
+  /** Out of the driver's own eyes, or back to the view from outside. */
+  private lookInside() { const s = this.stage; if (!s.chase) { this.shops.setView('chase'); s.inside = true; } else s.inside = !s.inside; }
   // ---- the shared city: help yourself ---------------------------------------------------------------
   private runButton!: HTMLButtonElement; private snackButton!: HTMLButtonElement; private orders!: HTMLElement; private till: ReturnType<Shops['counter']>; private moved = 0;
   /** What the shop has, to pick from. */
@@ -498,10 +508,20 @@ export class Valley {
       b.onclick = () => { orders.hidden = true; if (this.player.stack.count < this.hands) { this.player.give(g.id, g.item, new THREE.Vector3(till.at.x, this.player.y + 1, till.at.z)); this.audio.pop(); } }; return b; }));
     orders.hidden = false;
   }
-  /** Eat or drink what is on top, or put it away. */
+  /** Eat or drink what is on top, or put it away. What is the last thing in the hands is really eaten, each thing in its own way. */
+  private savour = 0;
   private enjoy() {
-    const { stack } = this.player, top = stack.items[stack.count - 1]; if (!top) return;
+    const { stack } = this.player, top = stack.items[stack.count - 1]; if (!top || this.savour > 0) return;
+    const bite = stack.count === 1 && !this.player.waterPose ? TASTE[top.kind] : undefined;
+    if (bite) { this.player.deed = bite.deed; this.player.deedAt = undefined; this.savour = 6.5; }
     stack.remove(top.product, new THREE.Vector3(this.player.x, this.player.y + 1.4, this.player.z)); this.audio.pop(); this.say(food.has(top.kind) ? 'Delicious!' : 'Put away', 1.4);
+  }
+  /** A snack ends when it is eaten, or when the hands are needed for something else. */
+  private savouring(dt: number) {
+    if (this.savour <= 0) return;
+    const p = this.player; this.savour -= dt;
+    if (this.savour > 0 && !p.stack.count && !p.carSeat && !p.cycling && !p.waterPose) return;
+    this.savour = 0; p.deed = undefined;
   }
   say(text: string, seconds = 2.6) { this.notices.say(text, seconds); }
   /** News from the shops and the rooms, in the same place as everything else. */
@@ -511,7 +531,7 @@ export class Valley {
   /** Directions that keep up with somebody as they move about. */
   follow(f: Friend) { this.guide.to(f.actor.x, f.actor.z, f.name, () => this.friends.find(f.id)?.actor); this.showMap(false); this.say(`Guiding you to ${f.name}`); }
   /** How fast the player gets about at the moment, for the times on the map. */
-  private get pace() { const p = this.player, walk = playerSpeed(this.shops.save.playerUp.playerSpeed ?? 0); return p.carSeat || this.transit.aboard?.taxi ? 7 * this.shops.save.settings.vehicleSpeed / 100 : p.bikeSelected ? Math.min(16, walk * 2.8) * this.shops.save.settings.bikeSpeed / 100 * 0.85 : walk * (p.look.kit ? 0.8 : 1); }
+  private get pace() { const p = this.player, quick = this.shops.save.playerUp.playerSpeed ?? 0, walk = playerSpeed(quick); return p.carSeat || this.transit.aboard?.taxi ? 7 * this.shops.save.settings.vehicleSpeed / 100 : p.bikeSelected ? Math.min(16, walk * 2.8) * this.shops.save.settings.bikeSpeed / 100 * 0.85 : p.footPace(quick); }
   /** What the map says about a spot, and what happens when the player wants to go there. */
   private choice(x: number, z: number, name: string, note: string, color?: string, go = () => this.go(x, z, name)): Choice {
     const me = this.spot, taxi = !!this.transit.aboard?.taxi, wheels = taxi || !!this.player.carSeat, way = this.net.route(me.x, me.z, x, z, wheels), far = way && way.line.length >= 6 ? way.length : undefined;
@@ -673,9 +693,9 @@ export class Valley {
   advance(dt: number) {
     const { player: p, stage, input, car } = this;
     if (this.room && !this.room.connected && !this.room.city) return;
-    this.time += dt;
-    const helm = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && this.shops.save.settings.drive !== 'stick';
-    if (this.helm.show(helm)) try { if (!localStorage.getItem('empire-street-wheel')) { localStorage.setItem('empire-street-wheel', '1'); this.say('Turn the wheel, hold the green pedal to go. Hold the brake to back up'); } } catch { /* told next time, then */ }
+    this.time += dt; this.savouring(dt);
+    const drive = this.shops.save.settings.drive, hands = this.touch && !!p.carSeat && !this.carried && !this.boarding && !this.waiting && car.driving && drive !== 'stick' ? drive : undefined, helm = !!hands;
+    if (this.helm.show(hands)) try { const told = `empire-street-${hands}`; if (!localStorage.getItem(told)) { localStorage.setItem(told, '1'); this.say(hands === 'arrows' ? 'Left and right steer, the green arrow goes. Hold the red one to back up' : 'Turn the wheel, hold the green pedal to go. Hold the brake to back up. Settings has arrows too'); } } catch { /* told next time, then */ }
     this.helm.step(dt, car.speed); input.pedals = helm ? this.helm.state : undefined; stage.trailing = helm;
     input.update();
     this.cars = this.traffic.boxes(p.x, p.z, 12); for (const c of this.about) if (!p.carSeat || this.carried || c !== car) if (c !== this.boarding?.car) this.cars.push(c.box);
@@ -699,11 +719,18 @@ export class Valley {
       input.walkingWithKeys = input.keyboardTravel && !riding;
       if (was && !input.keyboardTravel && !input.x && !input.y && !riding) p.vx = p.vz = 0;
       const before = p.y - this.step;
-      p.move(dt, input, this.shops.save.playerUp.playerSpeed ?? 0, [], stage.yaw, [], riding, this.shops.save.settings.bikeSpeed / 100);
+      const quick = this.shops.save.playerUp.playerSpeed ?? 0, led = !riding && !input.x && !input.y ? this.room?.led(p, dt) : undefined;
+      if (led) {
+        // Hand in hand with a friend who walks on: the feet go along by themselves.
+        const v = Math.hypot(led.x, led.z), sprinting = v > p.footPace(quick) * 1.12, max = Math.max(v, p.footPace(quick, sprinting));
+        p.move(dt, { x: led.x / max, y: -led.z / max, sprinting }, quick, [], 0);
+      } else p.move(dt, input, quick, [], stage.yaw, [], riding, this.shops.save.settings.bikeSpeed / 100);
       const y = riding ? this.terrain.cycle(p.x, p.z, p.rot).y : this.terrain.ground(p.x, p.z), moved = Math.hypot(p.x - oldX, p.z - oldZ), rise = y - before;
       // A kerb or a step is taken with the legs: the body eases over it instead of jumping.
       // On a bicycle the wheels have already made a ramp of it, unless one of them swings out over a bank.
-      if (Math.abs(rise) > (riding ? 0.1 + 0.9 * moved : 0.06 + 0.35 * moved)) this.step -= rise;
+      // On wheels only what is steeper than they can follow is smoothed away, or a steep hill is ridden in the air.
+      const keep = riding ? 0.1 + 0.9 * moved : 0.06 + 0.35 * moved;
+      if (Math.abs(rise) > keep) this.step -= riding ? rise - Math.sign(rise) * keep : rise;
       this.step = THREE.MathUtils.clamp(this.step * Math.exp(-dt * 14), -0.5, 0.5);
       p.y = y + this.step;
       // Where the player means to go: a bicycle held up by a fence has no speed left to tell it by.
@@ -738,11 +765,15 @@ export class Valley {
     this.audio.setMood(this.shops.home.inside() ? 'home' : this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
   }
 
+  private trailing = false;
   private readonly lens = new Lens((x, z, r) => this.scenery.solids.near(x, z, r), (x, z, r) => this.shops.hollows(x, z, r));
 
   // ---- drawing -----------------------------------------------------------------------------------
   draw(dt: number, frameMs: number) {
     const { stage, player: p, chars, shops } = this, sky = this.weather ?? shops.weather, wet = sky === 'rain' || sky === 'drizzle' || sky === 'squall';
+    // In the tunnel everybody looks along the train, whatever view they chose: from above there is only the hill.
+    stage.tunnel = this.railway.tunnel;
+    if (stage.tunnel && !stage.chase) { this.trailing = true; stage.chase = true; stage.snapTo(p.x, p.z); } else if (this.trailing && !stage.tunnel) { this.trailing = false; shops.setView(this.save.view); }
     stage.setWeather(sky, dt); stage.setPower(shops.event?.kind !== 'powercut', dt); stage.setShelter(this.airport.away ? undefined : this.roofed(), dt); stage.setTime(this.save.clock);
     waterWeather(this.time, stage.scene, wet);
     setNight(stage.night, stage.haloScale);
@@ -750,7 +781,7 @@ export class Valley {
     const lantern = this.lanterns ??= this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
     const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
     if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
-    else if (stage.chase) { stage.lens = holiday.ashore ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
+    else if (stage.chase) { stage.seat = this.seatView; stage.lens = holiday.ashore || stage.tunnel ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7;
@@ -764,7 +795,7 @@ export class Valley {
     shops.drawBefore(dt);
     this.sense(wet);
     chars.begin(stage.camera, dt);
-    p.draw(chars, dt);
+    p.unseen = stage.chase && stage.seated; p.draw(chars, dt);
     this.wildlife.taken = this.seats.swing; this.wildlife.update(this.time, dt, p.x, p.z, stage.night, wet);
     this.sealife.update(this.time, dt, p.x, p.z, stage.night, wet, this.sea.active ? p : undefined);
     this.hills.update(this.time, dt, p.x, p.z, stage.night, wet);
@@ -773,11 +804,11 @@ export class Valley {
     for (const f of this.friends.list) f.unseen = !!shops.within && !!f.actor.shopExit !== !!p.shopExit && Math.abs(f.actor.y - p.y) > 2;
     this.friends.wheel = !!this.input.pedals; this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
     this.airport.draw(this.time);
-    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
+    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase, stage.night); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.waiting?.step?.who.draw(chars, dt); this.borrow.draw(chars, dt);
     this.adrift.update(this.time, dt, p, this.air, { hour: this.save.clock * 24, night: stage.night, wet, outside: !holiday.away && !shops.within && !shops.home.inside(), winter: this.winter, sun: this.sun, camera: stage.camera });
     this.listen(wet);
-    shops.draw(dt);
+    shops.draw(dt); this.traffic.inside.step(this.time < 1 ? 60 : 3, m => Math.hypot(m.position.x - p.x, m.position.z - p.z)); this.traffic.inside.draw(chars, this.phone ? 3 : 6, this.phone ? 17 : 26);
     chars.end();
     shops.drawAfter(dt);
     this.items.flush();
@@ -873,6 +904,7 @@ export class Valley {
     const till = this.till = this.shops.counter(), item = p.stack.items[p.stack.count - 1];
     if (till) { set(this.carButton.querySelector('span')!, 'Order'); this.carButton.hidden = false; } else this.orders.hidden = true;
     this.runButton.hidden = !!p.carSeat || p.cycling || p.bikeSelected || up || this.carried || !!this.boarding || !!this.waiting || this.seats.sitting;
+    const inside = this.stage.chase && this.stage.inside; this.viewButton.hidden = !this.stage.seat || !!this.boarding; set(this.viewButton.querySelector('span')!, inside ? 'Outside' : 'Inside');
     this.carButton.dataset.do = till ? 'order' : seat ? 'seat' : 'drive';
     this.carButton.classList.toggle('ready', !!till || seat || !!p.carSeat || !!this.handy || !!this.rack || !!this.room?.offer());
     this.snackButton.hidden = !this.shops.visiting || !item || !!p.carSeat || p.cycling; if (item) set(this.snackButton.querySelector('span')!, food.has(item.kind) ? 'Enjoy' : 'Put away');
@@ -914,6 +946,8 @@ export class Valley {
     this.draw(1 / 60, 16);
     this.last = performance.now();
     const frame = (now: number) => {
+      // Asked for first: a fault in one picture must never stop the ones after it.
+      this.frameId = requestAnimationFrame(frame);
       const ms = Math.max(0, now - this.last); this.last = now;
       let total = 0; for (const v of this.intervals) total += v;
       const sample = Math.min(0.1, total / 8 * 2.5, ms / 1000);
@@ -923,7 +957,6 @@ export class Valley {
       if (this.map.open && this.room && now > this.mapAt) { this.mapAt = now + 500; this.map.markers = this.markers(); this.map.draw(); }
       if (this.room || !this.map.open && !turning()) { const n = Math.max(1, Math.ceil(elapsed * 30 - 1e-6)); for (let i = 0; i < n; i++) this.advance(elapsed / n); this.draw(real, ms); }
       this.frames.count++; this.frames.ms += ms;
-      this.frameId = requestAnimationFrame(frame);
     };
     this.frameId = requestAnimationFrame(frame);
   }

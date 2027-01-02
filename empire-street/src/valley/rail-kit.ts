@@ -120,25 +120,25 @@ export function openCoach(b: B) {
 }
 /** Its roof, which is taken off for a player who looks down from above. */
 export function openRoof(b: B, lit: B) {
-  curvedRoof(b, 7.5, 2.84, 0.62, 0xe6d8b6); for (const z of [-1.9, 1.9]) { b.cyl(0.012, 0.012, 0.22, IRON, 0, 2.52, z, { seg: 4 }); b.cone(0.13, 0.12, RED, 0, 2.42, z, { seg: 10 }); lit.sphere(0.07, 0xffdf9c, 0, 2.4, z, { seg: 8, rings: 6 }); }
+  curvedRoof(b, 7.5, 2.84, 0.62, 0xe6d8b6); for (const z of [-1.9, 1.9]) { b.cyl(0.012, 0.012, 0.34, IRON, 0, 2.52, z, { seg: 4 }); b.cone(0.13, 0.12, RED, 0, 2.42, z, { seg: 10 }); lit.sphere(0.07, 0xffdf9c, 0, 2.4, z, { seg: 8, rings: 6 }); }
 }
 
 /** The track, in world coordinates: stones, sleepers and two rails that follow the height of the bed. */
-export function track(b: B, r: RailPlan) {
+export function track(b: B, r: RailPlan, from = r.portal - 5, to = r.buffers + 1) {
   const x = r.x, step = 3, tilt = (z0: number, z1: number) => -Math.atan2(railY(r, z1) - railY(r, z0), z1 - z0);
-  for (let z = r.portal - 5; z < r.buffers + 1; z += step) {
-    const e = Math.min(z + step, r.buffers + 1), m = (z + e) / 2, y = railY(r, m), rx = tilt(z, e), l = e - z + 0.03;
+  for (let z = from; z < to; z += step) {
+    const e = Math.min(z + step, to), m = (z + e) / 2, y = railY(r, m), rx = tilt(z, e), l = e - z + 0.03;
     b.box(2.9, 0.4, l, 0x9a9184, x, y - 0.3, m, { rx }); b.box(3.5, 0.3, l, 0x8d8577, x, y - 0.28, m, { rx });
     for (const s of [-1, 1]) b.box(0.075, 0.12, l, 0x8c8f8f, x + s * GAUGE, y + RAIL_TOP - 0.12, m, { rx });
   }
-  for (let z = r.portal - 4.6, i = 0; z < r.buffers + 0.6; z += 0.72, i++) b.box(1.86 + 0.06 * (i % 3), 0.1, 0.25, shade(0x6f5645, 0.08 * Math.sin(i * 2.4)), x + 0.03 * Math.sin(i * 1.7), railY(r, z) + 0.07, z, { ry: 0.03 * Math.sin(i * 2.1), rx: tilt(z, z + 0.5) });
+  for (let z = from + 0.4, i = 0; z < to - 0.4; z += 0.72, i++) b.box(1.86 + 0.06 * (i % 3), 0.1, 0.25, shade(0x6f5645, 0.08 * Math.sin(i * 2.4)), x + 0.03 * Math.sin(i * 1.7), railY(r, z) + 0.07, z, { ry: 0.03 * Math.sin(i * 2.1), rx: tilt(z, z + 0.5) });
 }
 /** The end of the line. It stops a train that comes from local -z. */
 export function stops(b: B) { for (const s of [-1, 1]) { b.box(0.14, 1.0, 0.14, IRON, s * GAUGE, 0, 0); b.box(0.1, 1.25, 0.1, IRON, s * GAUGE, -0.05, 0.42, { rx: -0.7 }); } b.box(1.9, 0.3, 0.2, RED, 0, 0.66, -0.12, { r: 0.03 }); for (const s of [-1, 1]) { b.box(0.2, 0.302, 0.21, CREAM, s * 0.42, 0.66, -0.122); along(b, 0.18, 0.12, IRON, s * 0.72, 0.81, -0.28, 12); } }
 
-/** A tunnel mouth facing local +z: coursed stone, a ring of long stones round the arch, ivy, and the dark inside. */
+/** A tunnel mouth facing local +z: coursed stone, a ring of long stones round the arch, and ivy. */
 export function portal(b: B, seed: number) {
-  const W = 5.2, H = 5.1, R = 1.95, spring = 2.35, deep = 4.4, dark = 0x17191a;
+  const W = 5.2, H = 5.1, R = 1.95, spring = 2.35, deep = 4.4;
   const tone = (i: number) => shade(STONE, 0.09 * Math.sin(i * 2.3 + seed));
   for (const s of [-1, 1]) {
     // The wall beside the opening, in courses.
@@ -146,14 +146,18 @@ export function portal(b: B, seed: number) {
     // Wing walls that hold back the hill on both sides, stepping down.
     for (let k = 0; k < 4; k++) { const h = 4.3 - k * 1.05; b.box(0.7, h + 3, 1.7, tone(k + 40), s * (W + 0.1 + k * 0.16), -3, 0.75 + k * 1.66, { r: 0.06 }); b.box(0.9, 0.2, 1.74, shade(STONE, 0.14), s * (W + 0.1 + k * 0.16), h, 0.75 + k * 1.66, { r: 0.04 }); }
     b.box(1.1, H + 0.7, 0.9, tone(3), s * (W - 0.35), -0.4, -0.1, { r: 0.08 }); b.box(1.35, 0.3, 1.15, shade(STONE, 0.16), s * (W - 0.35), H + 0.3, -0.1, { r: 0.05 }); b.sphere(0.34, shade(STONE, 0.1), s * (W - 0.35), H + 0.86, -0.1, { seg: 9, rings: 7 });
-    b.box(0.3, spring + 0.6, deep, dark, s * (R + 0.15), -0.4, -deep / 2 - 0.1);
   }
   for (let i = 0; i <= 10; i++) { const a = (i / 10 - 0.5) * Math.PI; b.box(0.62, 0.62, 0.72, i === 5 ? shade(STONE, 0.24) : tone(i * 5), Math.sin(a) * (R + 0.26), spring + Math.cos(a) * (R + 0.26) - 0.31, -0.18, { rz: -a, r: 0.05 }); }
-  for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * Math.PI; b.box(0.86, 0.3, deep, dark, Math.sin(a) * (R + 0.1), spring + Math.cos(a) * (R + 0.1) - 0.15, -deep / 2 - 0.1, { rz: -a }); }
-  // What lies further in is too dark to see.
-  b.box(2 * R, spring + R, 0.1, 0x0d0f10, 0, -0.3, -1.1);
   b.box(2 * W, 0.34, 0.8, shade(STONE, 0.13), 0, H - 0.02, -0.2, { r: 0.05 }); b.box(2 * W, 0.5, deep, shade(STONE, -0.16), 0, H - 0.4, -deep / 2 - 0.4);
   for (let i = 0; i < 16; i++) { const u = -4.4 + ((i * 7) % 16) * 0.24 + (i % 3) * 0.1; b.sphere(0.2 + 0.05 * (i % 3), [0x5f7f4c, 0x6d9152, 0x4f6f45][i % 3], seed % 2 ? -u : u, H + 0.1 - (i % 6) * 0.42 - 0.3 * Math.max(0, -u - 3), 0.14, { seg: 6, rings: 4, sz: 0.5 }); }
+}
+
+/** What closes the mouth to everybody who is not on the train: a dark throat, and nothing to be seen further in. */
+export function gloom(b: B) {
+  const R = 1.95, spring = 2.35, deep = 4.4, dark = 0x17191a;
+  for (const s of [-1, 1]) b.box(0.3, spring + 0.6, deep, dark, s * (R + 0.15), -0.4, -deep / 2 - 0.1);
+  for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * Math.PI; b.box(0.86, 0.3, deep, dark, Math.sin(a) * (R + 0.1), spring + Math.cos(a) * (R + 0.1) - 0.15, -deep / 2 - 0.1, { rz: -a }); }
+  b.box(2 * R, spring + R, 0.1, 0x0d0f10, 0, -0.3, -1.1);
 }
 
 /** A platform: edging with a white line along local -x (or +x), a paved or planked top. */
@@ -242,7 +246,7 @@ export function halt(b: B, lit: B) {
   for (let i = 0; i < 11; i++) for (let k = 0; k < 7; k++) { const x = -hw - 0.2 + (i + 0.5) * (2 * hw + 0.4) / 11, c = shade(0x8a5a45, 0.13 * Math.sin(i * 3.1 + k * 1.7)); if (k < 4) b.box(0.69, 0.07, 0.62, c, x, top + 1.2 - k * 0.335, -0.22 - k * 0.5, { rx: -0.58 }); if (k < 4) b.box(0.69, 0.07, 0.62, c, x, top + 1.2 - k * 0.335, 0.22 + k * 0.5, { rx: 0.58 }); else b.box(0.69, 0.07, 0.62, c, x, top + 0.02 - (k - 4) * 0.15, hd + 0.4 + (k - 4) * 0.55, { rx: 0.27 }); }
   b.box(2 * hw + 0.5, 0.12, 0.22, DARK, 0, top + 1.3, 0, { r: 0.03 });
   b.box(0.6, 2.0, 0.6, STONE, -2.3, top + 0.3, -0.7, { r: 0.04 }); b.box(0.74, 0.14, 0.74, shade(STONE, -0.12), -2.3, top + 2.3, -0.7, { r: 0.03 }); b.cyl(0.12, 0.15, 0.34, BRICK, -2.3, top + 2.44, -0.7, { seg: 8 });
-  for (const s of [-1, 1]) { b.cyl(0.012, 0.012, 0.3, IRON, s * 1.5, 1.98, hd + 1.1, { seg: 4 }); b.box(0.18, 0.24, 0.18, IRON, s * 1.5, 1.74, hd + 1.1, { r: 0.02 }); lit.box(0.15, 0.17, 0.2, 0xffd592, s * 1.5, 1.77, hd + 1.1); }
+  for (const s of [-1, 1]) { b.cyl(0.012, 0.012, 0.58, IRON, s * 1.5, 1.97, hd + 1.1, { seg: 4 }); b.box(0.18, 0.24, 0.18, IRON, s * 1.5, 1.74, hd + 1.1, { r: 0.02 }); lit.box(0.15, 0.17, 0.2, 0xffd592, s * 1.5, 1.77, hd + 1.1); }
 }
 /** Milk churns, and a two-wheeled luggage barrow. */
 export function churns(b: B) { for (const [x, z] of [[0, 0], [0.42, 0.12], [0.18, 0.44]]) b.lathe([[0.17, 0], [0.18, 0.4], [0.11, 0.52], [0.11, 0.58], [0.14, 0.6], [0.13, 0.66], [0.01, 0.68]], 0xb9bcb4, x, 0, z, { seg: 12 }); }

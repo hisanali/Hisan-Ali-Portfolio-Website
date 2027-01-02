@@ -89,7 +89,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
     if (solids.hits(s, 0.05)) { missed.push('beach hut'); continue; }
     flock.add('hut' + (i + look) % 6, p.x, net.frame(walk, s0 + i * 2.75, 0).y - 0.18, p.z, ry); solids.add({ ...s, tall: true });
   }
-  const guard = { x: -148, z: sand(-148, 8.5) }; put('lifeguard tower', guard.x, guard.z, 0, 1.2, 1.6, K.guardTower, { tall: true }); who(guard.x, guard.z + 1.0, 0, 'gaze', { y: land(guard.x, guard.z) + 2.22, raised: true, from: 0 });
+  const guard = { x: -148, z: sand(-148, 8.5) }; put('lifeguard tower', guard.x, guard.z, 0, 1.2, 1.6, K.guardTower, { tall: true }); who(guard.x, guard.z + 1.0, 0, 'gaze', { deed: 'lookout', y: land(guard.x, guard.z) + 2.22, raised: true, from: 0 });
   const court = { x: -177, z: sand(-177, 15) }, courtY = land(court.x, court.z); put('volleyball net', court.x, court.z, 0, 4.3, 0.12, K.net); solids.add(solid(court.x, court.z, 4.3, 0.12)); VOLLEY.forEach(([x, z], i) => who(court.x + x, court.z + z, 0, 'volley', { index: i, from: 0.02 }));
   put('surf rack', -200, sand(-200, 17), 0.25, 1.7, 0.6, K.surfRack); for (const r of [0, Math.PI]) { const o = local({ x: -200, z: sand(-200, 17) }, 0.25 + r, 0, 0.036); t.signs.add('coast', 3, o.x, land(-200, sand(-200, 17)) + 1.93, o.z, 0.25 + r, 1.3, 0.34, true); } put('surf board', -204, sand(-204, 13), 0.6, 0.9, 0.3, b => { for (let i = 0; i < 2; i++) { b.sphere(0.5, [0x7fb0ae, 0xe0a848][i], -0.5 + i * 0.75, 0.06, 0, { seg: 9, rings: 8, sx: 0.46, sy: 0.12, sz: 2.1 }); b.box(0.035, 0.02, 1.8, 0xf3e8cf, -0.5 + i * 0.75, 0.115, 0); } });
   who(-200.6, sand(-200, 15.4), 0.4, 'talk', { from: 0.2 }); who(-199.7, sand(-200, 15.2), -0.6, 'talk', { from: 0.2 });
@@ -114,11 +114,11 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
   for (let i = 0; i < 9; i++) crabs.push({ x: -214 + i * 18, z: sand(-214 + i * 18, 2.4) });
   for (let i = 0; i < 26; i++) { const x = -216 + i * 6.6, d = 2 + (i * 7 % 5) * 0.7; if (terrain.depth(x, sand(x, d)) !== -1) put('shells', x, sand(x, d), i, 0, 0, b => K.shells(b, i)); }
   // Dune grass where the sand meets the green, and along the river's mouth.
-  for (let i = 0; i < 260; i++) { const x = -226 + rand() * 330, d = 21 + rand() * 12, z = sand(x, d), h = net.query(x, z); if ((h && h.d < 1) || riverAt(x, z).d < 1 || terrain.depth(x, z) > -0.3 || solids.hits(solid(x, z, 0.3, 0.3), 0.3) || COAST_DECKS.some(o => Math.abs(o.x - x) < Math.max(o.hw, o.hd) + 1 && Math.abs(o.z - z) < Math.max(o.hw, o.hd) + 1)) continue; flock.add('dune' + i % 2, x, terrain.landHeight(x, z), z, rand() * 6, 0.9 + rand() * 0.7); }
+  for (let i = 0; i < 260; i++) { const x = -226 + rand() * 330, d = 21 + rand() * 12, z = sand(x, d), h = net.query(x, z); if ((h && h.d < 1) || riverAt(x, z).d < 1 || terrain.depth(x, z) > -0.3 || solids.hits(solid(x, z, 0.3, 0.3), 0.3) || COAST_DECKS.some(o => Math.abs(o.x - x) < Math.max(o.hw, o.hd) + 1 && Math.abs(o.z - z) < Math.max(o.hw, o.hd) + 1)) continue; flock.add('dune' + i % 2, x, terrain.ground(x, z), z, rand() * 6, 0.9 + rand() * 0.7); }
 
   // ---- Driftwood Café ---------------------------------------------------------------------------------
   const cafe = decks.get('beach-cafe')!; rail(cafe, 'front', -5.3, 5.3); rail(cafe, 'left', -3.9, 3.9); rail(cafe, 'right', -3.9, 3.9);
-  put('café kiosk', cafe.x - 3.4, cafe.z - 1.9, Math.PI / 2 - 0.35, 1.2, 1.2, F.kiosk, { tall: true, y: cafe.y }); who(cafe.x - 1.4, cafe.z - 2.3, -Math.PI / 2, 'browse', { from: 0.25 });
+  put('café kiosk', cafe.x - 3.4, cafe.z - 1.9, Math.PI / 2 - 0.35, 1.2, 1.2, F.kiosk, { tall: true, y: cafe.y }); who(cafe.x - 1.4, cafe.z - 2.3, -Math.PI / 2, 'browse', { from: 0.25, deed: 'sip' });
   for (const [i, [u, v]] of [[-3.3, 2.1], [0, 2.1], [3.3, 2.1], [2.6, -1.4]].entries()) table('café table', cafe.x + u, cafe.z + v, i * 0.7, 3, K.STRIPE[i], i % 2 === 0, [2, 1, 2, 0][i]);
   both(cafe.x, cafe.y, cafe.z, 0, (b, lit) => P.deckLights(b, lit, cafe.hw - 0.2, cafe.hd - 0.12)); for (const u of [-3.6, 0, 3.6]) night.fixture(cafe.x + u, cafe.y + 2.5, cafe.z + cafe.hd - 0.2, 0.2, 0xffc877, 3.4, 0.7);
   t.clutter.put(cafe.x - 0.2, cafe.y, cafe.z - 3.4, Math.PI, (b, lit) => { P.board(b, lit); }); solids.add(solid(cafe.x - 0.2, cafe.z - 3.4, 0.95, 0.15)); t.signs.add('coast', 0, cafe.x - 0.2, cafe.y + 1.35, cafe.z - 3.45, Math.PI, 1.6, 0.5, true);
@@ -135,9 +135,9 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
   for (let u = -22; u <= 22; u += 4) if (!SPINES.some(x => Math.abs(q.x + u - x) < 1.8)) put('bollard', q.x + u, q.z + q.hd - 0.42, 0, 0.12, 0.12, F.bollard);
   for (let i = 0; i < 6; i++) { const x = q.x - 21.5 + i * 8.6, z = q.z + q.hd - 1.5; put('quay lamp', x, z, 0, 0.12, 0.12, K.pierLamp); night.fixture(x, q.y + 2.9, z, 0.3, 0xffcf8c, 6.5, 0.95); }
   for (const [i, u] of [-17.2, -8.6, 0, 8.8, 17.4].entries()) bench('quay bench', q.x + u, q.z + q.hd - 1.9, 0, i % 2 === 0);
-  put('quay stall', q.x - 19, q.z - 4.6, 0, 1.25, 0.85, (b, lit) => F.stall(b, lit, K.STRIPE[1], 1)); who(q.x - 19, q.z - 5.6, 0, 'sell', { from: 0 }); who(q.x - 18.4, q.z - 3.3, Math.PI, 'browse', { from: 0.3 });
-  put('oyster stall', q.x - 14.6, q.z - 4.9, 0.12, 1.25, 0.85, (b, lit) => F.stall(b, lit, K.STRIPE[4], 3)); who(q.x - 14.5, q.z - 5.9, 0.12, 'sell', { from: 0 });
-  put('marina kiosk', q.x + 9.5, q.z - 4.8, -0.2, 1.2, 1.2, F.kiosk, { tall: true, y: q.y }); for (const [i, [u, v]] of [[13, -5], [16.4, -3.6], [13.6, -1.4], [6, -2.4], [20, -5.6]].entries()) table('quay table', q.x + u, q.z + v, i * 1.1, 2 + i % 2, K.STRIPE[(i + 1) % 5], i % 2 === 0, [2, 2, 1, 1, 2][i]);
+  put('quay stall', q.x - 19, q.z - 4.6, 0, 1.25, 0.85, (b, lit) => F.stall(b, lit, K.STRIPE[1], 1)); who(q.x - 19, q.z - 5.42, 0, 'sell', { from: 0 }); who(q.x - 18.4, q.z - 3.45, Math.PI, 'browse', { from: 0.3 });
+  put('oyster stall', q.x - 14.6, q.z - 4.9, 0.12, 1.25, 0.85, (b, lit) => F.stall(b, lit, K.STRIPE[4], 3)); who(q.x - 14.7, q.z - 5.73, 0.12, 'sell', { from: 0 });
+  put('marina kiosk', q.x + 9.5, q.z - 4.8, -0.2, 1.2, 1.2, F.kiosk, { tall: true, y: q.y }); for (const [i, [u, v]] of [[1.8, -2.6], [16.9, -3.6], [10.4, -0.8], [6, -2.4], [20, -5.6]].entries()) table('quay table', q.x + u, q.z + v, i * 1.1, 2 + i % 2, K.STRIPE[(i + 1) % 5], i % 2 === 0, [2, 2, 1, 1, 2][i]);
   put('quay bikes', q.x - 8.4, q.z - 7.1, 0, 1.4, 0.8, b => F.bikes(b)); t.bikes.stand(q.x - 8.4, q.y, q.z - 7.1, 0, 2); put('quay flowers', q.x + 4.6, q.z - 7.4, 0, 1, 0.5, F.flowerCart, { must: false }); for (const u of [-7.4, 4.6, 20.6]) put('quay planter', q.x + u, q.z + 1.2, 0, 1, 0.3, b => F.planterBox(b, 1.8, Math.round(u + 20)));
   put('quay life ring', q.x + 3.2, q.z + q.hd - 1.2, Math.PI, 0.3, 0.12, K.lifeRing); put('barrels', q.x - 22.6, q.z + 2.5, 0.4, 0.5, 0.5, b => F.barrel(b, 1)); put('quay telescope', q.x + 11, q.z + q.hd - 1.1, 0, 0.2, 0.2, K.telescope);
   { const x = q.x - 2.2, z = q.z - 1.6; who(x, z, 0.3, 'play', { from: 0.05 }); for (const [u, v] of [[-1.5, 2.6], [0.4, 3], [2.1, 2.4]]) who(x + u, z + v, Math.atan2(-u, -v), 'listen', { from: 0.2 + 0.2 * Math.abs(u) }); }
@@ -153,7 +153,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
     both(x, FLOAT, 244, 0, b => { b.push(-0.75, 0, 0); K.ladder(b, 1.1); b.pop(); });
   }
   for (const b of BERTHS) solids.add(solid(b.x, b.z, b.kind === 'cruiser' ? 1.15 : b.kind === 'sail' ? 1 : 0.8, b.kind === 'skiff' ? 2 : 3, b.ry));
-  who(SPINES[0] - 1.9, FINGERS[1], 0.4, 'tend', { from: 0.1 }); who(SPINES[1] + 2.4, FINGERS[2], Math.PI, 'tend', { from: 0.3 });
+  who(SPINES[0] - 1.9, FINGERS[1], 0.4, 'stand', { deed: 'note', from: 0.1 }); who(SPINES[1] + 2.4, FINGERS[2], Math.PI, 'gaze', { from: 0.3 });
 
   // ---- the breakwater --------------------------------------------------------------------------------------
   flock.add('lighthouse', LIGHT.x, LIGHT.y - 0.05, LIGHT.z, Math.PI / 2 + 0.5); solids.add(solid(LIGHT.x, LIGHT.z, 2.0, 2.0, 0, true)); solids.add(solid(LIGHT.x, LIGHT.z, 2.0, 2.0, Math.PI / 4, true)); night.fixture(LIGHT.x, LIGHT.y + 11.4, LIGHT.z, 1.6, 0xffe0a0, 12, 0.7);
@@ -179,7 +179,7 @@ export function seaside(t: Town, statics: Builder, glow: Builder): Seaside {
 
   // ---- quiet corners: the cove below the cape, and the river's mouth --------------------------------------------
   const cove = { x: -217, z: sand(-217, 14.5) }, fy = land(cove.x, cove.z); put('campfire', cove.x, cove.z, 0, 0.62, 0.62, K.fire); fires.push({ x: cove.x, y: fy, z: cove.z }); night.fixture(cove.x, fy + 0.5, cove.z, 0.9, 0xff9a4a, 6, 1);
-  for (const [i, a] of [0.2, 1.9, 3.6].entries()) { const x = cove.x + Math.sin(a) * 1.95, z = cove.z + Math.cos(a) * 1.95; if (!put('driftwood seat', x, z, a, 0.95, 0.24, b => K.log(b, 1.9, i))) continue; for (const u of [-0.45, 0.45]) { const p = local({ x, z }, a, u, 0); if (i === 0 || u > 0) who(p.x, p.z, a + Math.PI, 'sit', { seat: 0.42, from: 0.56 + 0.1 * i }); else perch(p.x, p.z, a + Math.PI, 'Sit by the fire', 'beach', 0.8, undefined, 0.42); } }
+  for (const [i, a] of [0.2, 1.9, 3.6].entries()) { const x = cove.x + Math.sin(a) * 1.95, z = cove.z + Math.cos(a) * 1.95; if (!put('driftwood seat', x, z, a, 0.95, 0.24, b => K.log(b, 1.9, i))) continue; for (const u of [-0.45, 0.45]) { const p = local({ x, z }, a, u, 0); if (i === 0 || u > 0) who(p.x, p.z, a + Math.PI, 'sit', { deed: i === 1 ? 'mug' : 'toast', seat: 0.42, from: 0.56 + 0.1 * i }); else perch(p.x, p.z, a + Math.PI, 'Sit by the fire', 'beach', 0.8, undefined, 0.42); } }
   who(cove.x + Math.sin(5.1) * 2, cove.z + Math.cos(5.1) * 2, 5.1 + Math.PI, 'play', { from: 0.6 });
   for (let i = 0; i < 26; i++) { const x = -232 + rand() * 13 - (i % 3) * 3, z = sand(x, -4 + rand() * 9); if (Math.hypot(x - cove.x, z - cove.z) < 4.6) continue; flock.add('rock', x, bed(x, z) - 0.15, z, rand() * 6, 1 + rand() * 1.6); if (terrain.depth(x, z) < 1.2) solids.add(solid(x, z, 0.6, 0.6)); }
   for (const [i, [x, d]] of ([[-207, 5], [-183, 4], [-34, 9], [-26, 12], [20, 9], [34, 11], [101, 9]] as const).entries()) put('driftwood', x, sand(x, d), i * 1.3, 0.9, 0.3, b => K.driftwood(b, i), { must: false });

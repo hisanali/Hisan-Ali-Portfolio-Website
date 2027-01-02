@@ -305,7 +305,7 @@ export class HomeCars {
     const kind=vehicleKind(bay);
     const mesh=isBoat(bay)?vessel(bay==='yacht'):fleetMesh(kind,bay==='gardenVisitor'?0x528f89:bay==='bakeryVisitor'?0xc97645:color);
     mesh.visible = false;
-    const lamps = vehicleLamps(kind==='taxi'?'car':kind);
+    const lamps = vehicleLamps(kind==='taxi'?'car':kind, 0.02, mesh);
     const model=modelFor(bay);
     if(model){
       const b=new Builder(),sport=model.bay==='veloRS',accent=sport?0x202731:0xe1b678;

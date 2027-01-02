@@ -2,14 +2,15 @@
 // bends, giving way at junctions and stopping for people. A car keeps its own trip for its whole
 // life; those far from the camera go on driving without being drawn.
 
-import { rollingOf, type Rolling } from './rolling';
+import { recast, rollingOf, type Rolling } from './rolling';
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
 import { styleAt, styleMesh, type CarStyle } from '../gfx/car-styles';
-import { VEHICLES } from './vehicles';
+import { VEHICLES, type DriveKind } from './vehicles';
+import { Glances } from '../gfx/car-glance';
 import type { Look } from '../gfx/characters';
 import type { VehicleKind } from '../online/home-car';
-import { Builder, MAT, crafted, finished } from '../gfx/builder';
+import { Builder, MAT, crafted, finished, unfurnished } from '../gfx/builder';
 import { CAR_COLORS } from '../gfx/models';
 import { setCarSignals, vehicleLamps } from '../gfx/night';
 import type { Arm, Edge, Junction, Network } from './network';
@@ -18,6 +19,14 @@ import { overlap, solid, type Solid } from './solids';
 
 /** A turn from the end of one lane to the start of the next. */
 interface Turn { line: number[]; length: number; junction: Junction; from: Arm; to: Arm; bend: number }
+/** What a car is to somebody who would drive it. */
+function kindOf(car: Car): DriveKind {
+  const own = car.mesh!.userData.vehicle as { kind: string; pickup?: boolean; flat?: boolean; style?: CarStyle } | undefined, name = car.mesh!.name;
+  if (name === 'Fire engine') return 'engine'; if (name === 'Ambulance') return 'ambulance'; if (name === 'Patrol car') return 'patrol';
+  return own ? ownKind(own) : car.style ?? car.kind;
+}
+/** A shop's customer: every car without a shape of its own is the closed saloon. */
+export const ownKind = (v: { kind: string; pickup?: boolean; flat?: boolean; style?: CarStyle }): DriveKind => v.pickup ? 'pickup' : v.flat ? 'flatbed' : v.kind === 'car' ? v.style ?? 'saloon' : v.kind as DriveKind;
 export interface Car {
   /** Which shape of car a 'car' is; without one it is the saloon. */
   style?: CarStyle;
@@ -27,6 +36,8 @@ export interface Car {
   v: number; x: number; y: number; z: number; rot: number; pitch: number;
   /** Seconds it may still take to creep out of a jam nobody else can undo. */
   creep?: number;
+  /** How often it has tried that since it last got moving. */
+  tries?: number;
   waited: number; box: Solid; length: number; brake: boolean; blink: -1 | 0 | 1; moved: number; shift: number;
   /** Out round something: how far ahead it will be back in its own lane. */
   out?: number;
@@ -102,7 +113,7 @@ export interface Claim {
 /** Somebody in the road. Who is `walking` across will be gone in a moment, so nobody drives round them. */
 export interface Obstacle { x: number; z: number; r: number; walking?: boolean }
 
-const LONG: Record<string, number> = { car: 1.86, taxi: 1.86, van: 2.35, pickup: 2.2, bus: 2.75, truck: 3, scooter: 0.95 };
+const LONG: Record<string, number> = { car: 2.1, taxi: 2.1, van: 2.35, pickup: 2.2, bus: 2.75, truck: 3, scooter: 0.95 };
 
 
 /** How far away a car on the road can still be made out. */
@@ -206,7 +217,7 @@ export class Traffic {
     this.tended = 0.5; if (this.away.length) this.comeBack();
     const extra = this.cars.filter(c => c.extra).length, regular = this.cars.length - extra - this.cars.filter(c => c.role).length, want = Math.max(this.regulars * 0.45, this.regulars - Math.max(0, extra - 4));
     // Somebody hopelessly stuck, with nobody looking, starts again from another street.
-    const lost = this.cars.find(c => !c.extra && !c.role && !c.turn && !c.errand && c.waited > 45 && this.hidden(c.x, c.z));
+    const lost = this.cars.find(c => !c.extra && !c.role && !c.errand && c.waited > (c.turn ? 70 : 45) && this.hidden(c.x, c.z));
     if (lost) { this.drop(lost); this.resting.push(lost); return; }
     if (regular > want + 1) {
       const own = this.cars.filter(c => !c.extra && !c.role && !c.turn && !c.errand && this.hidden(c.x, c.z)), c = own.find(c => c.v > 0.5) ?? own[0];
@@ -439,7 +450,7 @@ export class Traffic {
   }
   /** Give a car the next of the city's shapes, with room round it to match. */
   private shapes = 0;
-  restyle(car: Car) { car.style = styleAt(this.shapes++); car.length = car.style ? Math.max(1.86, VEHICLES[car.style].hd) : 1.86; car.box = solid(car.x, car.z, 0.95, car.length, car.rot); return car; }
+  restyle(car: Car) { car.style = styleAt(this.shapes++); car.length = car.style ? Math.max(1.86, VEHICLES[car.style].hd) : 2.1; car.box = solid(car.x, car.z, 0.95, car.length, car.rot); return car; }
   private made = 1000;
   make(kind: Car['kind'], color: number, edge: Edge, dir: 1 | -1, s: number, length: number): Car {
     const p = this.net.frame(edge, s, -dir * edge.spec.lane);
@@ -454,7 +465,7 @@ export class Traffic {
   readonly parked: Car[] = [];
   park(car: Car) { this.parked.push(car); this.wear(car); this.group.add(car.mesh!); }
   /** Draw a vehicle that brought its own body along, lamps and all. */
-  wearing(car: Car) { const m = car.mesh!; if (!m.userData.lamps) { m.userData.lamps = vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind); m.add(m.userData.lamps as THREE.Group); } this.group.add(m); }
+  wearing(car: Car) { const m = car.mesh!; if (!m.userData.lamps) { m.userData.lamps = vehicleLamps(car.kind === 'taxi' ? 'car' : car.kind, 0.02, m); m.add(m.userData.lamps as THREE.Group); } this.group.add(m); }
   unpark(car: Car) { const i = this.parked.indexOf(car); if (i >= 0) this.parked.splice(i, 1); }
   /** Stand a parked or parking car somewhere. */
   pose(car: Car, x: number, z: number, rot: number, dt: number) {
@@ -532,8 +543,13 @@ export class Traffic {
     // Round a breakdown two queues can end up nose to nose with no room for anybody to give way. When whoever is at the
     // front has stood for longer than any queue takes, it edges by the others, one at a time, until it is clear of them.
     if (!this.cars.some(c => c.creep)) {
-      const front = (c: Car) => c.waited > 80 && !c.halted && !c.pulling && c.by !== 'person' && !(c.by && c.by !== 'claim' && (!((c.by as Car).edge || (c.by as Solid).caller) || ((c.by as Car).edge === c.edge && (c.by as Car).dir === c.dir && !(c.by as Car).turn)));
-      const first = this.cars.reduce<Car | undefined>((a, c) => front(c) && c.waited > (a?.waited ?? 0) ? c : a, undefined); if (first) first.creep = 25;
+      const front = (c: Car) => c.waited > 80 && !c.halted && !c.pulling && c.by !== 'person' && !(c.by && c.by !== 'claim' && c.waited < 150 && (!((c.by as Car).edge || (c.by as Solid).caller) || ((c.by as Car).edge === c.edge && (c.by as Car).dir === c.dir && !(c.by as Car).turn)));
+      // A queue behind somebody standing in the road is only waiting for them to step aside: nobody in it pushes through the rest.
+      const held = this.cars.filter(c => c.by === 'person' && c.waited > 8);
+      const patient = (c: Car) => { if (!held.length) return false; let o: unknown = c; for (let n = 0; n < 40 && o; n++) { const by: unknown = (o as Car).by; if (by === 'person') return true; if (!by || typeof by !== 'object') break; o = by; } return held.some(h => Math.hypot(h.x - c.x, h.z - c.z) < 70); };
+      // Whoever has tried already lets the next one have a go, or one that cannot get out would keep them all there.
+      const rank = (c: Car) => c.waited - 60 * (c.tries ?? 0);
+      const first = this.cars.reduce<Car | undefined>((a, c) => front(c) && (!a || rank(c) > rank(a)) && !patient(c) ? c : a, undefined); if (first) { first.creep = 25; first.tries = (first.tries ?? 0) + 1; }
     }
     // A stretch of road kept for one that is itself shut in keeps nobody else waiting.
     const going = (c: Claim) => c.moving && (c.idle ?? 0) < 7;
@@ -627,7 +643,7 @@ export class Traffic {
         const to = car.turn.to, room = car.turn.length - car.t + (to.atStart ? w.s - to.edge.t0 : to.edge.t1 - w.s) - car.length - 2.1; if (room > -0.5 && room < 16) stopFor(room);
       }
       // One out of the same lane, just ahead round the corner, is followed even when it is going another way.
-      if (car.turn && !car.siren) for (const o of this.cars) if (o !== car && o.turn && o.turn !== car.turn && o.turn.from === car.turn.from && o.t > car.t && Math.hypot(o.x - car.x, o.z - car.z) < 5.4) stopFor(o.t - car.t - o.length - car.length - 0.7);
+      if (car.turn && !car.siren) for (const o of this.cars) if (o !== car && o.turn && o.turn !== car.turn && o.turn.from === car.turn.from && o.t > car.t && Math.hypot(o.x - car.x, o.z - car.z) < Math.max(5.4, o.length + car.length + 1.6)) stopFor(o.t - car.t - o.length - car.length - 0.7);
       // Follow the car in front, wait for people, and never drive into something parked in the lane.
       const see = Math.min(17, 5 + car.v * 1.7);
       const kept: Solid[] = []; if (car === this.flagged) limit = 0;
@@ -661,7 +677,9 @@ export class Traffic {
       if (car.creep) {
         // At least a few seconds of it, and then for as long as it is still beside somebody.
         car.creep = Math.max(0, car.creep - dt); if (car.creep < 20 && !this.cars.some(o => o !== car && overlap(o.box, car.box, 0.35))) car.creep = 0;
-        limit = 1.8; kept.length = round.length = 0; for (let i = stones.length; i--;) if (stones[i].caller) stones.splice(i, 1);
+        // It edges past those across its way or coming towards it, never through the back of a queue it stands in.
+        const s0 = Math.sin(car.rot), c0 = Math.cos(car.rot), ahead = round.filter(o => { const x = o.x - car.x, z = o.z - car.z; return Math.cos(o.rot - car.rot) > 0.8 && x * s0 + z * c0 > car.length + o.length - 0.4 && Math.abs(x * c0 - z * s0) < 1.5 && !overlap(o.box, car.box, 0); });
+        limit = 1.8; kept.length = round.length = 0; round.push(...ahead); if ((car.tries ?? 0) > 1) stones.length = 0; for (let i = stones.length; i--;) if (stones[i].caller) stones.splice(i, 1);
       }
       for (let d = car.length + 0.4; d < see && !blocked; d += 1.1) {
         const p = this.spot(car, d, probe);
@@ -709,7 +727,7 @@ export class Traffic {
       const before = car.v;
       car.v = limit < car.v ? Math.max(limit, car.v - (nudge ? 14 : 8.5) * dt) : Math.min(limit, car.v + 2.1 * dt);
       if (car.v < 0.03 && limit < 0.05) car.v = 0;
-      car.waited = car.v < 0.12 ? car.waited + dt : 0;
+      car.waited = car.v < 0.12 ? car.waited + dt : 0; if (car.tries && !car.creep && car.v > 1) car.tries = 0;
       if (car.siren) car.held = car.v < 0.3 ? Math.min(9, (car.held ?? 0) + dt) : Math.max(0, (car.held ?? 0) - car.v * dt * 0.5); else car.held = undefined;
       const step = (before + car.v) / 2 * dt - (car.rev ?? 0) * dt;
       car.moved = step;
@@ -956,14 +974,22 @@ export class Traffic {
     // Their centres pass well apart, but what about the corners?
     const sweep = (t: Turn, hw: number, hd: number) => { const r: Solid[] = [], l = t.line, n = l.length / 2; for (let i = 0; i < n; i++) { const j = Math.min(n - 2, i) * 2; r.push(solid(l[i * 2], l[i * 2 + 1], hw, hd, Math.atan2(l[j + 2] - l[j], l[j + 3] - l[j + 1]))); } return r; };
     const touch = (p: Solid[], q: Solid[]) => p.some(m => q.some(n => overlap(m, n, 0)));
-    const small = sweep(a, 0.95, 2.2), other = sweep(b, 0.95, 2.2);
+    const small = sweep(a, 0.95, 2.2), other = sweep(b, 0.95, 2.2), long = sweep(a, 1.18, 3.2), others = sweep(b, 1.18, 3.2);
     if (touch(small, other)) return 2;
-    return touch(sweep(a, 1.1, 2.95), other) || touch(small, sweep(b, 1.1, 2.95)) ? 1 : 0;
+    return touch(long, other) || touch(small, others) ? 1 : 0;
+  }
+
+  /** The insides of all the cars about. */
+  readonly inside = new Glances(VEHICLES);
+  /** Open a car up, so that its cabin and whoever drives it can be seen. Before its wheels are taken off. */
+  fit(mesh: THREE.Mesh, kind: DriveKind) {
+    if (mesh.userData.asked) return; mesh.userData.asked = true;
+    this.inside.want(mesh, kind, (g, body) => { mesh.userData.glance = g; if (body) recast(mesh, body); });
   }
 
   private wear(car: Car) {
     if (car.mesh) return;
-    const mesh = car.mesh = finished(crafted('body', () => car.style ? styleMesh(car.style, car.color) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind));
+    const mesh = car.mesh = finished(crafted('body', () => car.style && car.style !== 'buggy' ? unfurnished(() => styleMesh(car.style!, car.color)) : fleetMesh(car.kind as VehicleKind, car.color))), lamps = mesh.userData.lamps = vehicleLamps(car.style ?? (car.kind === 'taxi' ? 'car' : car.kind), 0.02, mesh);
     mesh.add(lamps);
   }
 
@@ -976,6 +1002,7 @@ export class Traffic {
     car.mesh.position.set(car.x, car.y + 0.012, car.z);
     car.mesh.rotation.set(-car.pitch, car.rot, 0);
     if (!car.rolling) {
+      if (car.kind !== 'scooter') this.fit(car.mesh, kindOf(car));
       if (!car.mesh.userData.style && car.kind !== 'car' && car.kind !== 'taxi') car.mesh.userData.lampKind ??= car.kind;
       car.mesh.rotation.order = 'YXZ'; car.rolling = rollingOf(car.mesh);
     }
@@ -984,6 +1011,7 @@ export class Traffic {
     // One that has driven up under the camera is left out, or its roof would fill the picture.
     const q = this.eye;
     if (q && d < 14 && car !== this.mine) { const b = car.box, dx = q.x - b.x, dz = q.z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hw + 0.7 && Math.abs(dx * b.s + dz * b.c) < b.hd + 0.7 && q.y < car.y + (car.kind === 'truck' || car.kind === 'bus' ? 4.6 : 3)) car.mesh.visible = false; }
+    this.inside.ride(car.mesh, d, car.steer ?? 0, !car.off, (car.pitch ?? 0) + car.rolling.pitch, car.rolling.roll);
     if (car.mesh.userData.lamps) (car.mesh.userData.lamps as THREE.Group).visible = !car.off;
     setCarSignals(car.mesh, !car.off && car.blink !== 0 && time % 0.9 < 0.5, !car.off && (car.brake || car.v < 0.1) ? 1 : 0, car.blink < 0 ? -1 : 1);
   }
