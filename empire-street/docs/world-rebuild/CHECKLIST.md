@@ -818,3 +818,5 @@ Asked for: "Airport exterior need to be more real and nice ..including undergrou
 - [ ] Not tried on a real phone or iPad.
 - Known and older than this version: a queue of a few cars on Orchard Street can wait a little over 45 s (`valley traffic`, 1 run in 4 on 0.76 and on 0.77), and once in seven runs of `valley rescue` a rescue vehicle was held for 80 s.
 - The windows upstairs in the terminal are still small panes on the inside.
+
+- [x] **0.77 live.** Merged to `main` as `5bde47f3b`, Cloudflare production run `53255644135` succeeded, and all 45 files on hisanali.com match the tested build. `/` and `/lantern-quarter/` answer 200.

@@ -813,7 +813,7 @@ export class Valley {
     for (const f of this.friends.list) f.unseen = !!shops.within && !!f.actor.shopExit !== !!p.shopExit && Math.abs(f.actor.y - p.y) > 2;
     this.friends.wheel = !!this.input.pedals; this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
     this.airport.draw(this.time);
-    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase, stage.night); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
+    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase, stage.night, { eye: stage.camera.position, sun: stage.look.sunDir, glow: stage.sunColor, cover: stage.look.cover }); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.waiting?.step?.who.draw(chars, dt); this.borrow.draw(chars, dt);
     this.adrift.update(this.time, dt, p, this.air, { hour: this.save.clock * 24, night: stage.night, wet, outside: !holiday.away && !shops.within && !shops.home.inside(), winter: this.winter, sun: this.sun, camera: stage.camera });
     this.listen(wet);
