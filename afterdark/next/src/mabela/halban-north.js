@@ -1491,3 +1491,32 @@ for(const id of [2223,6991,2273])northWalls[id]=[(b,L,q,far)=>{
     b.box('metal',x-2,x+2,5.14,5.22,-1.2,-1.07,glass);
   }
 },e=>e.n.every(v=>v>.5)&&e.len>8];
+
+// Garden court. The tan house is one storey with a raised stair enclosure.
+for(const id of [2355,2347,2402])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,tan=id===2355,stone=id===2402;
+  const paint=tan?0xcab393:stone?0xb69066:0xeeeade;
+  const edge=tan?0x704f39:stone?0x947452:0xd2cabc;
+  wall(b,L,w,[],paint,far);
+  const h=tan?4.7:8.1;
+  b.box('stone',-.12,w+.12,h-.28,h+.05,-.32,0,edge);
+  if(!tan)b.box('stone',0,w,3.9,4.1,-.16,0,edge);
+  if(stone){
+    b.box('stone',0,w*.47,8,10.86,-.05,4,paint);
+    b.box('plain',.72,w*.42,8.46,10.13,-.09,0,0x282728);
+    b.box('stone',-.12,w*.48,10.75,11,-.26,4,edge);
+    if(!far)for(let j=1;j<25;j++)b.face('stone',0,w,j*.31,j*.31+.012,-.024,edge);
+  }
+  for(const x of [w*.16,w*.5,w*.84])for(const y of tan?[1.4]:[1.1,4.82]){
+    const r=tan?.55:stone&&x===w*.5?1.72:w*.084;
+    const t=y+(tan?1.32:2.05);
+    b.box('stone',x-r-.1,x+r+.1,y-.1,t+.1,-.15,0,edge);
+    b.box('plain',x-r,x+r,y,t,-.19,0,stone?0x262425:0x59544a);
+    for(const a of stone?[x]:[x-r/2,x,x+r/2])
+      b.box('metal',a-.03,a+.03,y,t,-.22,-.19,stone?0x18181a:0xe0dbcc);
+    if(tan)for(let i=-9;i<=9;i++){
+      const u=i/9;
+      b.face('plain',x+r*u-.033,x+r*u+.033,t,t+.02+.49*Math.sqrt(1-u*u),-.2,0x554537);
+    }
+  }
+},e=>e.n.every(v=>v>.48)&&e.len>8];

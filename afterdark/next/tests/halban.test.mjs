@@ -456,3 +456,10 @@ test('villa row has a solid garage, clear shade bays and separate compound entra
   for(const [x,z] of [[-1158,56],[-1165,67]])assert.equal(solid(x,1,z),false);
   assert.equal(residentialYards.find(y=>y.id===2225).sides.filter(s=>s.gate).length,2);
 });
+
+test('garden forecourt stays open and surveyed gravel banks are placed once',async()=>{
+  const {HEAPS}=await import('../src/mabela/map.js');
+  for(const id of [2449,2458])assert.ok(!byId.has(id));
+  for(const [x,z] of [[-1220,110],[-1225,115]])assert.equal(solid(x,1,z),false);
+  for(const seed of [1215,1216,1217,1218])assert.equal(HEAPS.filter(h=>h[4]===seed).length,1);
+});

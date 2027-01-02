@@ -52,7 +52,7 @@ const cen = p => { let a = 0, x = 0, z = 0; for (let i = 0; i < p.length; i++) {
 /** outlines the open map draws twice, one inside another; and 1014, where the photograph shows open gravel */
 // Hut 935 is wholly inside the long shed (929).
 // Superseded by the truck apron and the service cabinet in front of Nama Majan.
-const TWICE = new Set([62, 82, 85, 625, 640, 643, 935, 1014]);
+const TWICE = new Set([2449,2458,62, 82, 85, 625, 640, 643, 935, 1014]);
 // Keep survey data intact. These small game clearances compensate for assumed
 // road widths and overlapping roof outlines. They are not survey corrections.
 // Translate whole fronts with fitted shop bays to keep the glazing aligned.
@@ -132,6 +132,10 @@ MORE.push([6991,[-1152,46,-1164,56,-1171,47,-1159,37]]);
 set('row',{floors:2,h:8.25,bare:true},6991);
 set('twin',{floors:1,h:4.65},2223);
 CUT[2273]=[-1187.7,67.9,-1183.6,72.5,-1166.2,61.6,-1172.9,54.9];
+// Garden driveway and adjoining stone villa, around 1.28 km.
+set('twin',{floors:1,h:4.7},2355);
+CUT[2347]=[-1240.6,102.8,-1248.2,109.6,-1236.6,123,-1228.9,115.9];
+CUT[2402]=[-1245,116.8,-1256,126.5,-1243,139.7,-1232.3,130];
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -221,7 +225,7 @@ for(const [key,f] of Object.entries(compounds)){
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
   const roadSide=[2228,2248,2365].includes(L.id)?sides.find(s=>s.n.every(v=>v<-.5)&&s.len>11):[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
     ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
-    : [2223,2273,2263,2206,2407,3701].includes(L.id)
+    : [2355,2347,2223,2273,2263,2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))
     : [2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
   const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
@@ -241,6 +245,7 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===2306){front.gate=[1.1,5.35];front.door=[9.2,10.4];}
   if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
   if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
+  if(L.id===2355){front.gate=[.8,5.6];front.door=[front.len-2.6,front.len-1.4];}
   if(L.id===2225){
     const second=sides.find(s=>s!==front&&s.len>16&&s.n.every(v=>v<-.5));
     if(second){second.gate=[1,5.4];second.door=[7,8.2];}
@@ -248,7 +253,7 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===2261){front.gate=[.9,5.6];front.door=[10,11.2];}
   if(L.id===2099){front.gate=[4.1,8.5];front.door=[2,3.1];}
   if(L.id===3614){front.gate=[1.6,6.3];front.door=[7.1,8.3];}
-  const h=1.75+(L.id%5)*.09;
+  const h=L.id===2355?2.45:1.75+(L.id%5)*.09;
   ring(p,h);
   residentialYards.push({L,id:L.id,h,sides,open:false});
 }

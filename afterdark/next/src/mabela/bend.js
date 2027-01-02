@@ -4,8 +4,23 @@ import * as THREE from "three";
 
 const iron=0x494947, ivory=0xd7cfba;
 const shades=[[-1000,-18,.91,2.12],[-1013,-8,.87,2.12],[-1047.5,-40.5,Math.PI/4,3.8],[-1086,-16,.77,2.1],[-1090,4,.77,2.1]];
+const garden=[[-1233,124,.77,2.6]];
+export function gardenCourt(b){
+  canopies(b,garden);
+  b.at(place(-1236,0,139,.77));
+  for(const u of [-.6,0,.6])b.box('plain',u-.08,u+.08,0,.14,-.52,.52,0x92734d);
+  for(let i=0;i<9;i++)b.box('stone',-.78,.78,.14+i*.092,.225+i*.092,-.56,.56,i%2?0xc2ad88:0xd4c097);
+  for(const u of [-.42,.42])b.box('metal',u-.02,u+.02,.12,.98,-.57,.57,iron);
+  b.at(place(-1221,0,123,.77));
+  b.flat('pave',-3,3,-9,5,.032,0xc7b6a0);
+  b.at(place(-1221,0,131,.77));
+  b.box('metal',-.54,.54,0,1.65,-.32,.32,0xcac8bb);
+  b.box('metal',-.56,.56,0,.32,-.35,.35,0x998f82);
+  b.box('metal',-.03,.03,.35,1.62,.32,.34,iron);
+  b.at(null);
+}
 const rose=[[-1158,56,.89,2.7],[-1165,67,.89,2.9]];
-export const shadeFeet=[...shades,...rose].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
+export const shadeFeet=[...shades,...rose,...garden].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
   [-2.7,2.7].map(v=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)])));
 
 export function roseShades(b){canopies(b,rose);b.at(null)}
