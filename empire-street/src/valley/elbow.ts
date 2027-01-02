@@ -2,7 +2,7 @@ import type { Pose } from '../gfx/characters';
 
 /** How close two people get to each other, middle to middle, and to somebody on a seat. */
 const ROOM = 0.64, SEATED = 0.5, MOST = 1, LOOK = 1.5, BRUSH = 0.5, CELL = 2.5;
-interface Body { x: number; y: number; z: number; /** Where their own errand puts them, without the step aside. */ bx: number; bz: number; ox: number; oz: number; ry: number; walking: boolean; fixed: boolean; seated: boolean; seen: number; side: number; stepped: number; id: number; led?: Body; guest?: boolean }
+interface Body { x: number; y: number; z: number; /** Where their own errand puts them, without the step aside. */ bx: number; bz: number; ox: number; oz: number; ry: number; walking: boolean; fixed: boolean; seated: boolean; seen: number; side: number; stepped: number; id: number; led?: Body; guest?: boolean; /** Seconds left of having been brushed past, and whom by. */ nudge?: number }
 type At = { x: number; y: number; z: number };
 
 /**
@@ -17,6 +17,8 @@ export class Elbow {
   private pair = { x: 0, z: 0 };
   /** While friends and the player are drawn: others walk round them, they go exactly where they are steered. */
   steady = false;
+  /** Whoever brushed past somebody last, at the height of their eyes. */
+  private passer = { x: 0, y: 0, z: 0 };
   constructor(private clear: (x: number, z: number, x1: number, z1: number, y: number) => boolean, private rise: (x: number, z: number, x1: number, z1: number, y: number) => number) {}
 
   private key(x: number, z: number) { return Math.floor(x / CELL) * 4099 + Math.floor(z / CELL); }
@@ -24,6 +26,7 @@ export class Elbow {
   begin(dt: number) {
     this.frame++; this.dt = Math.min(0.1, dt); this.cells.clear(); this.led = undefined;
     for (const [look, b] of this.bodies) {
+      if (b.nudge) b.nudge = Math.max(0, b.nudge - this.dt);
       if (b.seen < this.frame - 1) { if (b.seen < this.frame - 90) this.bodies.delete(look); continue; }
       const k = this.key(b.x, b.z), list = this.cells.get(k); if (list) list.push(b); else this.cells.set(k, [b]);
     }
@@ -89,6 +92,8 @@ export class Elbow {
     const gone = Math.hypot(nx - ox, nz - oz) / Math.max(0.001, this.dt), moved = fresh ? 0 : gone;
     this.shift(at, nx, nz); b = this.note(look, at, ry, pose, nx, nz, fixed, seated); b.led = undefined; b.walking = walking; b.stepped += (moved - b.stepped) * 0.25;
     b.guest = this.steady; if (pose.link === -1) this.led = b;
+    // Brushed past: a start and a glance at whoever it was, and then a smile.
+    if (b.nudge && !this.steady) { const start = b.nudge > 1.5; pose = { ...pose, lookAt: this.passer, mood: start ? 'surprise' : 'happiness', moodK: start ? 0.8 : 0.6 * Math.min(1, b.nudge) }; }
     // The feet go with it: a shuffle, and not a slide.
     if (!walking && b.stepped > 0.12) return { ...pose, stride: Math.min(0.5, b.stepped), phase: pose.phase + this.frame * this.dt * 5 };
     return pose;
@@ -97,8 +102,9 @@ export class Elbow {
   brush(x: number, y: number, z: number, vx: number, vz: number): { x: number; z: number } | undefined {
     const out = this.pair; out.x = out.z = 0; const v = Math.hypot(vx, vz), X = Math.floor(x / CELL), Z = Math.floor(z / CELL);
     for (let i = X - 1; i <= X + 1; i++) for (let j = Z - 1; j <= Z + 1; j++) for (const o of this.cells.get(i * 4099 + j) ?? []) {
-      if (o.guest || o.seated || Math.abs(o.y - y) > 0.8) continue;
+      if (o.guest || Math.abs(o.y - y) > 0.8) continue;
       const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz); if (d >= BRUSH || d < 0.001) continue;
+      if (v > 0.001) { o.nudge = o.nudge ? Math.max(o.nudge, Math.min(1.5, o.nudge + 0.1)) : 2.3; this.passer.x = x; this.passer.y = y + 1.35; this.passer.z = z; }
       const k = (BRUSH - d) * 0.5; out.x += dx / d * k; out.z += dz / d * k;
       // Walking right at somebody, they slip by on the side that is nearer.
       const on = v > 0.001 ? -(dx * vx + dz * vz) / (d * v) : 0; if (on > 0.2) { const side = (dx * vz - dz * vx) >= 0 ? 1 : -1, t = Math.min(v, 0.06) * on * 0.8; out.x += vz / v * side * t; out.z -= vx / v * side * t; }

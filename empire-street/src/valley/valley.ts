@@ -813,7 +813,7 @@ export class Valley {
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     this.visits.view(dt, !stage.chase, stage.yaw);
-    sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7;
+    sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7; sight.leaves.value = Math.max(sight.radius.value, 1.5);
     this.scenery.flock.reach = 1 + 0.75 * Math.round(stage.vista * 8) / 8;
     this.scenery.flock.update(stage.camera, p.x, p.z);
     this.grass.mesh.visible = !this.airport.away; if (this.grass.mesh.visible) this.grass.update(p.x, p.z);

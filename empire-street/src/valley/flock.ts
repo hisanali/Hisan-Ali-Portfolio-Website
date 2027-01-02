@@ -11,7 +11,7 @@ import { AJAR_CUT, AJAR_IS, AJAR_PARS, AJAR_VERT, ajar } from './ajar';
 import { AIR_PARS, AIR_UNIFORMS, CLOUD_SHADE, GUST, snowOn } from './air';
 
 /** Whatever stands between the lens and the player is thinned out, so the player is never lost. */
-export const sight = { eye: { value: new THREE.Vector3() }, who: { value: new THREE.Vector3() }, radius: { value: 0 } };
+export const sight = { eye: { value: new THREE.Vector3() }, who: { value: new THREE.Vector3() }, radius: { value: 0 }, /** Leaves open wider than walls do: a crown between the lens and the player hides the whole of them. */ leaves: { value: 0 } };
 
 /**
  * How much of a dot is there, given how far it is from an edge that fades. Every dot is made of four parts, and the
@@ -65,7 +65,7 @@ function flockMaterial(sway: number) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, alphaToCoverage: true });
   mat.customProgramCacheKey = () => 'valley-flock-' + (sway > 0);
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS, ...(sway > 0 ? {} : ajar) });
+    Object.assign(shader.uniforms, { uEye: sight.eye, uWho: sight.who, uSight: sway > 0 ? sight.leaves : sight.radius, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS, ...(sway > 0 ? {} : ajar) });
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN;\n' + (sway > 0 ? 'varying vec4 vLeaf;\n' : 'varying vec4 vSkin;\n');
     shader.vertexShader = vary + (sway > 0 ? '' : AJAR_VERT) + BAND_PARS + 'uniform float uBreeze, uGust; uniform vec3 uWho;\n' + GUST + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
