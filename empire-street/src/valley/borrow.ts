@@ -1,6 +1,7 @@
 // Every vehicle in the valley can be driven. This finds whichever one the player is standing beside or
 // waving at, takes it out of whatever was looking after it, and hands it over with its driver, if it has one.
 
+import type { Garage } from './garage';
 import type * as THREE from 'three';
 import type { Traffic, Car } from './traffic';
 import type { CarParks } from './carparks';
@@ -35,7 +36,7 @@ export interface Ride {
   take(): void;
 }
 interface Stroller { who: Actor; way: { x: number; z: number }[]; wait: number; aside?: boolean; age: number }
-interface Works { traffic: Traffic; parks: CarParks; rescue: Rescue; transit: Transit; port: Port; shops: Shops; gardens: Garden[]; flock: Flock; solids: Solids; net: Network; items: ItemPool; ground(x: number, z: number): number }
+interface Works { traffic: Traffic; parks: CarParks; garage: Garage; rescue: Rescue; transit: Transit; port: Port; shops: Shops; gardens: Garden[]; flock: Flock; solids: Solids; net: Network; items: ItemPool; ground(x: number, z: number): number }
 
 /** Metres from the bodywork within which a standing vehicle can be got into, and a passing one waved down. */
 export const REACH = 1.7, HAIL = 3.4;
@@ -77,7 +78,7 @@ export class Borrow {
       }
     };
     cars(w.traffic.cars, true, c => { if (c.role === 'bus' || c.role === 'taxi') w.transit.lent(c); w.traffic.whisk(c); });
-    cars(w.traffic.parked, false, c => { if (!w.parks.release(c)) w.rescue.lend(c); });
+    cars(w.traffic.parked, false, c => { if (!w.garage.release(c) && !w.parks.release(c)) w.rescue.lend(c); });
     for (const g of w.gardens) if (g.car && g.parked !== undefined) {
       const o = g.car; if (Math.hypot(o.x - p.x, o.z - p.z) > 6) continue;
       const rot = g.facing!, d = gap({ x: o.x, z: o.z, rot }, 0.95, 2.05), y = w.ground(o.x, o.z); if (d > STROLL || Math.abs(y - p.y) > 1.6) continue;

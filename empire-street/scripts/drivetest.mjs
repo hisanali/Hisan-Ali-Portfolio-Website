@@ -194,7 +194,7 @@ const parts = {
       const v = __valley, P = v.player, out = [], all = v.traffic.parked.filter(c => c.off);
       for (const c of all) {
         const kind = v.borrow.kindOf(c), at = c.x.toFixed(0) + ',' + c.z.toFixed(0); let label, far;
-        for (const w of [-1, 1]) for (const u of [0, -0.7, 0.7]) { if (label) continue; beside(c, u, w * ((c.box?.hd ?? 2.1) + 2.3)); step(0.05); if (v.ride?.key === c) label = v.handyLabel; }
+        for (const w of [-1, 1]) for (const u of [0, -0.7, 0.7]) { if (label) continue; beside(c, u, w * ((c.box?.hd ?? 2.1) + 2.3)); P.y = c.y ?? P.y; step(0.05); if (v.ride?.key === c) label = v.handyLabel; }
         if (label) {
           v.useVehicle(); let t = 0; while (t++ < 1200 && !(v.atWheel?.driving && !v.boarding && !v.waiting)) step(1 / 60);
           const w = v.atWheel; if (w?.driving) { const x = w.x, z = w.z, old = v.input.update; v.input.update = () => {}; far = 0; for (const y of [1, -1]) { v.input.x = 0; v.input.y = y; step(1.5); far = Math.max(far, Math.hypot(w.x - x, w.z - z)); } v.input.y = 0; v.input.braking = true; step(1.2); v.input.braking = false; v.input.update = old; v.useVehicle(); t = 0; while (t++ < 700 && (v.boarding || P.carSeat)) step(1 / 60);  for (const o of v.borrowed.splice(0)) o.mesh.removeFromParent(); }
@@ -244,6 +244,8 @@ const parts = {
           const w = v.atWheel; if (!w?.driving || (w === was && v.borrowed.length === before)) continue;
           const x = w.x, z = w.z, old = v.input.update; v.input.update = () => {}; let far = 0; for (const y of [1, -1]) { v.input.x = 0; v.input.y = y; step(2); far = Math.max(far, Math.hypot(w.x - x, w.z - z)); } v.input.y = 0; v.input.braking = true; step(1.5); v.input.braking = false; v.input.update = old;
           v.useVehicle(); t = 0; while (t++ < 600 && (v.boarding || P.carSeat)) step(1 / 60);
+          // Boxed in by the traffic round it: take the next one.
+          if (far < 2 && tries < 12 && T.cars.some(o => o !== c && Math.hypot(o.x - x, o.z - z) < 10)) continue;
           list[name] = { label, kind: w.kind, far: +far.toFixed(1), out: !P.carSeat }; return;
         } while (++tries < 14); list[name] = { missing: true, label };
       };
@@ -251,7 +253,7 @@ const parts = {
       take('driveway', () => { const g = v.borrow.w.gardens.find(g => g.car && g.parked !== undefined); return g && { x: g.car.x, z: g.car.z, rot: g.facing }; });
       const road = kind => () => T.cars.filter(c => c.kind === kind && !c.turn && !c.errand && (kind === 'bus' || kind === 'taxi' || !c.role)).sort((a, b) => a.v - b.v)[0];
       for (const k of ['car', 'taxi', 'pickup', 'van', 'truck', 'bus']) take(k, road(k));
-      take('parked', () => T.parked.find(c => c.off && !c.role));
+      take('parked', () => T.parked.find(c => c.off && !c.role && Math.abs(c.y - v.terrain.ground(c.x, c.z)) < 1));
       return list;
     });
     for (const [name, q] of Object.entries(r)) check(!q.missing && q.far > 2 && q.out, `${name}: ${q.missing ? 'none could be taken' + (q.label ? ` (${q.label})` : '') : `"${q.label}", drove ${q.far} m, got out`}`);

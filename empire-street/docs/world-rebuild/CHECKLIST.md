@@ -801,3 +801,20 @@ Asked for: "inside the train, the tunnel inside is not feeling good and it is in
 - [x] The eye stays inside the vault; the views from above look along the train underground.
 - [x] `valley rail` checks all of that in both directions.
 - [ ] Not tried on a real phone or iPad.
+
+Published: main merge `155bbc88f`, Cloudflare production run 53238042308, all 45 live files the same as the build.
+
+## Version 0.77: the airport outside, with underground and rooftop parking
+
+Asked for: "Airport exterior need to be more real and nice ..including underground and top parking."
+
+- [x] Terminal redrawn (`src/valley/terminal.ts`): long curved roof, steel trees, glass hall, canopy, doors in a stone portal, letters and signs. The steel trees are solid.
+- [x] The same front with the roof garden open.
+- [x] New control tower with its beacon on top; its foot goes into the slope.
+- [x] Skyline Parking: underground floor, roof deck, ramps, lift, marked bays, cars to take on both floors.
+- [x] Fixed on the way: a player saved underground came back on the roof, and a car saved underground came back on the street.
+- [x] The pillars underground stand between the cars, not at the mouth of a bay, where a car backing out askew was caught by one (found by `drive bays`).
+- [x] `valley garage` drives down, up, round and out, takes the lift, takes cars on both floors, saves and reloads.
+- [ ] Not tried on a real phone or iPad.
+- Known and older than this version: a queue of a few cars on Orchard Street can wait a little over 45 s (`valley traffic`, 1 run in 4 on 0.76 and on 0.77), and once in seven runs of `valley rescue` a rescue vehicle was held for 80 s.
+- The windows upstairs in the terminal are still small panes on the inside.

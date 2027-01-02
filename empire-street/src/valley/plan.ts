@@ -243,6 +243,7 @@ export const DISTRICTS: DistrictPlan[] = [
 export interface PadPlan { key: string; x: number; z: number; w: number; d: number; rot: number; y: number }
 export const PADS: PadPlan[] = [
   { key: 'runway', x: 300, z: 40, w: 52, d: 252, rot: 0, y: 4.5 },
+  { key: 'garage', x: 230.5, z: -1, w: 31, d: 46, rot: 0, y: 4.62 },
   { key: 'terminal', x: 260, z: 34, w: 36, d: 96, rot: 0, y: 4.5 },
   { key: 'lookout', x: -56, z: -300, w: 30, d: 12, rot: 0, y: 57.5 },
   { key: 'green', x: 161, z: -122.5, w: 25, d: 15, rot: 0, y: 14.3 },

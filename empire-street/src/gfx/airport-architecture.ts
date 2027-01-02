@@ -16,7 +16,8 @@ export function wingBadge(b:Builder,x:number,y:number,z:number,s:number){
   b.pop();
 }
 
-export function airfieldBuildings(scene:Scene,b:Builder,glow:Builder,x:number,z:number){
+export function airfieldBuildings(scene:Scene,b:Builder,glow:Builder,x:number,z:number,tower=true){
+  if(tower){
   b.push(x,0,z);
   // Fluted signal tower and a walk-around gallery below the glazed cab.
   b.cyl(2.3,2.7,1.3,petrol,0,-.16,0);
@@ -41,6 +42,7 @@ export function airfieldBuildings(scene:Scene,b:Builder,glow:Builder,x:number,z:
   b.cyl(.07,.14,1.91,ink,0,19.77,0);
   b.pop();
   glow.cyl(2.55,2.52,.145,0xffdc98,x,16.65,z);
+  }
   const hx=x+26,hz=z-1;
   b.push(hx,0,hz);
   // Bowstring roof with exposed metal seams and split sliding doors.
