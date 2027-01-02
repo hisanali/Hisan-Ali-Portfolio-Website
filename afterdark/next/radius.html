@@ -24,7 +24,7 @@ main{position:relative;overflow:hidden;background:#e4dbc7;color:#153839}canvas{w
 <main><canvas aria-label="North-up map of Al Ma’bela"></canvas><div><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Reset map">⌂</button></div>
 <nav><strong id="selected">Bella Bathwares</strong><a id="street" target="_blank" rel="noopener">Street View ↗</a><a id="play" href="mabela.html?radius=5">Start here →</a></nav></main>
 <script type="module">
-import {field} from './assets/mabela-fronts.js';
+import {field,wallTarget} from './assets/mabela-fronts.js';
 const $=id=>document.getElementById(id),c=document.querySelector('canvas'),g=c.getContext('2d');
 const {buildings,roads,ways,places,entries,core,labels,access,aims,obstructed}=await (await fetch('assets/mabela-5km.json')).json();
 const u=Math.sin(21.35*Math.PI/180),v=Math.cos(21.35*Math.PI/180);
@@ -61,7 +61,9 @@ function choose(p,focus=true){
  $('selected').textContent=(hidden?'Limited view · ':'')+p.name;
  $('play').href='mabela.html?radius=5'+(p.plot!=null?'&plot='+p.plot:p.id<0?'':'&pin='+p.id);
  const [a,b]=rotate(access[p.plot]||entries[p.id]||[-4,-28]);
- $('street').href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+(23.649679-b/110900)+','+(58.0934382+a/(111320*Math.cos(23.649679*Math.PI/180)))+'&heading='+((360+Math.atan2(p.a-a,b-p.b)*180/Math.PI)%360);
+ const hit=labels.find(([i])=>i===p.id);
+ const [u,v]=hit&&field[p.id]?.end?rotate(wallTarget(p.id,buildings[hit[1]][1],hit[2])):[p.a,p.b];
+ $('street').href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+(23.649679-b/110900)+','+(58.0934382+a/(111320*Math.cos(23.649679*Math.PI/180)))+'&heading='+((360+Math.atan2(u-a,b-v)*180/Math.PI)%360);
  if(focus){X=p.a;Y=p.b;zoom=Math.max(zoom,17)}
  draw();for(const el of $('list').children)el.setAttribute('aria-pressed',el.dataset.id==p.id)
 }

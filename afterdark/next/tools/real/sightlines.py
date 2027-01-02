@@ -97,6 +97,17 @@ if 41 not in reviewed:
     d['labels'].append([41, 595, 1])
 d['entries'][41] = [1476, 1122.8, 1.5526]
 d['entries'][306] = [1548.1, 1027.2, 3.1299]
+# July 2024 frontages, anchored by observed direction and footprint edge.
+runs = [
+    (80,2953,2),(44,1040,1),(222,22,25),(39,380,3),(165,1726,1),
+    (167,24,17),(500,2040,1),(456,78,7),(457,118,0),(415,628,6),
+    (511,860,5),(88,314,0),(206,130,0),(207,130,0),(109,201,0),
+    (356,3255,0),(355,3255,0),(119,114,4),(385,255,2),(371,1238,3),
+    (87,174,4),(350,62,15),(192,3674,0),(57,1165,0),(27,226,0)
+]
+for pin, lot, edge in runs:
+    if pin not in reviewed:
+        d['labels'].append([pin,lot,edge])
 d['aims'] = aims
 d['obstructed'] = blocked
 path.write_text(json.dumps(d, separators=(',', ':'), ensure_ascii=False))

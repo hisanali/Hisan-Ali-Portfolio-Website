@@ -33,6 +33,8 @@ function lettering(world){
     observed.set(j+':'+edge,pin);
     if(height)lot[0]=height;
     const type=survey5.places[pin][3];
+    const {start,end}=field[pin];
+    let bay=0;
     for(const [name,ar,bg,ink,sub] of [...signs].reverse()){
       const x=slot%4*512,y=Math.floor(slot++/4)*64;
       g.fillStyle='#'+bg;g.fillRect(x,y,512,64);
@@ -47,11 +49,14 @@ function lettering(world){
       if(ar)g.fillText(ar,x+394,mid,213);
       if(sub){
         if(style==='safa')g.fillStyle='#237649';
+        if(style==='paints')g.fillStyle='#293677';
         g.font='bold 17px Arial';g.fillText(sub,x+256,y+52,482);
       }
       const sides=lot[4]??=new Map();
       const list=sides.get(edge)||[];
-      list.push({name,type,style,uv:[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/c.width,1-v/c.height])});
+      const step=(end-start)/signs.length;
+      const from=start+step*bay++,to=from+step;
+      list.push({name,type,style,from,to,uv:[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/c.width,1-v/c.height])});
       sides.set(edge,list);
     }
   }
@@ -156,6 +161,70 @@ function shutter(b,a,e,h){
   b.box('metal',a,e,.03,h,-.19,0,0x979897,'s');
   for(let y=.24;y<h;y+=.21)b.face('metal',a,e,y,y+.027,-.2,0x676867);
   b.face('metal',a,e,.03,.14,-.21,0x484848);
+}
+// In a continuous workshop block only the photographed bays get lettering.
+function workshopRow(b,l,h,front){
+  const high=front[0].style==='hyper',service=front[0].style==='service';
+  const top=high?h-.4:service?5.65:Math.min(h-.16,4.32);
+  const sill=high?top-2:service?3.92:top-1.43;
+  b.flat('pave',0,l,-1.55,0,.044,0xc9bead);
+  if(service)b.face('metal',0,l,.08,h,-.04,0x393b42);
+  if(high){
+    b.face('wall',0,l,.08,h,-.042,0xeae8df);
+    b.face('wall',2,l-2,.11,sill,-.09,0x344969);
+    for(let x=2;x<l-2;x+=1.46)b.face('metal',x,x+.05,.13,sill,-.14,0xa6a9ac);
+    for(let y=1.4;y<sill;y+=1.45)b.face('metal',2,l-2,y,y+.05,-.14,0x929594);
+    b.box('metal',6,l-6,3.56,4.08,-1.44,0,0xdad8cc);
+    for(const x of [6,l-6.5])b.box('wall',x,x+.5,.05,3.6,-.74,0,0xeae6df);
+    b.pane(6.55,l-6.55,.12,3.53,-.23,2,4,4);
+  }
+  let cursor=0;
+  for(const {from,to,uv,style,name} of [...front].sort((a,b)=>a.from-b.from)){
+    const a=from,e=Math.min(l,to);
+    // Continue the row beyond the confirmed sign without inventing a tenant.
+    if(!high&&a-cursor>3)plainBays(b,cursor,a);
+    cursor=e;
+    b.box('metal',a,e,sill,top,-.33,0,0xbdb8b0,'s');
+    b.face('surveySign',a+.04,e-.04,sill+.035,top-.04,-.35,0xffffff,uv);
+    if(high)continue;
+    const paint=style==='paints',glass=style==='shops';
+    const count=paint?4:Math.max(1,Math.round((e-a)/(glass?3.2:5)));
+    for(let i=0;i<count;i++){
+      const x=a+(e-a)*i/count,r=a+(e-a)*(i+1)/count;
+      if(paint&&!i){
+        b.face('metal',x,r,.05,1.88,-.18,0x243c9a);
+        for(let t=x;t<r;t+=.16)b.face('metal',t,t+.022,.06,1.87,-.21,0x536cc3);
+      }else if(glass){
+        b.pane(x+.14,r-.12,.11,sill,-.1,2,i,name==='GROCERY STORE'?4:1);
+        b.face('metal',(x+r)/2-.034,(x+r)/2+.034,.12,sill,-.16,0xc2bcb2);
+      }else if(style==='roller'||paint||style==='tyreBay'){
+        shutter(b,x+.16,r-.16,sill);
+      }else{
+        b.face('wall',x,r,.04,sill,-.11,0x232328);
+        b.face('metal',x,r,sill-.26,sill,-.16,0x898886);
+        b.flat('stone',x,r,-1.55,0,.06,0x807970);
+        for(let k=x+.34;k<r-.4;k+=1.1)b.face('metal',k,k+.64,sill-.55,sill-.49,-.13,0xdedccf);
+      }
+      b.box('wall',x,x+.16,.06,sill,-.24,0,paint?0xb4473e:service?0x9e9da0:0xdad2c7);
+      if(style==='tyreBay')for(let j=0;j<4;j++)b.cyl('wall',x+.6,.05+j*.22,-.83,.38,.38,.21,16,0x28272a);
+    }
+  }
+  if(!high&&l-cursor>3)plainBays(b,cursor,l);
+}
+function plainBays(b,a,e){
+  const n=Math.max(1,Math.round((e-a)/5));
+  for(let i=0;i<n;i++)shutter(b,a+(e-a)*i/n+.16,a+(e-a)*(i+1)/n-.16,2.76);
+}
+function motorGlass(b,l,h){
+  b.face('wall',0,l,.09,h,-.05,0x263342);
+  for(let x=0;x<l-.03;x+=1.5)b.face('metal',x,x+.035,.1,h,-.08,0x686f76);
+  for(let y=1.5;y<h;y+=1.5)b.face('metal',0,l,y,y+.035,-.08,0x707378);
+  b.box('stone',l*.31,l*.53,.08,6.7,-.31,0,0x9b968d);
+  b.box('metal',l*.54,l*.65,3.3,h,-.27,0,0x3a3b3b);
+  for(let y=3.4;y<h;y+=.14)b.face('metal',l*.54,l*.65,y,y+.035,-.3,0x909294);
+  b.pane(l*.54,l*.65,.12,3.3,-.21,0,1);
+  b.box('metal',l*.53,l*.66,3.1,3.31,-1.45,0,0xd5d4cc);
+  b.flat('stone',0,l,-1.8,0,.08,0x97918a);
 }
 function shopfront(b,l,list,h){
   const width=l/list.length;
@@ -321,7 +390,11 @@ function block(b,[h,p,kind,seed,sides]){
       dealership(b,l,h,i,dealer);
       continue;
     }
-    if(front){
+    if(pin===222){motorGlass(b,l,h);continue}
+    if(front&&Number.isFinite(front[0].from)){
+      workshopRow(b,l,h,front);
+      if(['hyper','service'].includes(front[0].style)||h<6)continue;
+    }else if(front){
       shopfront(b,l,front,h);
       if(['motor','danube','redglass','safa','blue'].includes(front[0].style))continue;
     }

@@ -101,3 +101,71 @@ export const field={
   553:row(jun,8.2,'cafe',[['ALSEDRAH REEF','ريف السدرة','1c2522','8dbc54'],['COFFEE','مقهى','322621','e8c588'],['RESTAURANT','مطعم','444144','ed5a42','OMANI FOOD']]),
   547:row(jun,4.6,'stripe',[['مشاوي شاورما بيتزا','','222327','fdda59','فطائر عصائر'],['KINGS BARBER','الملوك للحلاقة','171717','adcf52'],['KARAK TEA','شاي كرك','edeae1','bd4325']])
 };
+
+// Visible wall runs. start and end are metres along the outside edge.
+// Listings point towards an observed row, sometimes under a different trading name.
+// Keep separate units on a shared wall within their own measured span.
+const run=(height,start,end,style,signs,note='',date=jul)=>({
+  ...row(date,height,style,signs,note),start,end
+});
+Object.assign(field,{
+  80:run(5,1,24,'roller',[
+    ['AUTO ELECTRICIAN','كهربائي سيارات','343332','ffffef'],
+    ['USED SPARE PARTS','قطع غيار مستعملة','f0ece3','88382e'],
+    ['MAXIMUM SPEED','السرعة القصوى','272730','f6dc70','AUTO ELECTRICIAN & AC REPAIR'],
+    ['AUTO ELECTRICAL REPAIR','','293e87','f9d56d']]),
+  44:run(5.6,0,16,'paints',[
+    ['BEST WISHES LLC','الأماني الجميلة','f5f2e9','b13931','WHOLESALE OF PAINTS    AUTO PAINTS    VEHICLE PAINTING']]),
+  222:run(10.8,0,32.9,'reflective',[],
+    'Dark blue curtain wall with stone centre and a recessed grille. Upper lettering not confirmed.'),
+  39:run(10.6,0,21.9,'hyper',[
+    ['AL FAYHA','الفيحاء','f5f3eb','255837','HYPERMARKET']]),
+  165:run(5,2,17.55,'roller',[
+    ['AL MANAR','المنار','272626','e4d5a9'],['AUTO GLASS','لزجاج السيارات','222228','e09831']]),
+  167:run(4.8,44,58,'openBay',[
+    ['AL ASSAF','العساف','f7f6f2','324c90','AUTO REPAIR AND USED SPARE PARTS']]),
+  500:run(11.5,0,18.6,'shops',[
+    ['CARPENTRY WORKSHOP','ورشة نجارة','eabe68','433c77'],['GROCERY','بقالة','f5f0e6','437344']]),
+  456:run(15,8,40,'roller',[
+    ['SPARKZONE','سبارك زون','57544e','ece7df'],['SPARKZONE','سبارك زون','57544e','ece7df'],
+    ['EASY WAY FIRST','','363436','ecce66','SALE OF WORKSHOP EQUIPMENT']]),
+  457:run(11.8,19,44,'shops',[
+    ['COFFEE SHOP','مقهى','923625','ffda79'],['GROCERY STORE','بقالة','a64f22','fdda6a'],['TOP COLOURS','','f0e7db','963e36']]),
+  415:run(12,35,44,'tyreBay',[['SALE OF TYRE','للإطارات','a53029','f2eee6']]),
+  511:run(6,0,19,'openBay',[
+    ['ALUMINIUM WORKSHOP','','242529','ebd692'],['AUTOTRONIX','','222227','f3f0ee','GARAGE']]),
+  88:run(8.1,24,53,'roller',[
+    ['FISCO','','e6e3dc','385389'],['REPAIR & ALIGNMENT','إصلاح الإطارات','1f3972','eee19a'],
+    ['KITCHENS','مطابخ','d5d0bb','a23e39']]),
+  206:run(7.7,32,41,'openBay',[['AL MAZEN','','ecebe9','3a448a','REPAIR & AUTO ELECTRICIAN CAR AXLE']]),
+  207:run(7.7,22,31.8,'openBay',[['AUTO RADIATORS','إصلاح السيارات','a2382b','f4eada','AUTO MECHANIC REPAIR    AUTO EXHAUST REPAIR']]),
+  109:run(9.2,21,41,'shops',[
+    ['AL MADINA','المدينة','e2d9c9','973e36'],['PALACE KITCHEN','قصر المطبخ','302528','f8c474']]),
+  356:run(8.1,27,36.7,'shops',[['BARBER SHOP','محل حلاقة','342c23','fff0b5']]),
+  355:run(8.1,10,26.9,'roller',[
+    ['STEEL WORKSHOP','ورشة حدادة','b13225','f3dec1'],['BARBER SHOP','محل حلاقة','ede7dc','262945']]),
+  119:run(8.3,4,31.6,'openBay',[
+    ['PAINTS','دهانات','6b312b','ece1ca'],['INSTALLATION OF GLASS PANELS','تركيب الألواح الزجاجية','30281f','e9cc73'],
+    ['CARPENTRY WORKSHOP','ورشة نجارة','383831','f2dc66'],['CARPENTRY WORKSHOP','ورشة نجارة','efefed','944331']]),
+  385:run(10,29,46,'shops',[
+    ['GRILL','مشاوي','242324','fbefdb'],['SWEET SHAWARMA','شاورما','45302d','ffeddb']]),
+  371:run(7.1,4,36,'service',[
+    ['JETOUR','','333539','f5f2e9','SERVICE CENTER'],['TYREPLUS','تاير بلس','699c41','ffffff'],['MICHELIN','','253a8a','ffffff']]),
+  87:run(5,1,22,'roller',[
+    ['STEEL WORKSHOP','ورشة حدادة','c5c3bb','a0392c'],['ALUMINIUM WORKSHOP','ورشة ألمنيوم','262428','f1ebe0','UPVC']]),
+  350:run(8.5,30,53,'shops',[
+    ['AUTO SPARE PARTS','قطع الغيار','252632','ffdb68'],['RESTAURANT','مطعم','253930','92c274']]),
+  192:run(12,6,32,'openBay',[
+    ['Unimoni','','343371','ffffff'],['CARS & VEHICLES REPAIRING','إصلاح المركبات','b63935','fff8ef'],['SADAF','صدف','ece4dd','973f37']]),
+  57:run(8,32,54,'openBay',[
+    ['CAR AXLE & BRAKE REPAIR','إصلاح محاور وفرامل','293e70','ffffff'],['SPARE PARTS','قطع غيار','f3f2eb','38365f']]),
+  27:run(9,22,41,'shops',[
+    ['BRAKE REPAIR','إصلاح محاور وفرامل','e7e1d8','953c34'],['GENUINE PARTS','قطع غيار أصلية','283773','f5f1e5']])
+});
+
+// The camera should look at the photographed unit within a multi-tenant block.
+export function wallTarget(i,p,k){
+  const [x,z]=p[k],[a,b]=p[(k+1)%p.length],row=field[i];
+  const t=row?.end?(row.start+row.end)/(2*Math.hypot(a-x,b-z)):.5;
+  return [x+(a-x)*t,z+(b-z)*t];
+}

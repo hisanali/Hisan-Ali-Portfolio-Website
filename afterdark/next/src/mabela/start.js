@@ -1,4 +1,5 @@
 // Al Ma'bela: where you begin, where the car stands, and how the sun lies over streets that do not run north and south.
+import {wallTarget} from '../../assets/mabela-fronts.js';
 import { ROOMS } from './lots.js';
 // The optional Halban start faces the open path between the two staircase displays.
 // The default and the player's home car remain at Bella.
@@ -27,8 +28,7 @@ function arrive(){
   const label=data.labels.find(([pin])=>pin===id);
   if(label){
     const [,j,k]=label,p=data.buildings[j][1];
-    const [l,m]=p[k],[r,n]=p[(k+1)%p.length];
-    u=(l+r)/2;v=(m+n)/2;
+    [u,v]=wallTarget(id,p,k);
   }
   return [x,z,Math.atan2(u-x,v-z)];
 }

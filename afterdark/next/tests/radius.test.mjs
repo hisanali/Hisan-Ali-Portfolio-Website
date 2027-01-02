@@ -79,3 +79,19 @@ test('alternate aim points are on the selected footprint and never marked obstru
     }),key);
   }
 });
+
+test('shared workshop runs fit their walls, do not overlap and aim inside each unit',async()=>{
+  const {field,wallTarget}=await import('../assets/mabela-fronts.js');
+  const used=new Map();
+  for(const [id,j,k] of d.labels){
+    const {start,end}=field[id];
+    if(end==null)continue;
+    const p=d.buildings[j][1],[x,z]=p[k],[u,v]=p[(k+1)%p.length];
+    assert.ok(start>=0&&start<end&&end<=Math.hypot(u-x,v-z),String(id));
+    const [a,b]=wallTarget(id,p,k);
+    assert.ok(Math.abs(Math.hypot(a-x,b-z)-(start+end)/2)<.001);
+    const key=j+':'+k,spans=used.get(key)||[];
+    assert.ok(spans.every(([l,r])=>end<=l||start>=r));
+    spans.push([start,end]);used.set(key,spans);
+  }
+});

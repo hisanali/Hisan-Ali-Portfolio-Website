@@ -116,3 +116,32 @@ if(survey5){
   for(const [i,x] of [1451,1454,1464,1467,1471,1477,1480].entries())
     YARDCARS.push([x,1110-(x-1460)*.052,Math.PI+.052,i===2?'suv':'sedan',[SIL,WHT,WHT,SIL,INK,WHT,STEEL][i]]);
 }
+
+// Forecourt occupancy approximated from the photographed parking rows.
+// Along-wall offsets leave gaps for the entrances. Check the actual collision map
+// before adding vehicles so lane and player access survive survey revisions.
+if(survey5){
+  const offsets={
+    80:[2,5.3,8.4,12.1,16,23],44:[12,21],222:[3,8,21,25,30],
+    39:[2,5,16,20],165:[3,7,14],167:[44,48,55],500:[17],
+    456:[10,17,23,37],457:[21,24,31,39],415:[31,47],511:[1.8,21],
+    88:[21,35,46],206:[35,40],207:[22],109:[20,25,34,39],
+    356:[30],355:[14,18,24],119:[5,28],385:[30,42],
+    371:[5,9,27,34],87:[20],350:[31,39,45],192:[11,26,30],
+    57:[33,45,52],27:[20,30,42]
+  };
+  for(const [id,j,k] of survey5.labels){
+    if(!offsets[id])continue;
+    const p=survey5.buildings[j][1],[a,b]=p[k],[c,d]=p[(k+1)%p.length];
+    const length=hyp(c-a,d-b),dx=(c-a)/length,dz=(d-b)/length;
+    for(const [n,t] of offsets[id].entries()){
+      const x=a+t*dx+5.4*dz,z=b+t*dz-5.4*dx;
+      if(hyp(x-HOME[0],z-HOME[1])<6||YARDCARS.some(([u,v])=>hyp(x-u,z-v)<2.95))continue;
+      if([-1.65,0,1.65].some(r=>{
+        const X=x+r*dz,Z=z-r*dx,[u,v]=collide(X,Z,1.13);
+        return near(X,Z).d<1.15||hyp(u-X,v-Z)>.001;
+      }))continue;
+      YARDCARS.push([x,z,Math.atan2(-dz,dx)+(n%4===2?PI:0),n%4===1?'suv':'sedan',[WHT,SIL,INK,STEEL,WHT,NAVY][n]]);
+    }
+  }
+}
