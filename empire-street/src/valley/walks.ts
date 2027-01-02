@@ -123,7 +123,7 @@ export class Walks {
     const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 0.3)); let px = ax, pz = az;
     for (let i = 0; i <= n; i++) {
       const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
-      if (!this.open(x, z, 0.24) || !this.terrain.canStep(px, pz, x, z)) return false;
+      if (!this.open(x, z, 0.24) || !this.terrain.canStep(px, pz, x, z, false, true)) return false;
       if (dry) { const q = this.net.query(x, z, true); if (q && q.kerb < -0.05) return false; }
       px = x; pz = z;
     }
@@ -185,7 +185,7 @@ export class Walks {
       for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) {
         if ((!du && !dv) || u + du < 0 || v + dv < 0 || u + du >= n || v + dv >= n) continue;
         const j = i + du + dv * n; if (done[j]) continue; const c = cost[i] + G * (du && dv ? 1.414 : 1); if (c >= cost[j]) continue;
-        const q = at(j); if (j !== to && !free(j, q)) continue; if (!this.terrain.canStep(p.x, p.z, q.x, q.z)) continue;
+        const q = at(j); if (j !== to && !free(j, q)) continue; if (!this.terrain.canStep(p.x, p.z, q.x, q.z, false, true)) continue;
         cost[j] = c; via[j] = i; put(j, c);
       }
     }

@@ -1,8 +1,9 @@
 // Turned rectangles that nobody can pass: buildings, trunks, benches, rails and parked or moving cars.
 
 import type { AABB } from '../world/nav';
+import { level } from './garage-plan';
 
-export interface Solid { x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean; /** Low enough to be hopped over: a garden fence, a hedge, a holding wall. */ low?: boolean; /** A customer's vehicle at a shop. */ caller?: boolean }
+export interface Solid { /** Somebody on foot goes over or through this one: steps, or a house with its door open. */ walk?: boolean; /** The steps before a front door: where they end, and what keeps cars off them. */ porch?: { end: number; step?: Solid }; x: number; z: number; hw: number; hd: number; c: number; s: number; r: number; tall: boolean; /** Low enough to be hopped over: a garden fence, a hedge, a holding wall. */ low?: boolean; /** Only for those who stand higher than this, or lower than that. */ lo?: number; hi?: number; /** A door that is open just now. */ open?: boolean; /** A customer's vehicle at a shop. */ caller?: boolean }
 export const solid = (x: number, z: number, hw: number, hd: number, rot = 0, tall = false): Solid =>
   ({ x, z, hw, hd, c: Math.cos(rot), s: Math.sin(rot), r: Math.hypot(hw, hd), tall });
 
@@ -59,6 +60,8 @@ export function wayOut(a: Solid, b: Solid): { x: number; z: number; deep: number
 }
 
 export class Solids {
+  /** Asking for somebody on their own two feet. */
+  afoot = false;
   private cells = new Map<number, Solid[]>();
   readonly all: Solid[] = [];
   add(o: Solid) {
@@ -76,12 +79,14 @@ export class Solids {
     for (const list of this.cells.values()) { const k = list.indexOf(o); if (k >= 0) list.splice(k, 1); }
   }
   private found: Solid[] = [];
+  /** In the car park a parapet on the roof is nothing to whoever is two floors below it. */
+  private away(o: Solid) { return !!o.open || this.afoot && !!o.walk || o.lo !== undefined && level.y < o.lo || o.hi !== undefined && level.y > o.hi; }
   near(x: number, z: number, r: number) {
     const out = this.found;
     out.length = 0;
     for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++)
       for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++)
-        for (const o of this.cells.get(key(cx, cz)) ?? []) if (!out.includes(o)) out.push(o);
+        for (const o of this.cells.get(key(cx, cz)) ?? []) if (!out.includes(o) && !this.away(o)) out.push(o);
     return out;
   }
   push(p: { x: number; z: number }, r: number) {

@@ -400,6 +400,8 @@ export class Life {
   private stand(x: number, z: number, hard: boolean) { const q = this.net.query(x, z, true); return !(q && q.kerb < (hard ? -1.1 : 0.1)) && this.walks.open(x, z, 0.26); }
 
   // ---- drawing -------------------------------------------------------------------------------------
+  /** A front door that stands open for real. */
+  ajar?: (x: number, z: number) => boolean;
   private o3 = new THREE.Object3D(); private tint = new THREE.Color();
   /** How high the ground is for somebody on their way to a door: up its steps, and over the sill. */
   private floor(r: Resident) {
@@ -452,7 +454,7 @@ export class Life {
         chars.draw(cx, y, cz, r.rot, r.child, { ...pose, phase: r.phase * 1.5 + 1, link: 1, deed: 'led', deedAt: [0.27, 0.75, 0.05], groceryBasket: undefined, paperParcel: undefined, wave: undefined, umbrella: false, talk: undefined, listen: undefined, lookAt: r.mate ? this.eyes : this.up(x, y + 1.35 * r.look.scale, z, t + r.id), mood: r.mate ? 'boredom' : 'curiosity' });
       }
       const d = r.way && (r.way.length - r.run < 2.2 ? r.go.door : r.run < 1.7 ? r.from0!.door : undefined);
-      if (d && open < DOORS) {
+      if (d && open < DOORS && !this.ajar?.(d.x, d.z)) {
         // The door swings in: a slice of the hall grows from the side the hinges are on.
         const v = (r.x - d.x) * Math.sin(d.ry) + (r.z - d.z) * Math.cos(d.ry), k = Math.min(1, Math.max(0, (1.5 - v) / 0.9)), w = d.wide * 0.97 * k, o = this.o3; if (k < 0.03) continue;
         o.position.set(d.x + Math.sin(d.ry) * 0.215 - Math.cos(d.ry) * d.wide * 0.485, d.y + 0.05, d.z + Math.cos(d.ry) * 0.215 + Math.sin(d.ry) * d.wide * 0.485); o.rotation.set(0, d.ry, 0); o.scale.set(w, 2.14, 1); o.updateMatrix();

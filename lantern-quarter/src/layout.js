@@ -159,8 +159,8 @@ export const SHOPS = [
   // Needle Lane
   shop('rope2', 'rope', 'Lane Rope & Sailcloth', 'the lane ropemaker’s', 36, -6, -1, 0, 4.226, 2.57, [0.45, 1.75], 'back'),
   shop('curio2', 'curio', 'Brass & Bone, Needle Lane', 'Brass & Bone', 36, 2.449, -1, 0, 4.371, 2.72, [0.45, 1.9], 'back'),
-  shop('wicks', 'lamps', 'Oil & Wicks', 'Oil & Wicks', 36, 6.821, -1, 0, 3.979, 0.35, [1.9, 1.75], 'back', { sign: 10 }),
-  shop('rooms', 'rooms', 'Rooms by the Week', 'the lodging house', 36, 21.593, -1, 0, 3.895, 0.35, [1.88, 1.7], 'back'),
+  shop('wicks', 'lamps', 'Oil & Wicks', 'Oil & Wicks', 36, 6.821, -1, 0, 3.979, 0.35, [1.9, 1.75], 'back', { sign: 10, up: { name: 'The Puppet-Maker’s, over Oil & Wicks', short: 'the puppet-maker’s room', y: 3.4924, jet: 0.55, n: 18, go: 0.225, foot: 1.27, turns: true } }),
+  shop('rooms', 'rooms', 'Rooms by the Week', 'the lodging house', 36, 21.593, -1, 0, 3.895, 0.35, [1.88, 1.7], 'back', { up: { name: 'A Room by the Week', short: 'the lodgers’ room', y: 3.4602, jet: 0.4, n: 18, go: 0.215, foot: 1.27, turns: true } }),
   shop('bakery2', 'bakery', 'Needle Lane Bakery', 'the lane bakery', 31.5, 20.958, 1, 0, 4.684, 3.02, [0.45, 2.15], 'side'),
   shop('seed', 'seed', 'Seed & Grain', 'the seed merchant’s', 31.5, 7.553, 1, 0, 5.155, 0.4, [1.95, 2.85], 'side'),
   shop('clocks2', 'clocks', 'Clocks Mended, Needle Lane', 'the lane clock-mender’s', 31.5, 2.398, 1, 0, 3.898, 0.3, [1.82, 1.3], 'back', { x1: 3.22 }),
@@ -189,6 +189,8 @@ export const UPS = SHOPS.filter(s => s.up);
 for (const s of UPS) { const u = s.up, top = u.foot + ((u.turns ? u.n / 2 : u.n) - 1) * u.go; Object.assign(u, { z1: u.turns ? BAY.z2 : BAY.z1, mid: SILL + (u.y - SILL) / 2, key: s.key + '-up', id: 'up', shop: s, up: true, top, hi: u.turns ? BAY.lo : [top + 0.03, Math.min(top + 0.98, s.x1 - 0.06)], z: u.jet - 0.24, x0: s.x0, x1: s.x1, w: s.w, ox: s.ox, oz: s.oz, nx: s.nx, nz: s.nz, rise: (u.y - SILL) / u.n }); u.box = shopRect(s, s.x0, u.z1, s.x1, Math.max(0, u.z)); }
 /** Is someone standing at height y in the rooms above this shop, and not in the shop? */
 const over = (s, y) => y !== undefined && y > s.y + 2.2;
+/** Is this on the strip of Tallow Row, or of Needle Lane, that has rooms above the shops? Cheap enough to ask for every step. */
+export const row = x => x < -5 && x > -13 || x > 35.6 && x < 42.8;
 /** The boards or stairs of an upstairs at this point, or null. `real` gives the treads themselves and not the slope through them. */
 function storey(X, Z, y, real) {
   for (let i = 0; i < UPS.length; i++) { const s = UPS[i], u = s.up, b = u.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) continue; const [x, z] = toShop(s, X, Z); if (x < s.x0 || x > s.x1) continue;
@@ -207,23 +209,31 @@ HOUSE.box = shopRect(HOUSE, HOUSE.x0, -HOUSE.D, HOUSE.x1, HOUSE.z);
 HOUSE.st = [[9, 0], [7, 1]].map(([N, i]) => { const y0 = HOUSE.Y[i], y1 = HOUSE.Y[i + 1], go = 0.22, foot = 3.78; return { i, N, n: N * 2, y0, y1, go, foot, top: foot + (N - 1) * go, mid: (y0 + y1) / 2, rise: (y1 - y0) / (N * 2), turns: true }; });
 /** The homes off its landings, each in the terms of a shop whose street is the landing. `a`, `b`: where it starts and ends along the house. */
 export const HOMES = [['sailor', 'The Old Sailor’s Cabin', 'the sailor’s room', 1, 0.36, 2.06, 1.96], ['wash', 'The Washing Room', 'the washerwoman’s room', 1, 2.14, 6.37, 3.60], ['watch', 'The Night Watchman’s', 'the night watchman’s room', 2, 0.36, 2.06, 1.96], ['cradle', 'The Cradle Room', 'the young mother’s room', 2, 2.14, 6.37, 3.60]].map(([key, name, short, lv, a, b, e]) => ({ key, id: 'up', name, short, lv, a, b, home: true, shut: key === 'watch', ox: 16 - HOUSE.z0, oz: -1.5 + b, nx: 1, nz: 0, y: HOUSE.Y[lv] - SILL, w: b - a, x0: 0, x1: b - a, D: HOUSE.z - HOUSE.z0, door: b - e, dw: 0.92 }));
-const homeAt = (lv, x) => HOMES.find(h => h.lv === lv && (x < 2.1) === (h.a < 1));
+Object.assign(HOUSE, { homes: HOMES, foot: 3.78 });
+/** The lantern-maker's own house across the court, in the same terms: the whole ground floor is a kitchen, a room fills each floor above it, and the stair goes on up
+ *  through a little house of its own on to the roof, which is open to the sky (`open`). */
+export const WICK = { key: 'wick', id: 'tenement', name: 'The Lantern-Maker’s House', short: 'the lantern-maker’s house', ox: 11.719, oz: -18, nx: 0, nz: 1, y: 0, w: 4.281, x0: 0.16, x1: 4.12, D: 6.74, door: 0.24, dw: 0.95, inner: 0.67, hall: 9, zw: -4.62, z0: -4.92, z1: -6.74, zm: -5.845, z: 0.26, H: 2.5, Y: [SILL, 3.5716, 6.4216, 9.2916], foot: 1.62, flags: true };
+WICK.box = shopRect(WICK, WICK.x0, -WICK.D, WICK.x1, WICK.z);
+WICK.st = [[9, 0, 0.22], [7, 1, 0.28], [7, 2, 0.28]].map(([N, i, go]) => { const y0 = WICK.Y[i], y1 = WICK.Y[i + 1], foot = WICK.foot; return { i, N, n: N * 2, y0, y1, go, foot, top: foot + (N - 1) * go, mid: (y0 + y1) / 2, rise: (y1 - y0) / (N * 2), turns: true }; });
+WICK.homes = [['pastry', 'The Lantern Room', 'the lantern room', 1], ['sleepers', 'The Lantern-Maker’s Bedroom', 'the bedroom', 2], ['leads', 'The Roof over Lamp Court', 'the roof', 3]].map(([key, name, short, lv]) => ({ key, id: 'up', name, short, lv, a: WICK.x0, b: WICK.x1, home: true, shut: false, open: lv === 3, ox: WICK.ox + WICK.x1, oz: WICK.oz + WICK.z0, nx: 0, nz: -1, y: WICK.Y[lv] - SILL, w: WICK.x1 - WICK.x0, x0: 0, x1: WICK.x1 - WICK.x0, D: WICK.z - WICK.z0, door: WICK.x1 - WICK.inner - WICK.dw, dw: WICK.dw }));
+export const HOUSES = [HOUSE, WICK];
+const homeAt = (H, lv, x) => H.homes.find(h => h.lv === lv && x < h.b + 0.04) ?? H.homes.findLast(h => h.lv === lv), houseNear = (X, Z) => X > 15.7 && X < 23 && Z > -2 ? HOUSE : X > 11.7 && X < 16 && Z < -17.7 && Z > -25 ? WICK : null;
 /** What one stands on in that house at height y: [height, whose floor, is it boards], or null. */
 function houseAt(X, Z, y = 0, real = false) {
-  const H = HOUSE, b = H.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) return null; const x = Z - H.oz, z = H.ox - X;
-  if (z > H.z0) { const lv = y > H.Y[2] - 1 ? 2 : y > H.Y[1] - 1 ? 1 : 0; if (lv) return [H.Y[lv], z < H.zw ? H : homeAt(lv, x), true]; return z < 0 && (z < -FRONT ? x < H.hall : x > H.door && x < H.door + H.dw) ? [SILL, H, false] : null; }
+  const H = houseNear(X, Z); if (!H) return null; const b = H.box; if (X < b[0] || X > b[2] || Z < b[1] || Z > b[3]) return null; const [x, z] = toShop(H, X, Z);
+  if (z > H.z0) { const lv = H.Y.findLastIndex((v, i) => !i || y > v - 1); if (lv) return [H.Y[lv], z < H.zw ? H : homeAt(H, lv, x), true]; return z < 0 && (z < -FRONT ? x < H.hall : x > H.door && x < H.door + H.dw) ? [SILL, H, false] : null; }
   const back = z < H.zm; let best = null, low = null; const see = h => { if (h <= y + 0.6 && (best === null || h > best)) best = h; if (low === null || h < low) low = h; };
   for (const u of H.st) { const e = real ? 0 : u.go / 2; if (x < u.foot - e) { see(u.y0); see(u.y1); } else if (x > u.top + e) see(u.mid); else { const t = back ? x - u.foot : u.top - x, k = real ? Math.min(u.N, Math.floor(t / u.go) + 1) : t / u.go + 0.5; see((back ? u.y0 : u.mid) + u.rise * k); } }
   const h = best ?? low; return [h, H, h > 0.1];
 }
 /** The upstairs, or its stair, that this point is on. */
-export const upstairs = (X, Z, y) => X > 15.7 && X < 23 ? (y > 1.2 || Z > -1.2 && X > 20.9) && houseAt(X, Z, y)?.[2] ? HOUSE : null : X < -5 && X > -13 ? storey(X, Z, y)?.[1] ?? null : null;
+export const upstairs = (X, Z, y) => houseNear(X, Z) ? (y > 1.2 || toShop(houseNear(X, Z), X, Z)[1] < -4.9) && houseAt(X, Z, y)?.[2] ? houseNear(X, Z) : null : row(X) ? storey(X, Z, y)?.[1] ?? null : null;
 /** On such a stair: which way it climbs, and how steeply. */
-export const upFlight = (X, Z, y = 0) => { if (X > 0) { const H = HOUSE, x = Z - H.oz, z = H.ox - X; if (z > H.z0 + 0.1 || z < H.z1 - 0.1 || x < H.x0 || x > H.x1) return null; const back = z < H.zm, j = y > H.Y[2] - 0.6 ? 2 : y > H.Y[1] - 0.6 ? 1 : 0, u = H.st[x < 3.78 ? back ? j : j - 1 : back ? y > 2.7 ? 1 : 0 : y > 4.3 ? 1 : 0]; return u ? { s: H, x, u, a: Math.atan(u.rise / u.go) * (back ? 1 : -1) } : null; }
+export const upFlight = (X, Z, y = 0) => { const H = houseNear(X, Z); if (H) { const [x, z] = toShop(H, X, Z); if (z > H.z0 + 0.1 || z < H.z1 - 0.1 || x < H.x0 || x > H.x1) return null; const back = z < H.zm, j = H.Y.findLastIndex((v, i) => !i || y > v - 0.6), u = H.st[x < H.foot ? back ? j : j - 1 : H.st.findLastIndex((u, i) => !i || y > (back ? H.st[i - 1].mid + u.y0 : u.y0 + u.mid) / 2)]; return u ? { s: H, x, u, a: Math.atan(u.rise / u.go) * (back ? 1 : -1) } : null; }
   for (const s of UPS) { const [x, z] = toShop(s, X, Z), u = s.up; if (z < BAY.z0 + 0.1 && z > u.z1 - 0.1 && x > s.x0 && x < s.x1) { const back = z < BAY.zm; if (u.turns && x < u.foot && back === over(s, y)) return null; return { s, x, u, a: Math.atan(u.rise / u.go) * (u.turns && !back ? -1 : 1) }; } } return null; };
 /** The shop whose floor (doorway included) this point is on, if any. */
 export function indoors(X, Z, y) {
-  if (X < -5 && X > -13) { const u = storey(X, Z, y); if (u) return u[1]; } else if (X > 15.7 && X < 23) { const u = houseAt(X, Z, y); if (u) return u[1]; }
+  if (row(X)) { const u = storey(X, Z, y); if (u) return u[1]; } if (houseNear(X, Z)) { const u = houseAt(X, Z, y); if (u) return u[1].open ? null : u[1]; }
   if (X > 31 && Z > 40) return X < 34 && Z > 41.5 && Z < 44.05 ? GATE : null;
   if (X < -400) return X > -501.4 && X < -494.4 && Z > -16.2 && Z < -3.8 && (X < -494.8 || Z < -9.46 && Z > -10.52) ? HALL : null;
   if (X < -90.85 && X > LOFT.back && Z > 2.9 && Z < 8.4) return LODGE;
@@ -271,7 +281,7 @@ function harbour(x, z, real) {
 }
 export function zoneOf(x, z) { return downIn(x, z) ? 'down' : country(x, z) ? 'bank' : x < -30 && z < -62 ? 'drown' : x < -56 ? 'bank' : z > 56 ? 'square' : x >= 12.5 && z >= 36.5 ? 'hall' : x <= -13 && z >= 13 ? 'garden' : 'main'; }
 export function placeName(x, z, y) {
-  const shop = indoors(x, z, y); if (shop) return shop.name;
+  const shop = indoors(x, z, y) ?? (houseNear(x, z) && houseAt(x, z, y)?.[1]); if (shop) return shop.name;
   if (country(x, z)) return landName(x, z);
   if (below(x, z)) return z < -161.5 ? 'The Listening Well' : x < -62 ? 'The Under Stair' : 'The Undermarket';
   if (x < -30 && z < -60) return x < -130.9 ? 'The Sexton’s House' : x < -118 ? 'Dead Man’s Walk' : x < -113.4 && z < -137 ? 'The Bell Tower' : x < -97 ? 'The Drowned Chapel' : z < -136.9 ? 'Undertow Steps' : x < -74.9 ? 'Chapel Lane' : z < -129.9 ? 'Candle Corner' : x > -57.9 ? 'On the River' : z < -102.9 ? 'Low Water Street' : 'The Sunken Stairs';
@@ -334,7 +344,7 @@ function west(x, z) {
 /** On one of the two landing stages. */
 export const onStage = (x, z) => x > -35.09 && x < -30 && z > -6.02 && z < -3.98 || x > -78 && x < -71.91 && z > -2.02 && z < 0.02 || x > -64 && x < -57.91 && z > -97.02 && z < -94.98;
 /** Timber underfoot: the stages and the wharf. */
-export const onBoards = (x, z, y) => booth(x, z) || (x < -5 && x > -13 || x > 15.7 && x < 23) && upstairs(x, z, y) || z > 99 && (onShip(x, z) || onGang(x, z)) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
+export const onBoards = (x, z, y) => booth(x, z) || (row(x) || houseNear(x, z)) && upstairs(x, z, y) || z > 99 && (onShip(x, z) || onGang(x, z)) ? true : country(x, z) ? !!aloft(x, z) || z > -12.2 && indoors(x, z) === HALL : x > 31 && z > 41.4 ? z > DOWN.c0 && z < DOWN.c1 && x > 37 : z < -62 ? x > -63.95 && z > -136.9 || x < -118 || x < -100.5 && x > -113 || z < -102.95 && z > -129.9 : x < -77.9 && z < 60 || (x < -30.05 && z > -6.1 && z < 0.1);
 /** Heights of the iron stair and the station below it. */
 function down(x, z) {
   if (z < 44.05) return SILL;
@@ -347,7 +357,7 @@ function down(x, z) {
 /** On either flight: which way it falls and how steeply, for the camera. */
 export const downFlight = (x, z) => x > 31.9 && x < 33.6 && z > 43.6 && z < 53.2 ? 1 : x > 36.6 && x < 43.6 && z > 50.9 && z < 52.55 ? 2 : 0;
 export function heightAt(x, z, y) {
-  if (x < -5 && x > -13) { const u = storey(x, z, y); if (u) return u[0]; } else if (x > 15.7 && x < 23) { const u = houseAt(x, z, y); if (u) return u[0]; }
+  if (row(x)) { const u = storey(x, z, y); if (u) return u[0]; } if (houseNear(x, z)) { const u = houseAt(x, z, y); if (u) return u[0]; }
   if (x > 31 && downIn(x, z)) return down(x, z);
   if (x < -30) return deck.at?.(x, z) ?? west(x, z);
   if (z > 92) return harbour(x, z);
@@ -359,7 +369,7 @@ export function heightAt(x, z, y) {
 
 /** The surface a sole meets: real treads on the Bellstair, the same as heightAt elsewhere. */
 export function floorAt(x, z, y) {
-  if (x < -5 && x > -13) { const u = storey(x, z, y, true); if (u) return u[0]; } else if (x > 15.7 && x < 23) { const u = houseAt(x, z, y, true); if (u) return u[0]; }
+  if (row(x)) { const u = storey(x, z, y, true); if (u) return u[0]; } if (houseNear(x, z)) { const u = houseAt(x, z, y, true); if (u) return u[0]; }
   if (z < -18 && z > -26 && x > -5.01 && x < 5.01) return Math.min(STEPS, Math.floor((-18 - z) / 8 * STEPS) + 1) * TERRACE_Y / STEPS;
   if (x < -61.9 && x > -68 && z < -137.9 && z > -139.6) return -Math.min(UNDER.n, Math.max(0, Math.floor((x - UNDER.x0) / UNDER.go) + 1)) * -UNDER.y / UNDER.n;
   if (x > 31.9) { const f = downFlight(x, z); if (f === 1 && z > 44.05) return SILL + (DOWN.gal - SILL) * Math.min(DOWN.an, Math.max(0, Math.floor((z - DOWN.az) / DOWN.ago) + 1)) / DOWN.an; if (f === 2) return DOWN.gal + (DOWN.y - DOWN.gal) * Math.min(DOWN.bn, Math.max(0, Math.floor((x - DOWN.bx) / DOWN.bgo) + 1)) / DOWN.bn; }
@@ -408,10 +418,10 @@ export function shopCollider(s, x0, z0, x1, z1, o) { const a = fromShop(s, x0, z
 /** The whole grid cells a shop is carved out of. */
 function plot(s) { const a = fromShop(s, s.x0, s.up ? s.up.z1 : -s.D), b = fromShop(s, s.x1, 0), f = v => Math.floor(v / CELL + 1e-6) * CELL, c = v => Math.ceil(v / CELL - 1e-6) * CELL; return [f(Math.min(a[0], b[0])), f(Math.min(a[1], b[1])), c(Math.max(a[0], b[0])), c(Math.max(a[1], b[1]))]; }
 const minus = (r, q) => q[0] >= r[2] - 1e-6 || q[2] <= r[0] + 1e-6 || q[1] >= r[3] - 1e-6 || q[3] <= r[1] + 1e-6 ? [r] : [[r[0], r[1], q[0], r[3]], [q[2], r[1], r[2], r[3]], [Math.max(r[0], q[0]), r[1], Math.min(r[2], q[2]), q[1]], [Math.max(r[0], q[0]), q[3], Math.min(r[2], q[2]), r[3]]].filter(p => p[2] - p[0] > 1e-4 && p[3] - p[1] > 1e-4);
-for (const s of [...SHOPS, HOUSE]) { // and the exact walls that stand in the carved cells, less any neighbour's floor and the street
+for (const s of [...SHOPS, ...HOUSES]) { // and the exact walls that stand in the carved cells, less any neighbour's floor and the street
   const [X, Z, X1, Z1] = plot(s), p = toShop(s, X, Z), q = toShop(s, X1, Z1), l = Math.min(p[0], q[0]), r = Math.max(p[0], q[0]), b = Math.min(p[1], q[1]), e = s.door + s.dw, y = s.y;
-  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, s.up ? s.up.z1 : -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
-  if (s === HOUSE) { houseWalls(); continue; }
+  for (const c of [[l, b, s.x0, 0], [s.x1, b, r, 0], [l, b, r, s.up ? s.up.z1 : -s.D]]) { let w = c[2] - c[0] > 1e-4 && c[3] - c[1] > 1e-4 ? [shopRect(s, ...c)] : []; for (const o of SHOPS) if (o !== s) w = w.flatMap(a => minus(a, o.box)); if (s !== WICK) w = w.flatMap(a => minus(a, shopRect(WICK, WICK.x0, WICK.z1, WICK.x1, 0))); for (const o of WALK) w = w.flatMap(a => minus(a, [o.x0, o.z0, o.x1, o.z1])); for (const a of w) addCollider({ x0: a[0], z0: a[1], x1: a[2], z1: a[3] }); }
+  if (s === HOUSE) { houseWalls(); continue; } if (s === WICK) { wickWalls(); continue; }
   const u = s.up, low = u ? { y1: u.y, lv: 1, ym: y + 2.2 } : {}, high = u && { y0: u.y - 0.3, lv: 2, ym: y + 2.2 };
   shopCollider(s, s.x0, -FRONT, s.door, 0, low); shopCollider(s, e, -FRONT, s.x1, 0, low);
   shopCollider(s, s.door, -FRONT, e, 0, { y0: y + 2.2, ...u && { y1: u.y }, body: false }); shopCollider(s, s.x0, -s.D, s.x1, 0, { y0: y + 3.06, ...u && { y1: u.y }, body: false });
@@ -437,11 +447,23 @@ function houseWalls() {
     for (let i = 0; i < u.N - 1; i++) { const a = u.foot + i * u.go, r = u.top - i * u.go, ya = u.y0 + u.rise * (i + 1), yr = u.mid + u.rise * (i + 1); P(a, H.z1, a + u.go, m, { y0: ya + low, y1: ya, ...eye }); P(r - u.go, m, r, H.z0, { y0: yr + low, y1: yr, ...eye }); } }
   P(3.78, m, 3.90, H.z0, { at: [-9, 1], cam: false }); P(3.73, H.z1, 3.81, m, { at: [5.8, 99], cam: false }); // under the stair, and along the edge of the top landing
 }
+/** The same for the lantern-maker's house. */
+function wickWalls() {
+  const H = WICK, Y = H.Y, P = (x0, z0, x1, z1, o = {}) => shopCollider(H, x0, z0, x1, z1, o), eye = { body: false }, X0 = H.x0, X1 = H.x1, a = H.door, b = a + H.dw, m = H.zm, F = H.foot, last = Y.length - 1, top = Y[last] + H.H, stop = [-9, ...H.st.map(u => u.mid - 0.05), 99];
+  P(X0, -FRONT, a, 0, { at: [-9, 1.8], y1: Y[1] }); P(b, -FRONT, X1, 0, { at: [-9, 1.8], y1: Y[1] }); P(a, -FRONT, b, 0, { y0: 2.2, y1: Y[1], ...eye }); P(a, -FRONT, b, 0, { npc: true, cam: false, at: [-9, 1.8] });
+  for (let i = 1; i <= last; i++) P(X0, H.z0, X1, H.z, { y0: i > 1 ? Y[i - 1] + H.H : Y[i] - 0.28, y1: Y[i], ...eye }); P(X0, H.z1, X1, H.zw, { y0: top, y1: top + 0.4, ...eye }); // the floors, and the roof of the stair
+  P(X0, H.z, X1, 0.5, { at: [1.8, 99], y0: Y[1] - 0.3, y1: Y[last] }); P(X0, H.z, X1, 0.5, { at: [7.9, 99], y0: Y[last], y1: Y[last] + 0.86 }); // the front, and the low wall round the roof
+  for (let i = 0; i <= last; i++) { const o = { at: [stop[i], stop[i + 1]], y0: i ? Y[i] : -5, y1: i ? Y[i] + H.H + 0.3 : Y[1] }, a = i ? H.inner : H.door, b = a + H.dw; P(X0, H.z0, a, H.zw, o); P(b, H.z0, X1, H.zw, o); P(a, H.z0, b, H.zw, { y0: Y[i] + 2.2, y1: o.y1, ...eye }); P(a, H.z0, b, H.zw, { npc: true, cam: false, at: o.at }); }
+  for (const u of H.st) {
+    P(F - 0.05, m - 0.045, u.top + 0.06, m + 0.045, { cam: false, at: [u.i ? u.y0 + 0.11 : -9, u.i < last - 1 ? u.y1 + 0.11 : 99] }); const low = u.i ? -0.30 : -9; P(u.top, H.z1, X1, H.z0, { y0: u.i ? u.mid - 0.24 : -5, y1: u.mid, ...eye }); P(X0, H.z1, F, H.z0, { y0: u.y1 - 0.24, y1: u.y1, ...eye });
+    for (let i = 0; i < u.N - 1; i++) { const p = F + i * u.go, r = u.top - i * u.go, ya = u.y0 + u.rise * (i + 1), yr = u.mid + u.rise * (i + 1); P(p, H.z1, p + u.go, m, { y0: ya + low, y1: ya, ...eye }); P(r - u.go, m, r, H.z0, { y0: yr + low, y1: yr, ...eye }); } }
+  P(F, m, F + 0.12, H.z0, { at: [-9, 1], cam: false }); P(F - 0.05, H.z1, F + 0.03, m, { at: [Y[last] - 0.7, 99], cam: false });
+}
 // Solid mass = everything not walkable, greedily merged into boxes near the walkable edge.
 {
   const solid = new Uint8Array(GW * GH);
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) solid[j * GW + i] = open[j * GW + i] || country(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) ? 0 : isWater(GX0 + (i + 0.5) * CELL, GZ0 + (j + 0.5) * CELL) && !ROCK.some(b => GX0 + (i + 0.5) * CELL > b[0] && GX0 + (i + 0.5) * CELL < b[2] && GZ0 + (j + 0.5) * CELL > b[1] && GZ0 + (j + 0.5) * CELL < b[3]) ? 2 : 1;
-  for (const s of [...SHOPS, HOUSE]) { const [X, Z, X1, Z1] = plot(s); for (let j = Math.floor((Z - GZ0) / CELL); j * CELL + GZ0 < Z1; j++) for (let i = Math.floor((X - GX0) / CELL); i * CELL + GX0 < X1; i++) { const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL; if (x > X && x < X1 && z > Z && z < Z1) solid[j * GW + i] = 0; } }
+  for (const s of [...SHOPS, ...HOUSES]) { const [X, Z, X1, Z1] = plot(s); for (let j = Math.floor((Z - GZ0) / CELL); j * CELL + GZ0 < Z1; j++) for (let i = Math.floor((X - GX0) / CELL); i * CELL + GX0 < X1; i++) { const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL; if (x > X && x < X1 && z > Z && z < Z1) solid[j * GW + i] = 0; } }
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
     const kind = solid[j * GW + i]; if (!kind) continue;
     let w = 1; while (i + w < GW && solid[j * GW + i + w] === kind) w++;

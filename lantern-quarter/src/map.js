@@ -1,12 +1,12 @@
 // The courier's map: drawn from the same rectangles the walls and paths are built from.
-import { rng, BRIDGE, CANAL, DOWN, DROWNED, downIn, LODGE, SHOPS, UNDER, WALK, fromShop, HOUSE, vault } from './layout.js';
+import { rng, BRIDGE, CANAL, DOWN, DROWNED, downIn, LODGE, SHOPS, UNDER, WALK, fromShop, HOUSE, WICK, vault } from './layout.js';
 import { CLEARING, CROSS, FIELDS, LANE, PLACE, FORK, GARAGE, HOME, INN, MERE, MILL, SPAN, STABLE, STAND, TIED, ground, road, streamX, wood } from './land.js';
 import { COFFEE, FLOWERS } from './squarefolk.js';
 import { BENCHES, GARDEN, LAMPS, SCALE } from './places.js';
 
 const NAMES = [['Tallow Row', -3.6, 26, 1], ['Lamp Court', 0, -7.4], ['Slackwater', -23, -4.6], ['Bellstair Terrace', 0, -36.5], ['Needle Lane', 25.4, 27.7], ['Weighhouse', 22, 38.9], ['Market', 22, 51.9], ['Halfmoon Garden', -21.5, 38.4], ['Heron Bridge', -20.4, 17], ['Far Bank', -83, 4.4, 1], ['Boatshed', -83.2, -21.8, 1], ['Inn', -91.8, -4], ['Room', -93.1, 5.5], ['Stable', -100.6, 27.5, 1], ['Horse', -101.6, 13.2], ['Cart', -99.6, -12.6], ['Motor House', -98.6, -32.2], ['The Night Road', -109.2, -8, 1], ['The Toll Road', -109.2, 65, 1], ['Ferry', -53, -9], ['Saltgate', 0, 52.2], ['Clock Square', 0.4, 63.3], ['The Old Harbour', 4, 106], ['The Amber Tern', -25.5, 113.5, 1], ['Toll Street', -22.4, 76], ['Drowned Quarter', -56, -29, 1], ['The Long Bridge', -56, 69.3], ['Bridge Foot', -92, 84.6]];
 /** The river is drawn narrower than it is, so the far bank fits on the sheet. */
-const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -85, X1 = 42.5, Z0 = -47, Z1 = 139;
+const SHIFT = 27, fold = x => x > -34 ? x : x < -72 ? x + SHIFT : -34 + (x + 34) * (38 - SHIFT) / 38, X0 = -85, X1 = 43.2, Z0 = -47, Z1 = 139;
 const under = r => r.own && r.x0 > 30.9 && r.z0 > 41, UP = WALK.filter(r => !under(r)); // what lies under the city, and what does not
 export const MAP_W = X1 - X0, MAP_H = Z1 - Z0;
 /** s = pixels per metre; o: { player:[x,z,yaw], goal:[x,z], kept:Set, route:[[x,z]..] } */
@@ -37,7 +37,7 @@ export function drawMap(cv, s, o = {}) {
     dot(0, 76, 1.7, '#8f8164'); dot(0, 76, 0.8, '#ffc845'); dot(COFFEE.x + 3.4, COFFEE.z + 1.8, 0.9, '#7a3a1c'); dot(FLOWERS.x, FLOWERS.z, 0.9, '#a6485a');
     const [x, z] = [9.5, 85.5]; g.fillStyle = '#6e5a44'; box(x - 3.1, z - 3.1, x + 3.1, z + 3.1); dot(x, z, 2.3, '#f0e2c6'); g.strokeStyle = '#20180c'; g.lineWidth = Math.max(1.4, s * 0.3); g.beginPath(); g.moveTo(X(x), Z(z - 1.6)); g.lineTo(X(x), Z(z)); g.lineTo(X(x + 1.1), Z(z + 0.6)); g.stroke(); }
   // a small lit doorway for every shop that can be walked into
-  for (const q of [...SHOPS, HOUSE, LODGE, [-88, -2.75], [-88, 0.3], [31, 42.5], [-100.5, 21.6], [-494.4, -10]]) { const [x, z] = q.id ? fromShop(q, q.door + q.dw / 2, 0) : q, k = Math.max(2.3, s * 0.55), ax = !q.id || Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
+  for (const q of [...SHOPS, HOUSE, WICK, LODGE, [-88, -2.75], [-88, 0.3], [31, 42.5], [-100.5, 21.6], [-494.4, -10]]) { const [x, z] = q.id ? fromShop(q, q.door + q.dw / 2, 0) : q, k = Math.max(2.3, s * 0.55), ax = !q.id || Math.abs(q.nx) > 0.5; g.fillStyle = '#ffc845'; g.strokeStyle = '#3a2408'; g.lineWidth = 1; g.beginPath(); g.rect(X(x) - (ax ? k * 0.7 : k), Z(z) - (ax ? k : k * 0.7), ax ? k * 1.4 : k * 2, ax ? k * 2 : k * 1.4); g.fill(); g.stroke(); }
   { // the old station, under the city: dashed, like anything one cannot see from the street
     const D = DOWN; g.save(); g.setLineDash([5, 4]); g.strokeStyle = '#d9a860'; g.lineWidth = 1.5; g.strokeRect(X(31.5), Z(41.5), 2.5 * s, 13 * s); g.beginPath(); g.moveTo(X(X1), Z(D.z0)); g.lineTo(X(D.x0), Z(D.z0)); g.lineTo(X(D.x0), Z(D.z1)); g.lineTo(X(X1), Z(D.z1)); g.stroke(); g.setLineDash([]); g.translate(X(36.3), Z(41.2)); g.rotate(-Math.PI / 2); const f = Math.max(11, s * 1.75) * 0.92; g.font = `600 ${f}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd27a'; g.fillText('Downmarket', 0, 0); g.restore(); }
   if (o.route) { g.strokeStyle = '#a63f26'; g.lineWidth = Math.max(2, s * 0.35); g.setLineDash([s, s * 0.7]); g.beginPath(); for (const [x, z] of o.route) g.lineTo(X(x), Z(z)); g.stroke(); g.setLineDash([]); }

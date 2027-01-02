@@ -158,6 +158,11 @@ export class Sound {
   coin() { this.play('coin', 0.5); }
   /** A small struck bowl, tuned. */
   note(f, dur, vol, pos) { this.play('bowl', vol, { rate: f / 276, dur, pos, bus: pos ? this.street : null }); }
+  /** One button of a concertina: two brass reeds a hair apart, as long as it is held. f in hertz. */
+  reed(f, dur, vol, pos) {
+    const ac = this.ac; if (!ac) return; if (!this.buf.reed) { const n = ac.sampleRate * 2.4 | 0, b = this.buf.reed = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), A = [0, 1, 0.52, 0.40, 0.20, 0.17, 0.08, 0.07, 0.03, 0.025], w = Math.PI * 2 * 330 / ac.sampleRate; for (let i = 0; i < n; i++) { const t = i / ac.sampleRate, e = Math.min(1, t / 0.07), up = e * e * (3 - 2 * e) * Math.min(1, (2.4 - t) / 0.3); let s = 0; for (let k = 1; k < A.length; k++) s += A[k] * (k > 3 ? up : 1) * (Math.sin(w * k * i) + 0.7 * Math.sin(w * k * 1.0022 * i + k)); d[i] = s * up * 0.20; } }
+    this.play('reed', vol, { rate: f / 330, dur, pos, bus: this.street, wet: 0.8 });
+  }
   drop() { this.play('drip', 0.5); this.play('splash', 0.25, { at: 0.05 }); }
   knock() { this.play('knock', 0.8, { rate: 0.6 }); }
   chime() { this.note(587, 1.4, 0.32); setTimeout(() => this.note(880, 2.0, 0.26), 130); }

@@ -1,10 +1,10 @@
 // The rebuilt city: the shared road graph, the land beneath it, the towns on it, and getting about.
-//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic transit carparks rescue shops floors home gardens park coast mountain airport rail port life air map screen save)
+//   npm run dev, then npm run test:valley        (add a word to run one part: plan land town drive ride walk traffic transit carparks garage rescue shops floors home gardens park coast mountain airport rail port life air map screen save)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.env.ES_URL || 'http://localhost:5183/', only = process.argv.slice(2).filter(a => !a.startsWith('-'));
-const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'rescue', 'shops', 'jams', 'floors', 'home', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
+const PARTS = ['plan', 'falls', 'land', 'town', 'drive', 'ride', 'walk', 'traffic', 'transit', 'carparks', 'garage', 'rescue', 'shops', 'jams', 'floors', 'home', 'visits', 'gardens', 'park', 'coast', 'mountain', 'airport', 'rail', 'port', 'life', 'air', 'map', 'screen', 'save', 'spawn'], odd = only.filter(a => !/^\dof\d$/.test(a) && !PARTS.includes(a));
 // A name that matches nothing would otherwise run nothing, and pass.
 assert.ok(!odd.length, `no such part: ${odd}; choose from ${PARTS.join(' ')}`);
 // Each part has a browser of its own: one that has already drawn a dozen worlds in software stops loading new ones.
@@ -406,7 +406,7 @@ try {
       const prev = C.state.map(q => q.way);
       for (let i = 0; i < 2400; i++) {
         sim(0.2); C.state.forEach((q, k) => { if (q.way && q.way !== prev[k]) { (ways[q.id] ??= {})[q.way] = (ways[q.id][q.way] ?? 0) + 1; } prev[k] = q.way; out.stuck = Math.max(out.stuck, q.stuck); });
-        for (const c of T.parked) { if (c.role === 'rescue') continue; for (const o of [...T.cars, ...T.parked]) if (o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 7) { const d = deep(o.box, c.box); if (d > 0.12) hits.set([c.id, o.id].sort().join('-'), `${d.toFixed(2)} m, ${c.kind} and ${o.kind} at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); } for (const w of v.scenery.solids.near(c.x, c.z, 4)) if (deep(w, c.box) > 0.05) hits.set('wall ' + c.id, `${c.kind} and a wall at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); }
+        for (const c of T.parked) { if (c.role === 'rescue') continue; for (const o of [...T.cars, ...T.parked]) if (o !== c && Math.abs(o.y - c.y) < 2 && Math.hypot(o.x - c.x, o.z - c.z) < 7) { const d = deep(o.box, c.box); if (d > 0.12) hits.set([c.id, o.id].sort().join('-'), `${d.toFixed(2)} m, ${c.kind} and ${o.kind} at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); } for (const w of v.scenery.solids.near(c.x, c.z, 4)) if (deep(w, c.box) > 0.05) hits.set('wall ' + c.id, `${c.kind} and a wall at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); }
       }
       out.ways = ways; out.hits = [...hits.values()]; out.idle = parks.filter(q => !ways[q.id]?.out || !ways[q.id]?.pull).map(q => q.id); out.came = Object.values(ways).reduce((n, w) => n + (w.in ?? 0), 0);
       // The player's own car goes in, into a bay, and fits all the way.
@@ -420,6 +420,79 @@ try {
     await page.close();
   }
 
+  if (want('garage')) {
+    console.log('Skyline Parking');
+    const page = await open('&at=232,20'); await page.evaluate(steer);
+    const r = await page.evaluate(() => {
+      const v = __valley, P = v.player, out = { legs: [], falls: [], camera: 0, jump: 0, lift: [], feet: [] };
+      let was = null;
+      const see = where => { const c = P.carSeat ? v.car : P, e = v.stage.camera.position; if (was && Math.abs(c.y - was) > 0.3) out.falls.push(`${where} ${was.toFixed(2)}>${c.y.toFixed(2)} at ${c.x.toFixed(1)},${c.z.toFixed(1)}`); was = c.y; };
+      const look = y => { v.draw(1 / 30, 33); const e = v.stage.camera.position, inside = e.x > 216.3 && e.x < 244.7 && e.z > -23.7 && e.z < 13; if (y < 2 && !(e.x < 226.3 && e.z > -12) && (!inside || e.y > 4.4 || e.y < 0.95)) out.camera++; };
+      const onFoot = (x, z, t = 12) => { const o = { place: { toWorld: q => q, toLocal: q => q }, floor: 0 }; for (let i = 0; i < t * 2; i++) { walk(o, x, z, 0.5, 0.2, true); see('foot'); if (Math.hypot(P.x - x, P.z - z) < 0.25) break; } const d = Math.hypot(P.x - x, P.z - z); return d < 0.5; };
+      /** Drive by wheel and pedals along these points, and stop at the last. */
+      const drive = (name, pts) => {
+        const c = v.car, pedals = { steer: 0, gas: false, brake: false }, steering = v.input.update; Object.defineProperty(v.input, 'pedals', { get: () => pedals, set: () => {}, configurable: true }); let t = 0, n = 0, slow = 0; v.input.update = () => {}; was = c.y;
+        for (; n < pts.length && t < 70; t += 1 / 30) {
+          const [x, z] = pts[n], last = n === pts.length - 1, d = Math.hypot(x - c.x, z - c.z); if (d < (last ? 1 : 2.2)) { n++; continue; }
+          const want = Math.atan2(x - c.x, z - c.z), err = Math.atan2(Math.sin(want - c.rot), Math.cos(want - c.rot));
+          pedals.steer = Math.max(-1, Math.min(1, -err * 2)); const top = Math.abs(err) > 0.5 || last && d < 5 ? 2 : 5; pedals.gas = c.speed < top; pedals.brake = c.speed > top + 1.5;
+          v.advance(1 / 30); see(name); if (Math.abs(c.speed) < 0.1) slow += 1 / 30; if (Math.round(t * 30) % 25 === 0) look(c.y);
+        }
+        pedals.gas = false; pedals.brake = true; pedals.steer = 0; for (let i = 0; i < 40 && c.speed > 0.05; i++) v.advance(1 / 30); delete v.input.pedals; v.input.pedals = undefined; v.input.update = steering;
+        out.legs.push({ name, done: n === pts.length, x: +c.x.toFixed(1), y: +c.y.toFixed(2), z: +c.z.toFixed(1), slow: +slow.toFixed(1), t: +t.toFixed(0), hit: c.hits ?? 0 });
+      };
+      const c = v.fleet[0]; window.step = sim;
+      const board = () => { v.getIn(c); for (let i = 0; i < 300 && (v.boarding || !P.carSeat); i++) v.advance(1 / 30); sim(0.3); };
+      const off = () => { v.useVehicle(); for (let i = 0; i < 300 && (v.boarding || P.carSeat); i++) v.advance(1 / 30); sim(0.3); };
+      c.stand(223.6, 23, Math.PI, 4.6); put(221.5, 24.5); sim(0.5); board(); out.seat = P.carSeat; Object.assign(c, { x: 223.6, z: 19, rot: Math.PI }); sim(0.1);
+      const turn = [[223.6, 12], [223.6, 0], [223.6, -12], [226.5, -16], [232, -16.5], [235.3, -12]], lane = [235.3, 0];
+      drive('down', [...turn, lane, [235.3, 6]]); out.below = +c.y.toFixed(2);
+      off(); out.out = !P.carSeat; out.stood = +P.y.toFixed(2);
+      // To the lift, by the doors towards the cars, and up to the street.
+      const floors = [], ride = (i, name) => {
+        was = P.y; const ok = onFoot(242.5, 9.2); sim(3); const inn = onFoot(242.5, 12.3); sim(0.3); const pick = v.garage.choices(P); if (!pick) { out.lift.push(`${name}: no choice at ${P.x.toFixed(1)},${P.z.toFixed(1)}`); return; }
+        v.draw(1 / 30, 33); const label = pick[i].label, shown = v.carButton.textContent; (i ? v.toggleBike : v.useVehicle).call(v); let t = 0; for (; t < 25 && (v.garage.moving || t < 0.5); t += 1 / 30) { v.advance(1 / 30); see('lift'); }
+        sim(2); floors.push(`${label}|${shown.trim()} ${P.y.toFixed(2)} in ${t.toFixed(0)}s ${ok && inn}`);
+      };
+      ride(0, 'below'); out.roofOut = onFoot(242.5, 8.6) && +P.y.toFixed(2);
+      ride(0, 'roof'); out.streetOut = onFoot(242.5, 16.2) && +P.y.toFixed(2); out.floors = floors;
+      // From the street beside the house nobody is moved to another floor.
+      was = null; c.stand(223.6, 23, Math.PI, 4.6); put(221.5, 24.5); P.y = 4.6; sim(0.5); board(); Object.assign(c, { x: 218.7, z: 19, rot: Math.PI }); sim(0.1);
+      drive('up', [[218.7, 12], [218.7, 0], [218.7, -12], [222, -17], [231, -17], [235.3, -12], lane, [235.3, 6]]);
+      off(); out.roofStood = +P.y.toFixed(2); board();
+      drive('round', [[235.3, 9], [233.5, 11.5]]);
+      // And out again the way it came, down to the street.
+      Object.assign(c, { x: 235.3, z: 2, rot: Math.PI, y: 9.3 }); sim(0.1); drive('out', [[235.3, -12], [231, -17], [222, -17], [218.7, -12], [218.7, 0], [218.7, 12], [218.7, 19]]);
+      // A car that stands there can be taken, on each floor, driven out of its bay and left.
+      off(); out.taken = {};
+      for (const [name, y] of [['below', 0.9], ['roof', 9.3]]) {
+        put(235.3, 2); P.y = y; was = null; sim(0.6); const here = v.traffic.parked.filter(o => o.x > 216 && o.x < 245 && Math.abs(o.y - y) < 0.5 && Math.hypot(o.x - 235, o.z) < 30), got = []; let tried = 0;
+        for (const o of here.slice(0, 2)) {
+          tried++; const s = Math.sin(o.rot), k = Math.cos(o.rot), w = o.box.hw + 0.7; put(o.x + k * w, o.z - s * w); P.y = y; sim(0.4); const label = v.carButton.textContent; v.useVehicle(); for (let i = 0; i < 360 && (v.boarding || !P.carSeat); i++) v.advance(1 / 30);
+          if (!P.carSeat) { got.push(`not in ${o.x.toFixed(0)},${o.z.toFixed(0)} ${v.handyLabel}`); continue; }
+          const m = v.car, z = m.z, x = m.x, out2 = Math.sin(m.rot) * (x < 235 ? 1 : -1) > 0;
+          Object.defineProperty(v.input, 'pedals', { get: () => ({ steer: 0, gas: out2, brake: !out2 }), set: () => {}, configurable: true }); for (let i = 0; i < 60; i++) { v.advance(1 / 30); see('back'); } delete v.input.pedals; v.input.pedals = undefined;
+          const moved = Math.hypot(m.x - x, m.z - z); for (let i = 0; i < 60; i++) v.advance(1 / 30); off(); got.push(moved > 2 && Math.abs(m.y - y) < 0.05 && Math.abs(P.y - y) < 0.05 ? 1 : `moved ${moved.toFixed(1)} y ${m.y.toFixed(1)} me ${P.y.toFixed(1)}`);
+        }
+        out.taken[name] = `${here.length} ${got}`;
+      }
+      // Left under the ground overnight.
+      put(235.3, 2); P.y = 0.9; sim(0.3); Object.assign(c, { x: 242, z: -1.8, rot: Math.PI / 2, y: 0.9 }); delete v.persist; v.persist(); out.saved = [P.y, c.y];
+      return out;
+    });
+    await page.goto(new URL('?world=valley&quiet&quickdoors&day', url).href, { timeout: 120000 }); await page.waitForFunction(() => window.__valley?.frames.count > 1, null, { timeout: 120000 });
+    const back = await page.evaluate(() => { const v = __valley; v.stop(); for (let i = 0; i < 60; i++) v.advance(1 / 30); return { x: v.player.x, y: v.player.y, z: v.player.z, car: v.fleet[0].y }; });
+    const leg = n => r.legs.find(l => l.name === n), ok = n => leg(n).done && leg(n).slow < 1;
+    check(ok('down') && r.below === 0.9, `a car drives in, down the ramp and under the ground ${JSON.stringify(leg('down'))}`);
+    check(ok('up') && leg('up').y === 9.3 && ok('round'), `and up the other ramp to the roof ${JSON.stringify(leg('up'))}`);
+    check(ok('out') && leg('out').y < 4.9, `and out to the street again ${JSON.stringify(leg('out'))}`);
+    check(!r.falls.length, `nobody falls or jumps from floor to floor ${r.falls.slice(0, 4)}`);
+    check(!r.camera, `the camera stays below the ceiling and within the walls (${r.camera} times not)`);
+    check(!r.lift.length && r.floors.length === 2 && r.floors.every(f => f.endsWith('true')) && r.roofOut === 9.3 && r.streetOut > 4.6, `the lift goes up from the cars to the roof, and down to the street ${r.floors} ${r.lift}`);
+    check(/^[1-9]\d* 1,1$/.test(r.taken.below) && /^[1-9]\d* 1,1$/.test(r.taken.roof), `the cars that stand there can be taken, on both floors ${JSON.stringify(r.taken)}`);
+    check(Math.abs(back.y - 0.9) < 0.05 && Math.abs(back.car - 0.9) < 0.05 && Math.hypot(back.x - 235.3, back.z - 2) < 0.6, `whoever stops under the ground is there again next time, and so is the car ${JSON.stringify(back)} left at ${r.saved}`);
+    await page.close();
+  }
   if (want('rescue')) {
     console.log('Valley Rescue');
     const page = await open('&at=87,41'); await page.evaluate(steer);
@@ -635,6 +708,45 @@ try {
     await page.close();
   }
 
+  if (want('visits')) {
+    console.log('Calling on the neighbours');
+    const half = async k => {
+      const page = await open(); await page.evaluate(steer);
+      const r = await page.evaluate(k => {
+        const v = __valley, V = v.visits, P = v.player, out = { total: V.count, seen: 0, shut: [], stuck: [], leftIn: [], jolts: [], lens: [], seats: [], bare: [], buttons: [], lines: {} };
+        V.plans.forEach((p, i) => {
+          if (i % 2 !== k) return; out.seen++;
+          const lot = { place: p.place, floor: p.y }, a = p.place.toWorld({ x: p.door, z: p.foot + 0.8 }), here = () => p.place.toLocal(P); put(a.x, a.z); P.y = v.terrain.ground(a.x, a.z); sim(0.4);
+          let y = P.y, jolt = 0, in_ = 0; const step = v.advance; v.advance = dt => { step.call(v, dt); jolt = Math.max(jolt, Math.abs(P.y - y)); y = P.y; };
+          const filmed = i % 14 < 2, lens = () => { if (!filmed) return; v.draw(1 / 30, 33); const c = v.stage.camera.position, q = p.place.toLocal(c), s = p.shape; if (q.z < s.z1 && (q.x < s.x0 || q.x > s.x1 || q.z < s.z0 || c.y > p.y + 0.12 + s.high || c.y < p.y + 0.12)) out.lens.push(`${p.n}: ${q.x.toFixed(2)},${(c.y - p.y).toFixed(2)},${q.z.toFixed(2)}`); };
+          if (filmed) { v.draw(0.3, 33); for (let n = 0; n < 12; n++) v.draw(0.1, 33); const plain = v.advance; let n = 0; v.advance = dt => { plain.call(v, dt); if (n++ % 2) v.draw(1 / 15, 33); if (V.inside && V.now.plan === p && here().z < p.face - 0.5) in_ += dt; if (in_ > 0.5 && n % 2) lens(); }; }
+          walk(lot, p.door, p.face - 0.9, 9, 0.16, true); sim(0.1);
+          if (!V.inside || V.now.plan !== p) { out.stuck.push(`${p.n} at ${here().z.toFixed(1)} of ${p.face.toFixed(1)}`); v.advance = step; return; }
+          const room = V.now.room; out.lines[room.line] = 1; if (!room.seats.length || room.solid.length < 6) out.bare.push(p.n);
+          if (filmed && !v.bikeButton.hidden) out.buttons.push(p.n);
+          walk(lot, p.door, p.face - 1.35, 3, 0.16, true); // as far in as the door needs to shut, in every house
+          const far = here(); let shut = false; for (let i = 0; i < 60 && !shut; i++) { v.advance(1 / 30); shut = V.swing === 0; } if (!V.inside) out.leftIn.push(p.n);
+          // Each seat is tried from where it was left free, by walking no further than a step.
+          const q = V.now.perches[0]; v.advance = step; if (q) { put(q.x + Math.sin(q.ry) * 0.5, q.z + Math.cos(q.ry) * 0.5); sim(0.1); if (!v.seats.sit()) out.seats.push(p.n); else { sim(1); v.seats.stand(); sim(0.3); if (!V.inside) out.seats.push(`${p.n} stood outside`); } }
+          const b = p.place.toWorld(far); put(b.x, b.z); sim(0.2); y = P.y; v.advance = dt => { step.call(v, dt); jolt = Math.max(jolt, Math.abs(P.y - y)); y = P.y; };
+          walk(lot, p.door, p.foot + 0.7, 9, 0.2, true); sim(0.2); v.advance = step; if (V.inside || here().z < p.foot + 0.3) out.shut.push(`${p.n} at ${here().z.toFixed(1)}`); if (jolt > 0.14) out.jolts.push(`${p.n}: ${jolt.toFixed(2)}`);
+        });
+        out.hint = !!v.shops.save.flags['@doorHint']; out.lines = Object.keys(out.lines); return out;
+      }, k); await page.close(); return r;
+    };
+    const two = await Promise.all([0, 1].map(half)), all = k => two.flatMap(r => r[k]), few = k => `${all(k).length} ${all(k).slice(0, 8)}`;
+    check(two[0].total >= 105 && two[0].seen + two[1].seen === two[0].total, `${two[0].total} neighbours' houses can be entered`);
+    check(!all('stuck').length, `every one is walked into from its garden ${few('stuck')}`);
+    check(!all('leftIn').length, `nobody is pushed out when the door shuts ${few('leftIn')}`);
+    check(!all('shut').length, `every one is walked out of again ${few('shut')}`);
+    check(!all('jolts').length, `steps and doorsteps are even ${few('jolts')}`);
+    check(!all('lens').length, `the lens stays in the room ${few('lens')}`);
+    check(!all('seats').length, `seats can be sat on and left ${few('seats')}`);
+    check(!all('bare').length, `every one is furnished ${few('bare')}`);
+    check(!all('buttons').length, `no cycling is offered indoors ${few('buttons')}`);
+    check(new Set(all('lines')).size === 10, `ten kinds of household live in them: ${new Set(all('lines')).size}`);
+    check(two.every(r => r.hint), 'the first open door says it may be used');
+  }
   if (want('gardens')) {
     console.log('Homes and gardens');
     const page = await open(); await page.evaluate(steer);

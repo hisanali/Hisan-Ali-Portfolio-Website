@@ -251,11 +251,11 @@ export class ValleyRoom implements Room {
     given.forEach((c, i) => {
       let car = m.cars[i]; const kind = c.kind && DRIVE_KINDS.includes(c.kind as DriveKind) ? c.kind as DriveKind : 'car';
       if (car && (car.kind !== kind || car.paint !== c.paint)) { if (m.boarding?.car === car) m.boarding = undefined; car.mesh.removeFromParent(); car = undefined!; }
-      if (!car) { car = m.cars[i] = new PlayerCar(valley.net, valley.terrain, valley.scenery.solids, c.paint, kind); valley.stage.scene.add(car.mesh); if (c.driving) car.put(m.target.x, m.target.z, m.target.rot); }
+      if (!car) { car = m.cars[i] = new PlayerCar(valley.net, valley.terrain, valley.scenery.solids, c.paint, kind); valley.stage.scene.add(car.mesh); if (c.driving) car.put(m.target.x, m.target.z, m.target.rot, m.target.y); }
       // On their way in or out of it, everyone else sees the door go too.
-      if (c.door && !m.boarding && Math.hypot(a.x - c.x, a.z - c.z) < 9) { const out = car.driving; if (!out) car.put(c.x, c.z, c.rot); a.cycling = false; m.boarding = new Boarding(a, car, c.door > 0 ? 1 : -1, out, (x, z) => valley.terrain.ground(x, z)); }
+      if (c.door && !m.boarding && Math.hypot(a.x - c.x, a.z - c.z) < 9) { const out = car.driving; if (!out) car.put(c.x, c.z, c.rot, c.y); a.cycling = false; m.boarding = new Boarding(a, car, c.door > 0 ? 1 : -1, out, (x, z) => valley.terrain.ground(x, z)); }
       else if (!c.door && m.boarding?.car === car) { m.boarding.finish(); m.boarding = undefined; }
-      car.driving = c.driving; car.braking = false; if (!c.driving) car.put(c.x, c.z, c.rot);
+      car.driving = c.driving; car.braking = false; if (!c.driving) car.put(c.x, c.z, c.rot, c.y);
     });
     a.aboard = !!s.aboard || undefined as any;
     if (m.friend) m.friend.note = s.aboard ? ABOARD[s.aboard] ?? 'away' : undefined;
@@ -336,7 +336,7 @@ export class ValleyRoom implements Room {
       g.ax = a.x; g.az = a.z; g.ar = a.rot; a.cycling = !!t.cycling;
       a.updateBrakeLight(dt, m.info.braking === true);
       const car = m.cars.find(c => c.driving), moved = Math.hypot(a.x - x, a.z - z);
-      if (car) { car.carry(a.x, a.z, a.rot, dt); car.braking = m.info.braking === true; car.seat(a); }
+      if (car) { car.carry(a.x, a.z, a.rot, dt, t.y); car.braking = m.info.braking === true; car.seat(a); }
       if (a.cycling && moved < 3) a.rollBicycle(dt, (a.x - x) * Math.sin(a.rot) + (a.z - z) * Math.cos(a.rot), a.rot - rot, t.stride > 0.08 ? 1 : 0);
       if (a.cycling || a.carSeat || a.restSpot) a.animate(dt, a.restSpot ? 0 : t.stride, 4); else a.animateTravel(dt, t.stride, moved);
     }

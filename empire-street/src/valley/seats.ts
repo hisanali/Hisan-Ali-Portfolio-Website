@@ -17,6 +17,7 @@ export class Seats {
   add(perches: Perch[]) {
     for (const p of perches) { const k = this.key(p.x, p.z); const c = this.cells.get(k); if (c) c.push(p); else this.cells.set(k, [p]); }
   }
+  remove(perches: Perch[]) { for (const p of perches) { const c = this.cells.get(this.key(p.x, p.z)), i = c?.indexOf(p) ?? -1; if (i >= 0) c!.splice(i, 1); } }
   private key(x: number, z: number) { return Math.floor(x / CELL) + ',' + Math.floor(z / CELL); }
   get sitting() { return !!this.on; }
   /** What is being sat on. */

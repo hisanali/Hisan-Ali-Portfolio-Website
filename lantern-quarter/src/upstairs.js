@@ -1,8 +1,9 @@
-// The rooms over two of the shops on Tallow Row, and the stairs up to them.
+// The rooms over five shops on Tallow Row and two on Needle Lane, and the stairs up to them. (What stands in the Needle Lane ones: lanerooms.js.)
 import * as THREE from '../vendor/three.module.js';
 import { BAY, SILL, rng } from './layout.js';
 import { Room, ware } from './shops.js';
 import { BOARD, CANVAS, PRESS } from './lofts.js';
+import { lodgers, puppets } from './lanerooms.js';
 
 const PI = Math.PI, E = PI / 2, IRON = 0x2a2826, shade = (c, k) => new THREE.Color(c).multiplyScalar(k);
 
@@ -92,7 +93,7 @@ function stair(K, s, u, q) {
 }
 
 // ---------------------------------------------------------------- the stair that turns, for the narrower houses: up along the back, round on a landing, and back over its own hall
-const TONE = { 'paper-up': { wood: 0x728690, wall: 0x9ca4a6, run: 0x344a66 }, 'bakery-up': { wood: 0xa48c64, wall: 0xa6aaa8, run: 0x8a5a2c }, 'tailor-up': { wood: 0x84573f, wall: 0x9aa0ac, run: 0x5a3450 } };
+const TONE = { 'paper-up': { wood: 0x728690, wall: 0x9ca4a6, run: 0x344a66 }, 'bakery-up': { wood: 0xa48c64, wall: 0xa6aaa8, run: 0x8a5a2c }, 'tailor-up': { wood: 0x84573f, wall: 0x9aa0ac, run: 0x5a3450 }, 'wicks-up': { wood: 0x7c8a72, wall: 0xa6a8a0, run: 0x7a3a30 }, 'rooms-up': { wood: 0x8a7a66, wall: 0x98a2a8, run: 0x4a5448 } };
 /** n risers going up along +x from the origin, d wide about z = 0: worn treads, a runner held by brass rods. */
 export function flight(K, u, n, d, q, tone) {
   for (let i = 0; i < n; i++) { const x = i * u.go, y = u.rise * (i + 1), last = i === n - 1, c = shade(0x8a6c4a, 0.86 + 0.26 * q()); if (!last) { K.rbox('wood', x - 0.026 + (u.go + 0.030) / 2, y - 0.036, 0, u.go + 0.032, 0.036, d - 0.05, 0.011, c); K.shade(x - 0.02, y - 0.03, -d / 2, u.go + 0.02, 0.03, d); } else K.rbox('wood', x - 0.005, y - 0.034, 0, 0.045, 0.036, d - 0.05, 0.011, 0x86694a); K.box('wood', x, y - u.rise - 0.014, -d / 2 + 0.025, 0.018, u.rise - 0.018, d - 0.05, shade(0x6a5036, 0.9 + 0.2 * q01(i)), { swap: true });
@@ -136,7 +137,7 @@ function turning(K, s, u, q) {
 }
 
 /** Floor, walls, ceiling, windows and the way in: what every room up here has. */
-function shell(K, s, u, h, q, { paper, wood, tone, cloth, dado, bench = -1 }) {
+export function shell(K, s, u, h, q, { paper, wood, tone, cloth, dado, bench = -1 }) {
   const X0 = s.x0, X1 = s.x1, W = X1 - X0, D = u.z + 4.8, H = BAY.H, dim = o => ({ ...o, x: X1 - o.x - o.w }), wins = h.wins.map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h })), hi = { x: u.hi[0] - X0, y: 0, w: u.hi[1] - u.hi[0], h: BAY.h };
   boards(K, X0, X1, -D, 0, q, tone); ceiling(K, X0, X1, 0, D, H, wood);
   K.push(X0, 0, -D); wall(K, W, H, [hi], paper, wood, dado); casing(K, hi, wood); K.pop(); K.push(X1, 0, 0, PI); const F = wins.map(o => dim(o)); wall(K, W, H, F, paper, wood, dado); for (const o of F) casing(K, o, wood, true); K.pop(); K.push(X0, 0, 0, E); wall(K, D, H, [], paper, wood, dado); K.pop(); K.push(X1, 0, -D, -E); wall(K, D, H, [], paper, wood, dado); K.pop();
@@ -298,4 +299,4 @@ function presser(K, s, u, q, h) {
   return { H, D, light, solid, lamps: [[3.62, 1.88, -2.62, 2.3], [1.56, 1.90, -2.30, 2.0]] };
 }
 
-const ROOMS = { 'clocks-up': clockmender, 'cobbler-up': pell, 'paper-up': painter, 'bakery-up': baker, 'tailor-up': presser };
+const ROOMS = { 'wicks-up': puppets, 'rooms-up': lodgers, 'clocks-up': clockmender, 'cobbler-up': pell, 'paper-up': painter, 'bakery-up': baker, 'tailor-up': presser };

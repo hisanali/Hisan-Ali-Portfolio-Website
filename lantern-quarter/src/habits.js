@@ -64,6 +64,7 @@ export class Habits {
   /** Lay a thing down in the person's frame. */
   lay(S, o, at, r = new Q()) { S.A.set3(o, at, r); }
   noise(S, n, v, rate = 1) { const p = S.p.pos; this.sound?.play(n, v, { pos: [p.x, p.z], rate, bus: this.sound.street, wet: 1.5 }); }
+  reed(S, f, d, v) { const p = S.p.pos; this.sound?.reed(f, d, v, [p.x, p.z]); }
   face(o) { return () => a.set(0, 1.55 * o.h, 0).applyQuaternion(o.mesh.quaternion).add(o.mesh.position).clone(); }
   /** Breath let go: a stream from the lips that slows and spreads. */
   blow(S, t, dt, k = 0.15) { S.puff = (S.puff ?? 0) - dt; if (S.puff > 0) return; S.puff = 0.09; const m = S.A.mouth(); this.world(S, [m[0], m[1] - 0.004, m[2] + 0.02]); this.sp.set((Math.random() - 0.5) * 0.10, 0.02 + (Math.random() - 0.5) * 0.10, 0.75 - t * 0.2).applyQuaternion(S.p.mesh.quaternion); this.puffs.add(this.at, this.sp, 2.4 + Math.random(), 0.025, 0.38, k); }
