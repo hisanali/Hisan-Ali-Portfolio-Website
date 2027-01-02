@@ -190,7 +190,11 @@ const HERE = {
   1620: pick([zm, fishShop], [xm, fishSide], [any, side(0xdecdb1,{up:[5,8.2,11.4]})]),
   302: pick([zp, wraps], [any, side(0xeeeae0, { up: [5.1] })]),
   1: pick([zp, backStreet], [xm, backCorner], [any, side(0xe9e5d9, { up: [5.35], door: 0 })]),
-  11: [roknSide, xp], 15: [(b, L, q, far) => madinaRow(b, L, q, far, put), zm],
+  11: [roknSide, xp], 15: [(b, L, q, far) => {
+    // July 2024 view from the Halban forecourt. The east return is solid.
+    if (xp(q.e)) wall(b, L, q.len, [], 0xeee3ca, far);
+    else madinaRow(b, L, q, far, put);
+  }, e => zm(e) || xp(e)],
   307: pick([zm, paintRow], [any, side(0xebe8dc)]),
   27: pick([xm, utility], [any, side(0xd4c5ab)]),
   320: pick([zp, captain], [any, side(0xe4e1d8)]),

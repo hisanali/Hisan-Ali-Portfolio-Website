@@ -45,6 +45,8 @@ const snap = async (p, name) => {
     await p.evaluate(() => __p1.world.m.junction.map.done);
     const x = await p.evaluate(() => __p1.mover.x);
     assert.ok(Math.abs(x - 97.8) < .1);
+    assert.ok(await p.evaluate(() => window.mabelaSurvey?.buildings.length >= 27685 && __p1.stream.survey.active.size > 0),
+      'Normal Junction launch must stream the full district');
     await snap(p, 'junction');
     await p.keyboard.down('KeyW');
     await p.waitForFunction(() => __p1.mover.z < -38, null, { timeout:10000 });

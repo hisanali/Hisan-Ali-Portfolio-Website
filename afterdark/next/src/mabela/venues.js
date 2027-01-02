@@ -69,6 +69,10 @@ export const KERB = [], YARDCARS = [];
   }
   YARDCARS.push(...WRECKS, ...NOSEIN, ...STANDING); }
 
+// Madina Ceramic side parking. Keep the open forecourt and slab displays clear.
+for (const [z, yaw, type, paint] of [[17,1.52,'sedan',NAVY],[20.3,1.59,'suv',INK],[23.6,1.51,'sedan',SIL],[30,1.62,'pickup',WHT]])
+  YARDCARS.push([139,z,yaw,type,paint]);
+
 // Nose-in parking with a break for the central mall entrance.
 for (const [x,z,yaw,types] of [
   [379,6,.02,['pickup','sedan']],

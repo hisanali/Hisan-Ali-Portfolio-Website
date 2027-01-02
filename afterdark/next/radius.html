@@ -60,7 +60,7 @@ function choose(p,focus=true){
  selected=p;
  const hidden=obstructed?.access.includes(p.plot)||obstructed?.entries.includes(p.id);
  $('selected').textContent=(hidden?'Limited view · ':'')+p.name;
- $('play').href='mabela.html?radius=5'+(p.plot!=null?'&plot='+p.plot:p.id<0?'':'&pin='+p.id);
+ $('play').href='mabela.html?radius=5'+(p.plot!=null?'&footprint='+p.plot:p.id<0?'':'&pin='+p.id);
  const [a,b]=rotate(access[p.plot]||entries[p.id]||[-4,-28]);
  const hit=labels.find(([i])=>i===p.id);
  const [u,v]=hit&&field[p.id]?.end?rotate(wallTarget(p.id,buildings[hit[1]][1],hit[2])):[p.a,p.b];

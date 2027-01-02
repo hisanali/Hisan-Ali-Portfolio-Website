@@ -39,19 +39,26 @@ html.mabela.halban{background-image:url(assets/halban-l.webp)}
 <div id="veil" aria-live="polite"></div>
 <p id="fail" hidden>Darb Oman could not start. Reload the page, or try a browser with WebGL 2 turned on.</p>
 <script type="module">
-if (new URLSearchParams(location.search).get('radius') === '5') {
+const params = new URLSearchParams(location.search);
+if (params.get('radius') !== 'core') {
   try {
     const response = await fetch('./assets/mabela-5km.json');
     if (!response.ok) throw Error('Missing 5 km map');
     globalThis.mabelaSurvey = await response.json();
-    const atlas = document.createElement('a');
-    atlas.textContent='5 km map';
-    atlas.href='./radius.html';
-    atlas.style.cssText='background:#103330e8;color:white;padding:7px 11px;font:600 13px system-ui';
-    document.querySelector('#top').append(atlas);
+    if (params.get('radius') === '5') {
+      const atlas = document.createElement('a');
+      atlas.textContent='5 km map';
+      atlas.href='./radius.html';
+      atlas.style.cssText='background:#103330e8;color:white;padding:7px 11px;font:600 13px system-ui';
+      document.querySelector('#top').append(atlas);
+    }
   } catch (error) {
-    document.querySelector('#fail').hidden=false;
-    throw error;
+    if (!params.has("pin") && !params.has("plot") && params.get("radius") !== "5") {
+      console.warn("5 km map unavailable. Starting the central district.", error);
+    } else {
+      document.querySelector('#fail').hidden=false;
+      throw error;
+    }
   }
 }
 await import('./mabela.js');
