@@ -2,12 +2,13 @@
 import { tickets } from './textures.js';
 import * as THREE from '../vendor/three.module.js';
 import { Kit, Instances, chop, flow } from './geo.js';
-import { addCollider, FRONT, FRONTAGES, rng, shopCollider, SHOPS, SILL, STEPS, TERRACE_Y, WALK } from './layout.js';
+import { addCollider, FRONT, FRONTAGES, HOUSE as NINE, rng, shopCollider, SHOPS, SILL, STEPS, TERRACE_Y, WALK } from './layout.js';
 import { produce } from './produce.js';
 import { seafood, catchMap } from './catch.js';
 import { addLamp, lamps, patch, patchWet, makeWater, U } from './gfx.js';
 import { produceGoods } from './stock.js';
 import { upstairs } from './upstairs.js';
+import { houseDoors, houseView, tenement } from './tenement.js';
 import { furnish, makeGlass, makeShops, ORDER, stockShops, TRADES } from './shops.js';
 import { Boats } from './boats.js';
 import { buildBank, tieUp } from './bank.js';
@@ -157,7 +158,7 @@ export function buildCity(scene, T) {
   }
   function camBox(x, y, z, w, h, d) { const a = K.world(x, y, z), b = K.world(x + w, y + h, z + d); addCollider({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z), y0: a.y, y1: b.y, body: false }); }
   function solid(x, z, w, d, h, cam = false, pc = false) { const a = K.world(x, 0, z), b = K.world(x + w, h, z + d); addCollider({ pc, x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z), y0: a.y, y1: b.y, cam }); }
-  let nb = 0, nv = 0, ns = 0; const rooms = [], panes = [], plots = [], homes = [];
+  let nb = 0, nv = 0, ns = 0; const rooms = [], panes = [], plots = [], homes = []; let nine = null;
   function board(i, x, y, z, w, own = false) { if (i > 1 && !own) i = 2 + (nb++ * 7) % 30; const h = w / 4, u = (i & 3) / 4, v = 1 - ((i >> 2) + 1) / 16; K.quad('sign', [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [u, v, u + 0.25, v + 0.0625]); K.box('wood', x - 0.04, y - 0.04, z - 0.07, w + 0.08, h + 0.08, 0.06, 0x3a2a20, { swap: true }); }
   function banner(i, x, y, z, h = 1.9) { // hung perpendicular to the wall
     i = (nv++ * 5) % 16; const w = h / 4, u = i / 16; K.tube('metal', [[x, y + h + 0.08, z], [x, y + h + 0.08, z + w + 0.3]], 0.02, 5, 0x222222); K.box('metal', x - 0.04, y + h + 0.01, z - 0.005, 0.08, 0.14, 0.02, 0x222222); for (const Z of [z + 0.28, z + w + 0.12]) K.tube('metal', [[x, y + h + 0.08, Z], [x, y + h + 0.01, Z]], 0.009, 4, 0x222222);
@@ -175,13 +176,14 @@ export function buildCity(scene, T) {
   }
 
   // ---------------------------------------------------------------- one building
-  function building(w, floors, kind, yaw, { pass = null, D = 7, noShop = false, tuck = 0 } = {}) {
+  function building(w, floors, kind, yaw, { pass = null, D = 7, noShop = false, tuck = 0, flats = false, bare = [0, 0] } = {}) {
     const S = { mat: r.pick(['plaster', 'plaster', 'plaster', 'brick', 'plaster', 'wood']), col: r.pick(PLASTER), wood: r.pick(WOODS), paint: r.pick(PAINT) };
     if (S.mat === 'brick') S.col = r.pick([0xb8a090, 0xa88c80, 0xc4a890]); if (S.mat === 'wood') S.col = r.pick([0x8a6a50, 0x6f6458, 0x7a5540]);
     const GH = 3.35 + r() * 0.3, FH = 2.85, uo = r() * 6, top = GH + (floors - 1) * FH;
     const jet = kind === 'terr' ? 0.1 : r.pick(kind === 'lane' ? [0.15, 0.4, 0.55] : [0, 0.3, 0.5, 0.7]);
     const trader = kind === 'market' || kind === 'court' || kind === 'quay';
     // ---- ground floor
+    const tall = flats ? nine = { frame: K.m.clone(), GH, jet, wins: [[], []], wood: S.wood, paint: S.paint } : null, real = f => home ? f === 1 : tall ? f < 3 : false; /* floors whose windows look into real rooms */
     let name = null, out = null, home = null; /* the shop's board, whatever juts out over it, and the rooms upstairs if one can go up */ const shop = r.chance(trader ? 0.8 : 0.3) && w > 3.6 && !noShop, holes = [], gm = S.mat === 'wood' ? 'brick' : r.chance(0.3) ? 'stone' : S.mat, gc = gm === S.mat ? S.col : 0xa89a88;
     if (shop) {
       let sw = Math.min(w - 1.0, r.range(2.8, 4.4)), sx = r.range(0.4, w - sw - 0.4); const i = r.int(0, 3), sh = 2.3, plot = K.world(0, 0, 0), walk = SHOPS.find(s => Math.hypot(plot.x - s.ox, plot.z - s.oz) < 0.3) || null;
@@ -203,10 +205,16 @@ export function buildCity(scene, T) {
       if (walk) { holes.push({ x: dx, w: walk.dw, y: 0, h: 2.2, deep: FRONT }); K.box('stone', dx, -0.02, -FRONT - 0.02, walk.dw, 0.02 + SILL, FRONT + 0.05, 0x8a8276); K.box('wood', dx - 0.1, 2.2, 0, 1.15, 0.14, 0.1, S.wood, { swap: true }); for (const X of [dx - 0.1, dx + walk.dw]) K.box('wood', X, 0, 0, 0.1, 2.2, 0.06, S.paint, { ao: 0.5 }); } // its leaf is hung by doors.js
       else if (hasDoor) door(dx, true);
     } else {
-      const kept = lamps.length; if (pass) K.mute = true; // the old ground floor is rehearsed so later draws stay the same
-      const dx = r.range(0.4, Math.max(0.5, w - 1.6)); door(dx);
+      const kept = lamps.length; if (pass || tall) K.mute = true; // the old ground floor is rehearsed so later draws stay the same
+      const dx = r.range(0.4, Math.max(0.5, w - 1.6)); door(dx); 
       let x = dx + 1.7; while (x + 1.1 < w) { const lit = r.chance(0.5); holes.push({ x, w: 1.0, y: 1.0, h: 1.45 }); glass(x, 1.0, 1.0, 1.45, -0.2, lit); windowDress(x, 1.0, 1.0, 1.45, 0, S.wood, S); if (lit) lamp(x + 0.5, 1.8, 0.7, 0xffa050, 0.3, 4.5, 0); x += r.range(1.8, 2.6); }
       if (dx > 2.0) { holes.push({ x: dx - 1.5, w: 0.9, y: 1.1, h: 1.3 }); glass(dx - 1.5, 1.1, 0.9, 1.3, -0.2, false); }
+      if (tall) { K.mute = false; lamps.length = kept; holes.length = 0; holes.push({ x: NINE.door, w: NINE.dw, y: 0, h: 2.2, deep: FRONT }); const dx = NINE.door, e = NINE.dw; K.box('stone', dx, -0.02, -FRONT - 0.02, e, 0.02 + SILL, FRONT + 0.05, 0x8a8276); K.box('wood', dx - 0.1, 2.2, 0, e + 0.2, 0.14, 0.1, S.wood, { swap: true }); for (const X of [dx - 0.1, dx + e]) K.box('wood', X, 0, 0, 0.1, 2.2, 0.06, S.paint, { ao: 0.5 });
+        wallLamp(1.92, 2.72, 0.02, 1.3); for (const x of [2.62, 4.74]) { // the ground-floor rooms are shut up for the night: louvred shutters, barred
+          const b = 1.02, W = 1.0, H = 1.46, p = new THREE.Color(S.paint).multiplyScalar(1.25); holes.push({ x, w: W, y: b, h: H }); K.box('plain', x, b, -0.16, W, H, 0.01, 0x0a0806); K.box('stone', x - 0.09, b - 0.10, -0.12, W + 0.18, 0.10, 0.22, 0x8a8276); K.box('wood', x - 0.10, b + H, -0.02, W + 0.20, 0.13, 0.09, S.wood, { swap: true });
+          for (const s of [0, 1]) { const X = x + 0.006 + s * W / 2, w = W / 2 - 0.012; for (const e of [0, w - 0.06]) K.box('wood', X + e, b + 0.006, -0.085, 0.06, H - 0.012, 0.035, p, { clean: true }); for (const [y, h] of [[0.006, 0.08], [H / 2 - 0.035, 0.07], [H - 0.086, 0.08]]) K.box('wood', X + 0.06, b + y, -0.085, w - 0.12, h, 0.035, p, { swap: true }); for (const [y0, y1] of [[0.10, H / 2 - 0.045], [H / 2 + 0.05, H - 0.095]]) for (let y = y0; y < y1 - 0.02; y += 0.044) { K.push(X + 0.06, b + y, -0.080, 0, 0.62); K.box('wood', 0, 0, -0.004, w - 0.12, 0.048, 0.008, p, { swap: true }); K.pop(); }
+            const hx = s ? x + W - 0.012 : x + 0.012; for (const y of [0.16, H - 0.20]) { K.box('metal', s ? hx - 0.20 : hx, b + y, -0.050, 0.20, 0.034, 0.005, 0x4a4641); K.lathe('metal', hx, b + y - 0.012, -0.046, [[0.001, 0], [0.008, 0.001], [0.008, 0.058], [0.001, 0.059]], 8, 0x4a4641); } }
+          K.box('metal', x + 0.16, b + H / 2 - 0.018, -0.042, W - 0.32, 0.036, 0.010, 0x4a4641); for (const e of [0.24, W - 0.24]) K.tube('metal', [[x + e, b + H / 2 - 0.026, -0.050], [x + e, b + H / 2 - 0.024, -0.026], [x + e, b + H / 2 + 0.024, -0.026], [x + e, b + H / 2 + 0.026, -0.050]], 0.005, 6, 0x4a4641); } }
       if (pass) { K.mute = false; lamps.length = kept; holes.length = 0; holes.push({ x: pass[0], w: pass[1] - pass[0], y: 0, h: 2.95 }); }
     }
     /** A house door that is locked, and looks it: a knob over its keyhole, strap hinges, and by turns a padlocked bolt, a knocker, a card on a nail. */
@@ -235,9 +243,9 @@ export function buildCity(scene, T) {
     if (r.chance(kind === 'lane' ? 0.75 : 0.45)) wallLamp(r.chance(0.5) ? 0.25 : w - 0.25, 2.75, 0.02, 1.1);
     // ---- jetty beam and brackets
     if (jet) {
-      if (home) { K.box('wood', 0, GH - 0.16, -0.05, w, 0.15, jet + 0.09, S.wood, { swap: true }); K.box('wood', 0, GH - 0.01, jet - 0.23, w, 0.07, 0.27, S.wood, { swap: true }); } /* nothing of it comes up through the boards */ else K.box('wood', 0, GH - 0.16, -0.05, w, 0.22, jet + 0.09, S.wood, { swap: true });
+      if (home || tall) { K.box('wood', 0, GH - 0.16, -0.05, w, 0.15, jet + 0.09, S.wood, { swap: true }); K.box('wood', 0, GH - 0.01, jet - 0.23, w, 0.07, 0.27, S.wood, { swap: true }); } /* nothing of it comes up through the boards */ else K.box('wood', 0, GH - 0.16, -0.05, w, 0.22, jet + 0.09, S.wood, { swap: true });
       for (let x = 0.15; x < w; x += 0.95) K.box('wood', x, GH - 0.34, -0.02, 0.13, 0.18, jet + 0.02, S.wood);
-      if (home) { camBox(0, GH - 0.3, 0, w, 0.3, jet); camBox(0, GH + FH - 0.1, 0, w, 14, jet); } else camBox(0, GH - 0.3, 0, w, 14, jet);
+      if (home || tall) { camBox(0, GH - 0.3, 0, w, 0.3, jet); camBox(0, GH + (tall ? 2 : 1) * FH - 0.1, 0, w, 14, jet); } else camBox(0, GH - 0.3, 0, w, 14, jet);
     } else K.box('stone', 0, GH - 0.08, 0, w, 0.16, 0.09, 0xa39a8a);
     // ---- upper floors
     const timber = S.mat === 'plaster' && r.chance(0.45), bays = Math.max(1, Math.round(w / 2.15)), bw = w / bays;
@@ -245,7 +253,7 @@ export function buildCity(scene, T) {
       const y = GH + (f - 1) * FH, H = [], z = jet;
       for (let b = 0; b < bays; b++) {
         if (r.chance(0.1)) continue; const ww = r.range(0.85, 1.1), hh = r.range(1.35, 1.7), x = b * bw + (bw - ww) / 2, lit = r.chance(0.46);
-        H.push({ x, w: ww, y: y + 0.85, h: hh }); if (home && f === 1) { K.mute = true; glass(x, y + 0.85, ww, hh, z - 0.2, lit); K.mute = false; casement(x, y + 0.85, ww, hh, z, S.wood); home.wins.push({ x, y: 0.85, w: ww, h: hh }); } else glass(x, y + 0.85, ww, hh, z - 0.2, lit); windowDress(x, y + 0.85, ww, hh, z, S.wood, S);
+        H.push({ x, w: ww, y: y + 0.85, h: hh }); if (real(f)) { K.mute = true; glass(x, y + 0.85, ww, hh, z - 0.2, lit); K.mute = false; casement(x, y + 0.85, ww, hh, z, S.wood); (home ? home.wins : tall.wins[f - 1]).push({ x, y: 0.85, w: ww, h: hh }); } else glass(x, y + 0.85, ww, hh, z - 0.2, lit); windowDress(x, y + 0.85, ww, hh, z, S.wood, S);
       }
       band(S.mat, w, y, y + FH, z, S.col, H, uo, 0.82);
       if (timber) {
@@ -261,7 +269,7 @@ export function buildCity(scene, T) {
         plants(bx + 0.1, y + 0.12, z + bd - 0.2, bl - 0.3, 16); if (r.chance(0.6)) { const X = bx + bl / 2, Z = z + bd - 0.2; lantern(X, y + 2.1, Z, 0.17, r.pick([AMBER, ROSE, GOLD]), 0.55); K.tube('metal', [[X, y + 2.68, z - 0.02], [X, y + 2.72, Z - 0.12], [X, y + 2.66, Z], [X, y + 2.3, Z]], 0.009, 4, 0x1f1d1c); K.box('metal', X - 0.03, y + 2.62, z - 0.005, 0.06, 0.12, 0.05, 0x1f1d1c); }
         if (r.chance(0.6)) { laundry([bx, y + 1.75, z + bd - 0.03], [bx + bl, y + 1.75, z + bd - 0.03], 4); for (const X of [bx, bx + bl]) K.box('metal', X - 0.014, y + 0.08, z + bd - 0.044, 0.028, 1.7, 0.028, 0x2b2a2a); }
       } else if (t < 0.46 && w > 3.2) {
-        const bl = r.range(1.8, 2.6), bx = r.range(0.1, w - bl - 0.1), bd = roomy ? r.range(0.8, 1.2) : 0.55, hh = FH - 0.35; if (home && f === 1) K.mute = true; /* real windows here, so no tin room before them */ else if (f === 1) out = [bx, bl, bd, 0.22];
+        const bl = r.range(1.8, 2.6), bx = r.range(0.1, w - bl - 0.1), bd = roomy ? r.range(0.8, 1.2) : 0.55, hh = FH - 0.35; if (real(f)) K.mute = true; /* real windows here, so no tin room before them */ else if (f === 1) out = [bx, bl, bd, 0.22];
         const c = r.pick([0xb0a090, 0x8c9a98, 0xa88870]), wy = y + 1.05;
         K.wall('iron', bx, y + 0.1, bx + bl, wy, z + bd, c, uo); K.wall('iron', bx, wy + 1.0, bx + bl, y + hh, z + bd, c, uo); K.wall('iron', bx, wy, bx + 0.35, wy + 1.0, z + bd, c, uo); K.wall('iron', bx + bl - 0.35, wy, bx + bl, wy + 1.0, z + bd, c, uo);
         const lit = r.chance(0.7); for (let q = 0, n = 2, gw = (bl - 0.7) / n; q < n; q++) glass(bx + 0.35 + q * gw, wy, gw, 1.0, z + bd - 0.05, lit); for (const [X, Y, u, v] of [[bx + 0.33, wy - 0.03, bl - 0.66, 0.05], [bx + 0.33, wy + 0.98, bl - 0.66, 0.05], [bx + 0.33, wy, 0.05, 1], [bx + bl / 2 - 0.025, wy, 0.05, 1], [bx + bl - 0.38, wy, 0.05, 1]]) K.box('wood', X, Y, z + bd - 0.055, u, v, 0.085, S.wood, { swap: u > v });
@@ -277,7 +285,8 @@ export function buildCity(scene, T) {
     if (home) homes.push(home);
     // ---- sides, roof
     const sideC = new THREE.Color(S.col).multiplyScalar(0.72);
-    if (floors > 1) { K.quad(S.mat, [w, GH, 0.03 - D], [0, GH, 0.03 - D], [0, top, 0.03 - D], [w, top, 0.03 - D], [0, GH / 3, w / 3, top / 3], sideC); K.quad(S.mat, [tuck, GH, -D], [tuck, GH, jet], [tuck, top, jet], [tuck, top, -D], [0, 0, 1.2, 1.4], sideC); K.quad(S.mat, [w - tuck, GH, jet], [w - tuck, GH, -D], [w - tuck, top, -D], [w - tuck, top, jet], [0, 0, 1.2, 1.4], sideC); }
+    if (floors > 1) { K.quad(S.mat, [w, GH, 0.03 - D], [0, GH, 0.03 - D], [0, top, 0.03 - D], [w, top, 0.03 - D], [0, GH / 3, w / 3, top / 3], sideC); if (bare[0] < top) K.quad(S.mat, [tuck, Math.max(GH, bare[0]), -D], [tuck, Math.max(GH, bare[0]), jet], [tuck, top, jet], [tuck, top, -D], [0, 0, 1.2, 1.4], sideC); if (bare[1] < top) K.quad(S.mat, [w - tuck, Math.max(GH, bare[1]), jet], [w - tuck, Math.max(GH, bare[1]), -D], [w - tuck, top, -D], [w - tuck, top, jet], [0, 0, 1.2, 1.4], sideC); }
+    for (const s of [0, 1]) if (bare[s] && jet > 0) { const a = s ? w - tuck : tuck, b = Math.min(top, bare[s]), z = s ? [jet, 0] : [0, jet]; K.quad(S.mat, [a, GH, z[0]], [a, GH, z[1]], [a, b, z[1]], [a, b, z[0]], [0, 0, jet / 3, 1.4], sideC); } // only what juts past the front of the house next to it
     const rt = r(), rc = r.pick([0xd8c4b4, 0xb8a89c, 0xc8a898]), ov = 0.45;
     if (rt < 0.45) { // pitched, eaves to the street
       const ph = r.range(1.4, 2.3), mz = -D / 2;
@@ -323,7 +332,7 @@ export function buildCity(scene, T) {
   }
 
   // houses whose ground floor is a covered way through to the new places: plot number -> opening along the front
-  const PASS = { 6: [1.58, 4.58], 11: [1.5, 4.5], 35: [0.4, 2.9], 65: [0.8, 3.3] };
+  const PASS = { 6: [1.58, 4.58], 11: [1.5, 4.5], 35: [0.4, 2.9], 65: [0.8, 3.3] }; const BARE = { 41: [0, 99], 42: [9, 99] }; /* walls that would stand in the rooms of the house on Lamp Court */
   // ---------------------------------------------------------------- frontages
   for (const f of FRONTAGES) {
     const len = Math.hypot(f.bx - f.ax, f.bz - f.az), rx = (f.bx - f.ax) / len, rz = (f.bz - f.az) / len, yaw = Math.atan2(-rz, rx);
@@ -334,7 +343,7 @@ export function buildCity(scene, T) {
       K.frame(f.ax + rx * x, f.y, f.az + rz * x, yaw);
       const fl = f.kind === 'lane' ? r.int(3, 4) : f.kind === 'terr' ? r.int(2, 3) : f.kind === 'quay' ? r.int(2, 4) : r.int(3, 4);
       const plot = { x: f.ax + rx * x, z: f.az + rz * x, yaw, w, kind: f.kind, floors: fl, n: plots.length }; plots.push(plot);
-      Object.assign(plot, building(w, fl, f.kind, yaw, { pass: PASS[plot.n], D: f.ax === 6 && f.az === 30 ? 6 : 7, tuck: f.az === -26 && f.bz === -26 ? 0.05 : 0 })); x += w;
+      Object.assign(plot, building(w, fl, f.kind, yaw, { pass: PASS[plot.n], D: f.ax === 6 && f.az === 30 ? 6 : 7, tuck: f.az === -26 && f.bz === -26 ? 0.05 : 0, flats: plot.n === 22, bare: BARE[plot.n] })); x += w;
     }
   }
   /** A round stone arch standing on y0: wedge stones cut to fit, and, for an open one, the curved underside and the wall that fills its corners. */
@@ -707,12 +716,13 @@ export function buildCity(scene, T) {
   fleet.push({ up: [-82.6, 1.29, 7.25, 0, -0.029], L: 4.5, B: 1.5, F: 0.42, D: 0.26, paint: 0x3c3a34, trim: 0x6e4a34, seed: 921 });
   const boats = new Boats(scene, mats, fleet, { geo: lanternGeo, mat: paper.mat }, T); for (const o of fleet) if (o.garden) places.groups.garden.push(o.g);
   for (const h of homes) rooms.push(...upstairs(h));
+  rooms.push(...tenement(nine)); for (const m of rooms) if (m.tall?.home) { const h = m.tall.home, y = h.y + SILL; for (const [x0, z0, x1, z1, y1] of m.solid) shopCollider(NINE, x0 + h.a, z0 + NINE.z, x1 + h.a, z1 + NINE.z, { at: [y - 0.9, y + 1.9], y0: y, y1: y + y1 }); }
   for (const m of rooms) if (m.up) for (const [x0, z0, x1, z1, y1] of m.solid) shopCollider(m.up.shop, x0, z0 + m.up.z, x1, z1 + m.up.z, { y0: m.up.y, y1: m.up.y + y1, lv: 2, ym: 2.2 });
   for (const m of rooms) if (m.walk) for (const [x0, z0, x1, z1, y1, y0 = -5] of m.solid) shopCollider(m.walk, x0, z0, x1, z1, { y0: m.walk.y + y0, y1: m.walk.y + y1, ...m.walk.up && { lv: 1, ym: 2.2 } });
-  const shops = makeShops(scene, T, rooms), B = (x, z, id) => { const w = WALK.find(w => w.id === id), y = w.id === 'terr' ? TERRACE_Y : 0; return { pos: new THREE.Vector3(x, y + 1.9, z), lo: new THREE.Vector3(w.x0, y, w.z0), hi: new THREE.Vector3(w.x1, y + 13, w.z1), id }; };
+  const shops = makeShops(scene, T, rooms); shops.hall = houseDoors(nine, rooms); shops.nine = houseView(rooms, shops.hall); const B = (x, z, id) => { const w = WALK.find(w => w.id === id), y = w.id === 'terr' ? TERRACE_Y : 0; return { pos: new THREE.Vector3(x, y + 1.9, z), lo: new THREE.Vector3(w.x0, y, w.z0), hi: new THREE.Vector3(w.x1, y + 13, w.z1), id }; };
   const probes = [B(0, 48, 'row'), B(0, 36, 'row'), B(0, 22, 'row'), B(4, -3, 'court'), B(-23, -4, 'quay'), B(33.7, 2, 'laneE'), B(33.7, 17, 'laneE'), B(23, 27.7, 'laneS'), B(0, -34, 'terr'), B(-81, -1, 'wharf')];
   for (const p of panes) { const c = new THREE.Vector3(p.x + p.w / 2, 1.5, 0.2).applyMatrix4(p.frame); let best = 1e9; for (const q of probes) { const inside = c.x > q.lo.x && c.x < q.hi.x && c.z > q.lo.z && c.z < q.hi.z, d = c.distanceTo(q.pos) + (inside ? 0 : 100); if (d < best) { best = d; p.probe = q; } } }
   const glassware = makeGlass(scene, panes, probes);
   const parts = [bulbs.build(scene), paper.build(scene), ...Object.values(crop).flatMap(i => i.buildCells(scene, 40, true))];
-  return { homes, bank, drowned, down, square, harbour, statics, parts, crop, water, boats, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris + boats.tris };
+  return { homes, nine, bank, drowned, down, square, harbour, statics, parts, crop, water, boats, beacon, dial, mats, smoke, vendors, browsers, glow, shops, plots, places, probes, panes: glassware, tris: K.tris + shops.tris + boats.tris };
 }

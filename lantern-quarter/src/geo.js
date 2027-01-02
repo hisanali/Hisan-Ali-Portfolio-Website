@@ -133,7 +133,7 @@ export class Kit {
     });
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = s + i * w + j; B.i.push(a, a + 1, a + w, a + 1, a + w + 1, a + w); this.tris += 2; }
     if (!ends || this.mute) return;
-    for (const [i, q] of [[0, -1], [n - 1, 1]]) { const v = B.p.length / 3; _v.set(...T[i]).multiplyScalar(q).transformDirection(this.m); for (let j = 0; j < seg; j++) { const e = (s + i * w + j) * 3; B.p.push(B.p[e], B.p[e + 1], B.p[e + 2]); B.n.push(_v.x, _v.y, _v.z); B.u.push(Math.cos(j / seg * 6.283) * rad[i][0] * k, Math.sin(j / seg * 6.283) * rad[i][1] * k); B.c.push(_c.r, _c.g, _c.b); B.w.push(0); } for (let j = 1; j < seg - 1; j++) i ? B.i.push(v, v + j, v + j + 1) : B.i.push(v, v + j + 1, v + j); this.tris += seg - 2; }
+    for (const [i, q] of [[0, -1], [n - 1, 1]]) { const v = B.p.length / 3; _v.set(...T[i]).multiplyScalar(q).transformDirection(this.m); for (let j = 0; j < seg; j++) { const e = (s + i * w + j) * 3; B.p.push(B.p[e], B.p[e + 1], B.p[e + 2]); B.n.push(_v.x, _v.y, _v.z); B.u.push(Math.cos(j / seg * 6.283) * rad[i][0] * k, Math.sin(j / seg * 6.283) * rad[i][1] * k); B.c.push(_c.r, _c.g, _c.b); B.w.push(0); if (B.f) B.f.push(this.fin[1], this.fin[2], this.fin[3]); } for (let j = 1; j < seg - 1; j++) i ? B.i.push(v, v + j, v + j + 1) : B.i.push(v, v + j + 1, v + j); this.tris += seg - 2; }
   }
   /** Parametric sheet f(u,v)->[x,y,z], colour fn(u,v)->hex, wind fn(u,v)->0..1 */
   sheet(mat, nu, nv, f, color, wind, su = 1, sv = 1, ou = 0, ov = 0) {

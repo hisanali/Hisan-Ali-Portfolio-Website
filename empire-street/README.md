@@ -830,6 +830,16 @@ Cars that look and behave more like real ones, build 190.
 - Doors on a slope have stone steps under them.
 - `node scripts/drivetest.mjs others` tests other people's cars.
 
+## Version 0.76
+
+The railway tunnel has an inside. Passengers used to see a black sheet; now the train runs through a brick vault with stone ribs, lanterns on the walls, track, ballast and daylight at the far mouth. The train, the player and the other passengers stay in view all the way. `src/valley/bore.ts` builds it. The lamplight is worked out once per corner, and it is only drawn for somebody on the train, so it costs a phone less than the meadow outside. The two stations are far apart on the map: the line joins them in the middle of the tunnel, behind about a second of the engine's steam.
+
+## Version 0.75
+
+Patty Palace, the first shop, looks like the main shop. It is a pavilion of pale stone with a tall glass hall over the way in, a red crest edged with bulbs, a canopy with lamps under it, flowers along the front, columns between the upper windows and lit cases with the day's dishes on its side. The burger sits in a gold crown on top, seen from far along the street. It looks like this from the first minute, with or without its upper floors. The bin, the breaker cabinet and the district's signpost no longer stand before its door.
+
+On a tablet the steering wheel is smaller (190 to 216 px), and on every screen a thumb movement of about 85 px turns it all the way; before, a tablet asked for about twice that.
+
 ## Version 0.74
 
 A check of the whole game, with the faults found put right. In the new city: the view turns smoothly in

@@ -10,7 +10,7 @@ const damp = THREE.MathUtils.damp, clamp = THREE.MathUtils.clamp, ease = t => t 
 /** How one stands to work a door, in the shop's frame. Every leaf hangs on the left as seen from the street and opens inwards, so
  *  the lever comes to the right hand from both sides: pushed on the way in, pulled on the way out. */
 /** Somebody on the floor above has nothing to do with the street door under them. */
-const high = (d, y, up = 2.6) => y !== undefined && y - (d.s.y || 0) > up;
+const high = (d, y, up = 2.6) => y !== undefined && (y - (d.s.y || 0) > up || !!d.s.home && y - d.s.y < (up > 3 ? 0.3 : -0.9)); // nor somebody on the stairs below
 const PITCH = { post: 1, lamps: 0.72 }, BELLS = new Set(['post', 'bakery', 'physic', 'tea', 'candles', 'curio', 'maps', 'books', 'seed', 'stamps', 'quilts', 'umbrellas', 'clocks']);
 const stance = s => ({ hinge: -1, out: [s.door + 0.56, 0.30, 0.0], in: [s.door + 1.16, -0.86, -0.12], face: [0.0, 0.10], through: s.door + 0.61, bell: BELLS.has(s.id), pitch: PITCH[s.key] ?? 0.76 + ((s.key.charCodeAt(1) * 3 + s.key.length) % 7) * 0.05 });
 
@@ -31,13 +31,20 @@ function planked(box, w, h, t, P, shut) {
 function slide(leaf, city, w, t, n) { const b = w / 6, y0 = 1.54, y1 = 1.70, xa = b * 2, xb = b * 4, k = new Kit(), g = new THREE.Group(), I = 0x2c2c2d, box = (x, y, z, a, h, d, c) => k.box('metal', n > 0 ? x : -x - a, y, z, a, h, d, c, { fine: 0.1, o: 0.3 }); k.tag = 0;
   box(xa - 0.012, y0 - 0.0085, -t / 2 - 0.0045, xb - xa + 0.024, y1 - y0 + 0.017, 0.004, 0x232324); k.push(n * (xb - 0.045), (y0 + y1) / 2, -t / 2 - 0.0045); k.box('metal', -0.005, -0.005, -0.012, 0.010, 0.010, 0.012, I); k.box('metal', -0.011, -0.011, -0.022, 0.022, 0.022, 0.010, 0x4a4846); k.pop(); k.build(g, city.mats); leaf.add(g);
   return { g, k: 0, knob: new V(n * (xb - 0.045), (y0 + y1) / 2, -t / 2 - 0.017), set(u) { this.k = u; g.position.x = -n * u * b * 1.55; } }; }
+/** A house door: two panels below, two above, and what hangs on it: on the street a number, a knocker and a slot for letters, upstairs a card with a name. */
+function panelled(box, K, n, w, h, t, P, kind) {
+  const st = 0.115, z0 = -t / 2, c = w / 2, X = x => n > 0 ? x : -x, q = (w - st * 2 - 0.09) / 2, B = BRASS; box('wood', 0, 0, z0, st, h, t, P); box('wood', w - st, 0, z0, st, h, t, P); for (const [y, b] of [[0, 0.20], [0.86, 0.15], [h - 0.12, 0.12]]) box('wood', st, y, z0, w - st * 2, b, t, P, { swap: true }); for (const [y, b] of [[0.20, 0.66], [1.01, h - 1.13]]) { box('wood', c - 0.045, y, z0, 0.09, b, t, P); for (const x of [st, c + 0.045]) { box('wood', x, y, -0.011, q, b, 0.022, P); for (const z of [0.011, -0.019]) box('wood', x + 0.045, y + 0.045, z, q - 0.09, b - 0.09, 0.008, P); } }
+  for (const z of [t / 2, -t / 2 - 0.006]) box('metal', w - 0.09, 0.86, z, 0.05, 0.25, 0.006, B); const f = t / 2;
+  if (kind === 'street') { box('metal', st * 0.6, 0.03, f, w - st * 1.2, 0.13, 0.006, 0x8a6a34); box('metal', c - 0.13, 0.905, f, 0.26, 0.066, 0.005, B); box('metal', c - 0.10, 0.920, f + 0.005, 0.20, 0.036, 0.004, 0x8a6a34); K.push(X(c), 1.60, f, 0, Math.PI / 2); K.lathe('metal', 0, 0, 0, [[0.030, 0], [0.027, 0.007], [0.012, 0.014], [0.011, 0.024], [0.001, 0.026]], 16, B); K.pop(); const R = []; for (let i = 0; i <= 20; i++) { const a = i * Math.PI / 10; R.push([X(c) + Math.sin(a) * 0.046, 1.555 + Math.cos(a) * 0.050, f + 0.018]); } K.tube('metal', R, 0.0065, 8, B); K.tube('metal', [[X(c) - 0.014, 1.792, f + 0.004], [X(c) + 0.004, 1.772, f + 0.004], [X(c) + 0.016, 1.796, f + 0.004], [X(c) + 0.004, 1.820, f + 0.004], [X(c) - 0.014, 1.800, f + 0.004]].map(p => p), 0.0055, 7, B); K.tube('metal', [[X(c) + 0.016, 1.796, f + 0.004], [X(c) + 0.013, 1.765, f + 0.004], [X(c) - 0.002, 1.740, f + 0.004]], 0.0055, 7, B); }
+  else { box('plain', c - 0.055, 1.50, f, 0.11, 0.070, 0.0025, 0xd8ccae); for (const e of [-0.047, 0.047]) { K.push(X(c + e), 1.535, f + 0.0025, 0, Math.PI / 2); K.lathe('metal', 0, 0, 0, [[0.0035, 0], [0.001, 0.002]], 8, B); K.pop(); } for (const [y, a] of [[1.540, 0.062], [1.522, 0.040]]) box('plain', c - a / 2, y, f + 0.0025, a, 0.006, 0.0004, 0x2a221a); }
+}
 function hang(scene, room, city) {
   const s = room.walk, how = stance(s), g = new THREE.Group(), leaf = new THREE.Group(), n = -how.hinge, w = s.dw - 0.012, h = 2.2 - SILL - 0.012, t = 0.05, K = new Kit(), P = room.paint, W = room.trim; K.tag = 0;
   g.applyMatrix4(room.frame); leaf.position.set(how.hinge < 0 ? s.door + 0.006 : s.door + s.dw - 0.006, SILL + 0.006, PIVOT); g.add(leaf); scene.add(g);
   { const k = new Kit(), z = PIVOT + t / 2 + 0.004; k.tag = 0; for (const x of [s.door, s.door + s.dw - 0.028]) k.box('wood', x, SILL, z, 0.028, 2.2 - SILL, 0.022, W); k.box('wood', s.door, 2.2 - 0.034, z, s.dw, 0.034, 0.022, W, { swap: true }); k.build(g, city.mats); } // the bead the leaf shuts against
   // the leaf, laid out from the hinge edge; z 0 is the pin, the street side is +z
   const box = (m, x, y, z, a, b, d, c, o) => K.box(m, n > 0 ? x : -x - a, y, z, a, b, d, c, m === 'metal' ? { fine: 0.1, o: 0.3, ...o } : { clean: true, o: 3.105, ...o }), st = 0.115, z0 = -t / 2;
-  if (room.solid) planked(box, w, h, t, P, room.plain); else {
+  if (room.opaque) panelled(box, K, n, w, h, t, P, room.tall); else if (room.solid) planked(box, w, h, t, P, room.plain); else {
   box('wood', 0, 0, z0, st, h, t, P); box('wood', w - st, 0, z0, st, h, t, P); for (const [y, b] of [[0, 0.2], [0.83, 0.12], [1.62, 0.045], [h - 0.12, 0.12]]) box('wood', st, y, z0, w - st * 2, b, t, P, { swap: true });
   box('wood', st, 0.2, -0.012, w - st * 2, 0.63, 0.024, P); for (const z of [0.012, -0.022]) box('wood', st + 0.06, 0.27, z, w - st * 2 - 0.12, 0.49, 0.01, P); // raised panel
   for (const z of [t / 2, -t / 2 - 0.006]) { box('metal', st * 0.6, 0.03, z, w - st * 1.2, 0.13, 0.006, 0x8a6a34); box('metal', w - 0.09, 0.86, z, 0.05, 0.25, 0.006, BRASS); } // kick plate and lock plate
@@ -45,7 +52,7 @@ function hang(scene, room, city) {
   for (const y of [0.24, 1.86]) K.cyl('metal', 0, y, 0, 0.011, 0.1, 8, 0x8a7444);
   K.build(leaf, city.mats); const hatch = room.solid && !room.plain ? slide(leaf, city, w, t, n) : null;
   // glass: the same as the window beside it, so it mirrors the same street
-  if (!room.solid) {
+  if (!room.solid && !room.opaque) {
   const pane = new Kit(); pane.tag = 0; const x0 = n > 0 ? st : -w + st, gw = w - st * 2; for (const [y, b] of [[0.95, 0.67], [1.665, h - 0.12 - 1.665]]) pane.quad('plain', [x0, y, 0], [x0 + gw, y, 0], [x0 + gw, y + b, 0], [x0, y + b, 0], [0, 0, gw, b]);
   { const b = [...pane.b.values()][0], e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); e.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); e.setIndex(b.i);
     const at = new V(s.door, 1.5, 0.2).applyMatrix4(room.frame); let m = null, d = 1e9; for (const p of city.panes) { const k = p.p.pos.distanceTo(at); if (k < d) { d = k; m = p.m; } } const M = new THREE.Mesh(e, m.material); M.name = 'pane'; M.renderOrder = 3; leaf.add(M); room.doorPane = M; }
@@ -60,7 +67,7 @@ function hang(scene, room, city) {
 }
 
 export class Doors {
-  constructor(scene, city, sound) { this.list = [...city.shops.list.filter(r => r.walk), city.bank.loft, city.bank.far.room, city.down.gate].map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.show = 0; this.pass = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1), lean: 0, twist: 0, nod: 0 }; }
+  constructor(scene, city, sound) { this.list = [...city.shops.list.filter(r => r.walk), city.bank.loft, city.bank.far.room, city.down.gate, ...city.shops.hall ?? []].map(r => hang(scene, r, city)); this.sound = sound; this.job = null; this.k = 0; this.shop = null; this.open = 0; this.squeeze = 0; this.show = 0; this.pass = 0; this.hand = { k: 0, at: new V(), dir: new V(0, 0, 1), lean: 0, twist: 0, nod: 0 }; }
   reset() { this.job = null; this.show = this.pass = 0; this.hand.k = this.hand.lean = this.hand.twist = this.hand.nod = 0; this.k = 0; this.shop = null; this.squeeze = 0; for (const d of this.list) { d.a = d.v = d.lever = d.clear = d.ba = d.bv = 0; d.held = false; d.state = 'shut'; this.pose(d); } }
   yaw(d, dx, dz) { const a = fromShop(d.s, 0, 0), b = fromShop(d.s, dx, dz); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
   /** Distance from a point in the shop's frame to the leaf at angle `a`, and the nearest point on it. */
@@ -73,9 +80,9 @@ export class Doors {
   }
   /** What E does here, if a door is to hand. */
   near(p, yaw) {
-    if (this.job) return null; for (const d of this.list) { if (d.a > 0.45 && d.state !== 'closing' || high(d, p.y)) continue; const [x, z] = toShop(d.s, p.x, p.z), mid = d.s.door + d.s.dw / 2, out = z > PIVOT; if (Math.abs(x - mid) > (out ? 0.95 : 1.15) || (out ? z > 1.25 : z < -1.75)) continue;
-      const to = this.yaw(d, mid - x, PIVOT - z); if (Math.cos(yaw - to) < -0.2) continue; this.act ??= { verb: 'Open', text: () => `${this.act.out ? 'Go into' : 'Leave'} ${this.act.d.s.short}`, use: () => this.use(this.act.d, this.act.out) }; this.act.d = d; this.act.out = out; this.act.dist = Math.hypot(x - mid, z - PIVOT); return this.act; }
-    return null;
+    if (this.job) return null; let best = 1e9; for (const d of this.list) { if (d.a > 0.45 && d.state !== 'closing' || high(d, p.y)) continue; const [x, z] = toShop(d.s, p.x, p.z), mid = d.s.door + d.s.dw / 2, out = z > PIVOT; if (Math.abs(x - mid) > (out ? 0.95 : 1.15) || (out ? z > 1.25 : z < -1.75)) continue;
+      const to = this.yaw(d, mid - x, PIVOT - z), far = Math.hypot(x - mid, z - PIVOT); if (far >= best || Math.cos(yaw - to) < -0.2) continue; best = far; this.act ??= { verb: 'Open', text: () => `${this.act.out ? 'Go into' : 'Leave'} ${this.act.d.s.short}`, use: () => this.use(this.act.d, this.act.out) }; this.act.d = d; this.act.out = out; this.act.dist = far; }
+    return best < 1e9 ? this.act : null;
   }
   /** How close somebody is to going through a doorway: the camera draws in before it has to. */
   brink(p, deep = 0.2, up = 2.6) { let k = 0; for (const d of this.list) { if (high(d, p.y, up)) continue; const [x, z] = toShop(d.s, p.x, p.z); if (z > PIVOT - deep) k = Math.max(k, Math.min(1, d.a / 0.5) * clamp(1.6 - Math.hypot(x - d.s.door - d.s.dw / 2, z) , 0, 1)); } return k; }
@@ -105,7 +112,7 @@ export class Doors {
     const ex = tx - x, ez = tz - z, e = Math.hypot(ex, ez), v = Math.min(top, e * (j.phase === 'swing' ? 9 : 4.5)) / (e || 1), a = fromShop(d.s, 0, 0), b = fromShop(d.s, ex * v, ez * v); return { vx: b[0] - a[0], vz: b[1] - a[1], yaw: j.phase === 'walk' && e > 0.45 ? Math.atan2(b[0] - a[0], b[1] - a[1]) : turn };
   }
   /** Handles, bolts and bells are not worth drawing from across the square, nor a leaf from behind its own wall. */
-  trim(d, cam) { const [x, z] = toShop(d.s, cam.x, cam.z), far = Math.hypot(x - d.hx, z), fine = far < 13; d.leaf.visible = d.room.inside || z > PIVOT - 0.1; d.spin.visible = d.bolt.visible = fine; if (d.bell) d.bell.parent.visible = fine && (d.room.inside || z > 0); if (d.soft !== fine) { d.soft = fine; d.leaf.traverse(m => { if (m.isMesh && m.name !== 'pane') m.castShadow = fine; }); } }
+  trim(d, cam) { const [x, z] = toShop(d.s, cam.x, cam.z), far = Math.hypot(x - d.hx, z), fine = far < 13; d.leaf.visible = d.room.shown ?? (d.room.inside || z > PIVOT - 0.1); if (d.room.shown !== undefined) d.g.visible = d.room.shown; d.spin.visible = d.bolt.visible = fine; if (d.bell) d.bell.parent.visible = fine && (d.room.inside || z > 0); if (d.soft !== fine) { d.soft = fine; d.leaf.traverse(m => { if (m.isMesh && m.name !== 'pane') m.castShadow = fine; }); } }
   let(j) { j.d.held = false; if (j.d.state === 'opening') j.d.state = 'open'; this.job = null; }
   update(dt, pl, crowd, cam) {
     const inside = indoors(pl.pos.x, pl.pos.z, pl.pos.y); this.shop = inside; this.k = damp(this.k, inside ? 1 : 0, 2.6, dt); this.open = 0; this.squeeze = damp(this.squeeze, 0, this.list.some(d => d.state === 'closing') ? 0.4 : 2.4, dt);
@@ -126,7 +133,7 @@ export class Doors {
     if (d.bell) { const hit = q => (was < q && d.a >= q) || (was > q && d.a <= q); if (hit(0.16)) { d.bv += d.a > was ? 7 : -4; S.shopBell(d.a > was ? 1 : 0.5); } d.bv += (-d.ba * 90 - d.bv * 1.5) * dt; d.ba = clamp(d.ba + d.bv * dt, -0.7, 0.7); }
     this.pose(d);
   }
-  pose(d) { d.leaf.rotation.y = d.n * d.a; d.spin.rotation.z = d.n * d.lever * 0.62; d.bolt.position.x = (d.n > 0 ? d.w - 0.016 : -d.w - 0.014) - d.n * 0.012 * d.lever; if (d.bell) d.bell.rotation.x = d.ba; }
+  pose(d) { d.room.a = d.a; d.leaf.rotation.y = d.n * d.a; d.spin.rotation.z = d.n * d.lever * 0.62; d.bolt.position.x = (d.n > 0 ? d.w - 0.016 : -d.w - 0.014) - d.n * 0.012 * d.lever; if (d.bell) d.bell.rotation.x = d.ba; }
   /** Where the working hand should be: over the lever, wherever the door has got to. */
   fingers(dt, pl) {
     const h = this.hand, j = this.job, on = j && (j.phase === 'walk' ? j.arm : j.phase === 'swing' ? j.out || j.d.a < 0.62 : j.phase !== 'pass'); h.k = on ? Math.min(1, h.k + dt / 0.32) : Math.max(0, h.k - dt / 0.42);

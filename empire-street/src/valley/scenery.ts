@@ -410,9 +410,11 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
       solids.add(solid(x, z, 0.17 * scale, 0.17 * scale));
     } else if ((!hit || hit.d > 0.7) && water > 0.7 && !beach && terrain.depth(x, z) < -0.05 && wild(x, z, 0.3) && free(x, z, 0.5, 0.7)) {
       const q = rand(), y = terrain.ground(x, z);
-      if (q < 0.2) flock.add('bush', x, y, z, rand() * 6, 0.6 + rand() * 0.6);
-      else if (q < 0.62) flock.add(water < 7 ? 'drift-bank' : y > 26 ? 'drift-alpine' : 'drift-garden', x, y, z, rand() * 6, 0.8 + rand() * 0.7);
-      else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) flock.add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
+      // Nothing takes root over the shallow end of the railway tunnel: it would hang from the vault.
+      const vault = Math.abs(x + 284) < 3.4 && z < -42 && z > -97, add: typeof flock.add = (...a) => { if (!vault) flock.add(...a); };
+      if (q < 0.2) add('bush', x, y, z, rand() * 6, 0.6 + rand() * 0.6);
+      else if (q < 0.62) add(water < 7 ? 'drift-bank' : y > 26 ? 'drift-alpine' : 'drift-garden', x, y, z, rand() * 6, 0.8 + rand() * 0.7);
+      else if (q < 0.62 + 0.05 + 0.12 * smooth(20, 45, y)) add('rock', x, y - 0.12, z, rand() * 6, 0.4 + rand() * 0.8);
     }
   }
 
@@ -438,13 +440,15 @@ export function* raiseScenery(net: Network, terrain: Terrain, small = false): Ge
 
   // ---- signposts at each district ----------------------------------------------------------------
   for (const d of DISTRICTS) {
-    const near = net.nearest(d.x, d.z, true), e = near.edge, side: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, first = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
+    const near = net.nearest(d.x, d.z, true), e = near.edge, kerb: 1 | -1 = e.right - e.hw > 1.2 ? 1 : -1, first = Math.min(e.t1 - 7, Math.max(e.t0 + 7, near.s));
     // Not across a way in, nor before a shop's front: a little farther along the road if need be.
-    const s = [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24].map(q => first + q).find(q => {
+    const place = (clear: number, side: number) => [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24].map(q => first + q).find(q => {
       if (q < e.t0 + 5 || q > e.t1 - 5) return false;
       const a = net.frame(e, q, side * (e.hw + 0.35)), b = net.frame(e, q, side * (e.hw + 1.9));
-      return !claims.some(o => pushTest(o, a.x, a.z, 0.5) || pushTest(o, b.x, b.z, 0.4)) && !solids.near(a.x, a.z, 2).some(o => pushTest(o, a.x, a.z, 0.7)) && !terrain.lots.all.some(l => l.distance(b.x, b.z) < 2.2);
-    }) ?? first;
+      return !claims.some(o => pushTest(o, a.x, a.z, 0.5) || pushTest(o, b.x, b.z, 0.4)) && !solids.near(a.x, a.z, 2).some(o => pushTest(o, a.x, a.z, 0.7)) && !terrain.lots.all.some(l => l.distance(b.x, b.z) < clear);
+    });
+    const other = (kerb > 0 ? e.left : e.right) - e.hw > 1.2 ? -kerb as 1 | -1 : kerb, tries = [[4.5, kerb], [4.5, other], [2.2, kerb]] as const;
+    const found = tries.find(([c, k]) => place(c, k) !== undefined), side = found?.[1] ?? kerb, s = found ? place(found[0], side)! : first;
     if (e.span && s > e.span.s0 - 3 && s < e.span.s1 + 3) continue;
     const p = net.frame(e, s, side * (e.hw + 1.15)), ry = Math.atan2(-p.tx, -p.tz);
     // One post at the kerb with the board overhead, so the pavement stays clear.
