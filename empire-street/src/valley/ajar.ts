@@ -44,4 +44,4 @@ export const AJAR_CUT = (at: string) => `
         }
       }`;
 /** For the ground and the grass: nothing grows through the floor. */
-export const AJAR_GROUND = PARS + `bool underRoof(vec3 p) { if (uAjarBox.x <= 0.) return false; ${PLACE('p')} return abs(h.x) < uAjarBox.x && abs(h.z) < uAjarBox.y; }\n`;
+export const AJAR_GROUND = PARS + `bool underRoof(vec3 p) { if (uAjarBox.x <= 0.) return false; ${PLACE('p')} return abs(h.x) < uAjarBox.x && abs(h.z) < uAjarBox.y || h.z > 0. && h.z < uAjarDoor.z + .1 && abs(h.x - uAjarDoor.x) < uAjarDoor.y; }\n`;

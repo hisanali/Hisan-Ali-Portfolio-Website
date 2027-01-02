@@ -181,7 +181,11 @@ export class Terrain {
   landHeight(x: number, z: number) { return this.on(this.land, x, z); }
 
   /** Where feet and wheels rest, on whatever is there: carriageway, pavement, deck, verge or open ground. */
-  ground(x: number, z: number, hit: Hit | undefined = this.net.query(x, z)) {
+  /** Floors and front steps of the houses that can be walked into. */
+  rooms?: (x: number, z: number) => number | undefined;
+  ground(x: number, z: number, hit?: Hit) { return this.rooms?.(x, z) ?? this.open(x, z, hit); }
+  /** The same, as it is out in the open. */
+  open(x: number, z: number, hit: Hit | undefined = this.net.query(x, z)) {
     if (hit && hit.d <= 0) return hit.y;
     const storey = garageFloor(x, z);
     if (storey !== undefined) return storey;
