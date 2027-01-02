@@ -1,3 +1,4 @@
+import {place as mosqueFrame} from '../build.js';
 import { deliveryWalls, deliveryMaterials, streetSheet } from './delivery-fronts.js';
 // Halban north, July 2024. Signs listed left to right as seen from the street. Local wall x runs right to left.
 // The few short generic labels describe visible trades. No invented contacts.
@@ -161,9 +162,9 @@ const signs = {
   board:['SIGN BOARDS','لوحات النيون','201f22','f28145','signs'],
   factory:['STONE FACTORY','','3e3833','f7edda'],
   wheels:['ALTENZO','GOODTRIP','224287','f5f5ff','cars'],
-  depotKfc:['KFC','كنتاكي','bb1729','ffffff'],
+  depotKfc:['KFC','','332e30','ffffff'],
   depotBank:['bank muscat','بنك مسقط','382938','ffffff'],
-  marwa:['AL MARWA','المروة','23584a','ffffff'],
+  marwa:['AL MARWA HYPER MARKET','المروة هايبر ماركت','b84c36','ffffff'],
   warith:['AL WARITH MOSQUE','مسجد الوارث','eddab8','49392b'],
   depotEn:['Bella','WAREHOUSE','186374','ffffff'],
   depotAr:['بيلا','مستودع بضائع','186374','ffffff'],
@@ -698,8 +699,15 @@ for(const id of [1900,2084])northWalls[id]=(b,L,q,far)=>{
   wall(b,L,w,q.e.n[1]<=-.9||q.e.n[0]<=-.9?[cut(.52,w-.52,0,3.25)]:[],bank?0xd6caba:0xf2eee4,far);
   if(q.e.n[1]>-.9&&q.e.n[0]>-.9)return;
   show(b,.52,w-.52,3.25,far);
-  sign(b,bank?'depotBank':'depotKfc',.12,w-.12,3.28,4.97,.34,bank?0x382938:0xbb1729,far);
-  if(!bank)for(const a of [0,w-.47])b.box('metal',a,a+.47,.06,5.74,-.4,0,0xa71922,'s');
+  if(bank)return sign(b,'depotBank',.12,w-.12,3.28,4.97,.34,0x382938,far);
+  // June 2024 Al Imar St. The raised red end is on the viewer's right.
+  b.face('metal',0,w,3.24,5.8,-.08,0x332e30);
+  sign(b,'depotKfc',3.8,w-.5,3.55,5.52,.34,0x332e30,far);
+  b.box('metal',0,w,3.2,3.42,-.5,0,0xad222b,'s');
+  b.box('metal',0,3.5,.06,6.35,-.61,0,0xb92b30,'s');
+  b.box('metal',.25,3.25,5.98,6.1,-.65,-.6,0xd85449);
+  for(let x=3.6;x<w;x+=1.45)b.box('metal',x,x+.07,.05,3.22,-.18,0,0x242327);
+
 };
 
 // OSM 550378331 and 550378330. Facade details are estimates.
@@ -711,8 +719,17 @@ northWalls[2024]=(b,L,q,far)=>{
     const a=i*w/4;
     show(b,a+.24,a+w/4-.24,3.55,far);
   }
-  sign(b,'marwa',3,w-3,3.65,6.04,.42,0x23584a,far);
-  b.box('metal',0,w,3.48,3.64,-1.65,0,0x316457,'s');
+  // Continuous block paving across the access lane and two rows of marked bays.
+  b.flat('pave',-6,w+5,-35,0,.068,0xc5b09b);
+  for(let z=-7;z>=-32;z-=2.75)for(const x of [-5,w-1]){
+    b.flat('paint',x,x+5.35,z,z+.094,.078,0xede6d5);
+  }
+  b.face('wall',0,w,3.55,8.1,-.06,0xb54833);
+  b.face('dark',.88,w-.88,4.36,6.48,-.09,0x8e9798);
+  for(let x=1;x<w-1;x+=1.46)b.box('metal',x,x+.06,4.36,6.5,-.15,-.08,0xd3cebf);
+  sign(b,'marwa',.15,w-.15,6.56,8.04,.32,0xb84c36,far);
+  sign(b,'marwa',.15,w-.15,3.1,4.25,.34,0xb84c36,far);
+  for(const x of [0,w-.7])for(let y=.25;y<7.9;y+=.42)b.box('metal',x,x+.7,y,y+.09,-.24,0,0xd07656);
 };
 northWalls[2036]=(b,L,q,far)=>{
   const w=q.len,cream=0xeee0c9,trim=0xb69872;
@@ -726,13 +743,37 @@ northWalls[2036]=(b,L,q,far)=>{
     b.face('dark',x-.73,x+.73,1.5,4.72,-.09,0x314749);
     if(!far)for(const u of [-.38,0,.38])b.box('stone',x+u-.04,x+u+.04,1.5,4.72,-.14,-.09,cream,'s');
   }
-  if(q.e.n[1]>-.9)return;
-  const m=w/2;
-  b.face('dark',m-1.8,m+1.8,0,4.3,-.09,0x563626);
-  for(const x of [m-2.1,m+2.1])b.cyl('stone',x,0,-.6,.34,.34,4.6,10,cream);
-  sign(b,'warith',m-4,m+4,4.46,6.12,1.03,0xeddab8,far);
-  for(const [y,r,t,h,c] of [[7,2,1.45,10,cream],[17,2.1,2.1,.65,trim],[17.65,1.15,1.15,3.1,cream],[20.75,1.4,.12,2.1,trim],[22.85,.08,.03,1,trim]])
-    b.cyl('stone',5,y,6,r,t,h,12,c);
+  if(q.e.n[1]<=-.9){
+    const m=w/2;
+    b.face('dark',m-1.8,m+1.8,0,4.3,-.09,0x563626);
+    for(const x of [m-2.1,m+2.1])b.cyl('stone',x,0,-.6,.34,.34,4.6,10,cream);
+    sign(b,'warith',m-4,m+4,4.46,6.12,1.03,0xeddab8,far);
+  }
+  if(q.e.n[0]<.9)return;
+  b.at(mosqueFrame(-1223,0,1241));
+  // Al Warith, June 2024. Square shaft below the gallery, round lantern above.
+  const sand=0xd6bb91;
+  b.box('stone',3.28,6.72,7,14.3,4.28,7.72,sand);
+  for(const [y,r] of [[8.2,1.84],[13.75,1.87],[14,2.02],[14.25,2.2],[15.23,2.18]])
+    b.box('stone',5-r,5+r,y,y+.19,6-r,6+r,trim);
+  for(const side of [-1,1]){
+    for(let i=-2;i<=2;i++){
+      const u=i*1.02,v=side*2.05;
+      b.box('stone',5+u-.075,5+u+.075,14.4,15.26,6+v-.075,6+v+.075,cream);
+      b.box('stone',5+v-.075,5+v+.075,14.4,15.26,6+u-.075,6+u+.075,cream);
+    }
+    if(!far)for(const u of [-.82,0,.82]){
+      const v=side*1.72;
+      b.box('dark',5+u-.13,5+u+.13,8.83,13.1,6+v-.02,6+v+.02,0x56432e);
+      b.box('dark',5+v-.02,5+v+.02,8.83,13.1,6+u-.13,6+u+.13,0x56432e);
+    }
+  }
+  for(const [y,r,t,h,c] of [[14.4,1.12,1.12,4.9,sand],[19.3,1.44,1.44,.32,trim],[22.65,1.21,.18,1,trim],[23.65,.07,.03,.83,trim]])
+    b.cyl('stone',5,y,6,r,t,h,16,c);
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4;
+    b.cyl('stone',5+.92*Math.cos(angle),19.62,6+.92*Math.sin(angle),.19,.19,3.04,8,sand);
+  }
 };
 
 // Road 14, street panoramas at 23.634712 / 58.094414 and 23.634389 / 58.095271.

@@ -68,6 +68,8 @@ for (let i=POSTS.length-1;i>=0;i--) {
 }
 for(const [kind,x,z,u,v] of survey5?.features||[])
   if(kind==='street_lamp'&&!POSTS.some(([a,b])=>Math.hypot(a-x,b-z)<3))POSTS.push([x,z,u,v,7,1.6]);
+// Al Imar St across from the KFC corner, June 2024. Offsets estimated.
+if(!POSTS.some(([x,z])=>Math.hypot(x+1501,z-1115)<5))POSTS.push([-1501,1115,0,-1,8,1.65]);
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
 export const TREES = []; { let r = rng(4021); const far = (x, z, d) => TREES.every(t => hyp(t[0] - x, t[1] - z) > d) && POSTS.every(t => hyp(t[0] - x, t[1] - z) > 2.2), add = (x, z, d = 3) => { if (far(x, z, d) && near(x, z).d > .5 && !REAL.some(L => within(L.p, x, z)) && !REAL.some(L => hyp(L.x - x, L.z - z) < L.r + 1.4 && L.p.some((a, i) => toSeg(x, z, a, L.p[(i + 1) % L.p.length])[0] < 1.25))) TREES.push([x, z]); };
@@ -113,7 +115,7 @@ for(const [kind,x,z,u,v] of survey5?.features||[])
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
-SKIPS.push(...binSites,[-1257,207,.76,1,'rust'],[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full']);
+SKIPS.push([-1516,1128,.1,2],...binSites,[-1257,207,.76,1,'rust'],[-508,-27,0,1,'rubble'],[-1120,68,-2.37,1,'full']);
 box(-717.7,-716.15,-30.94,-29.82,2.06);
 box(-722.18,-721.82,-34.13,-31.87,.105);
 for(const z of [-33.71,-32.29])post(-722,z,.055,'poles');

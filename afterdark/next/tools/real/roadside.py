@@ -68,5 +68,7 @@ for line in lines:
     for i,j in zip(line,line[1:]):
         if i in towers and j in towers:segments.append([towers[i],towers[j]])
 data['utility']={'spans':segments,'towers':list(towers.values()),'items':items}
+# Approximate runs from 7705 Way and the Brothers frontage.
+data['utility']['localLines']=[[[1302, 935], [1301, 981], [1300, 1037]], [[1331, 972], [1330, 1025], [1329, 1066]], [[1547, 577], [1510, 579]]]
 print(Counter(r[3] for r in data['roads'] if len(r)>3),len(towers),len(segments),items)
 file.write_text(json.dumps(data,separators=(',',':'),ensure_ascii=False))

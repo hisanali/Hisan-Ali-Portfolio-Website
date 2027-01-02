@@ -159,6 +159,19 @@ Object.assign(field,{
     ['Unimoni','','343371','ffffff'],['CARS & VEHICLES REPAIRING','إصلاح المركبات','b63935','fff8ef'],['SADAF','صدف','ece4dd','973f37']]),
   57:run(8,32,54,'openBay',[
     ['CAR AXLE & BRAKE REPAIR','إصلاح محاور وفرامل','293e70','ffffff'],['SPARE PARTS','قطع غيار','f3f2eb','38365f']]),
+  30:run(11.6,.2,14,'shops',[
+    ['AL MADINA','المدينة','eeeae3','ae2927','Genuine Parts   •   قطع غيار أصلية']]),
+  42:run(8.2,33,59.8,'shops',[
+    ['AL ARABIYA GROUP','المجموعة العربية','504f53','ec8667','AUTO PARTS']]),
+  348:run(8.7,40,56,'shops',[
+    ['NEW PARTS OF MOTOR VEHICLES','بيع قطع الغيار الجديدة','eeeee9','57669c'],['BARBER SHOP','محل حلاقة','807971','fff1d4']]),
+  158:run(8.45,38,52,'openBay',[
+    ['UPVC','يو بي في سي','ece9d9','426338'],['ALUMINIUM','ألمنيوم','e6decd','884e40']]),
+  407:run(8.45,1,36,'openBay',[
+    ['BUILDING MATERIALS','مواد البناء','e6e0ca','434169'],['CARPENTRY WORKSHOP','ورشة نجارة','aa4332','fff4db'],
+    ['AXLE REPAIR','إصلاح المحاور','49732f','fff6d4'],['SPARE PARTS AND ACCESSORIES','قطع الغيار والإكسسوارات','24492e','ffc740']]),
+  61:run(8.7,20,27,'shops',[
+    ['Brothers','','ac4828','fff5e1','Off Road']],'Orange panel also visible from the adjoining street in July 2024'),
   27:run(9,22,41,'shops',[
     ['BRAKE REPAIR','إصلاح محاور وفرامل','e7e1d8','953c34'],['GENUINE PARTS','قطع غيار أصلية','283773','f5f1e5']])
 });

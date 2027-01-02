@@ -1,4 +1,4 @@
-import {loose,roadKey,roadMaterial,shoulder,tower,wire,roadsideItem} from './roadside.js';
+import {loose,roadKey,roadMaterial,shoulder,tower,distributionPole,wire,roadsideItem} from './roadside.js';
 import {field} from '../../assets/mabela-fronts.js';
 // Optional map survey. Exact plan geometry where available, approximate elevations.
 // Static cells around the viewer share the main game's materials and weather.
@@ -399,6 +399,19 @@ function block(b,[h,p,kind,seed,sides]){
     if(pin===222){motorGlass(b,l,h);continue}
     if(front&&Number.isFinite(front[0].from)){
       workshopRow(b,l,h,front);
+      if(seed===3571){
+        // Repeated pointed openings and balustrade above the open workshops.
+        b.face('wall',0,l,4.32,h,-.05,0xe8d8b8);
+        const w=l/21;
+        for(let i=0;i<21;i++){
+          const x=i*w+.14,r=(i+1)*w-.14,m=(x+r)/2;
+          b.face('wall',x,r,4.54,6.25,-.12,0x534a3e);
+          b.quad('wall',[x,6.25,-.12],[m,7.1,-.12],[r,6.25,-.12],[x,6.25,-.12],0x534a3e);
+          for(let u=x;u<r;u+=.24)b.box('wall',u,u+.07,4.5,5.38,-.24,-.14,0xf6edd6);
+          b.box('wall',x,r,5.34,5.44,-.28,-.12,0xf6edd6);
+        }
+        continue;
+      }
       if(['hyper','service'].includes(front[0].style)||h<6)continue;
     }else if(front){
       shopfront(b,l,front,h);
@@ -509,6 +522,9 @@ export class SurveyStream{
       tile(...p[0]).lots.push(lot);
     });
     const {towers=[],spans=[],items=[]}=survey5.utility||{};
+    for(const line of survey5.utility?.localLines||[]){
+      line.forEach(([x,z],i)=>tile(x,z).utilities.push([distributionPole,[[x,z],line[i+1]]]));
+    }
     for(const p of towers)tile(...p).utilities.push([tower,p]);
     for(const item of items)tile(item[1],item[2]).utilities.push([roadsideItem,item]);
     for(const [a,c] of spans){

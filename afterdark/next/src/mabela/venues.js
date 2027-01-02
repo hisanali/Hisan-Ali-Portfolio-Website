@@ -128,20 +128,23 @@ if(survey5){
     88:[21,35,46],206:[35,40],207:[22],109:[20,25,34,39],
     356:[30],355:[14,18,24],119:[5,28],385:[30,42],
     371:[5,9,27,34],87:[20],350:[31,39,45],192:[11,26,30],
-    57:[33,45,52],27:[20,30,42]
+    57:[33,45,52],27:[20,30,42],
+    30:[2,5.4,9,17,20.5,24],42:[12,29,35,39,44,52],
+    158:[42,48],407:[4,9,26,34],61:[4,13,30]
   };
   for(const [id,j,k] of survey5.labels){
     if(!offsets[id])continue;
     const p=survey5.buildings[j][1],[a,b]=p[k],[c,d]=p[(k+1)%p.length];
     const length=hyp(c-a,d-b),dx=(c-a)/length,dz=(d-b)/length;
     for(const [n,t] of offsets[id].entries()){
-      const x=a+t*dx+5.4*dz,z=b+t*dz-5.4*dx;
+      const depth=id===42?13.5:id===30?8:id===407||id===158?9:5.4;
+      const x=a+t*dx+depth*dz,z=b+t*dz-depth*dx;
       if(hyp(x-HOME[0],z-HOME[1])<6||YARDCARS.some(([u,v])=>hyp(x-u,z-v)<2.95))continue;
       if([-1.65,0,1.65].some(r=>{
         const X=x+r*dz,Z=z-r*dx,[u,v]=collide(X,Z,1.13);
         return near(X,Z).d<1.15||hyp(u-X,v-Z)>.001;
       }))continue;
-      YARDCARS.push([x,z,Math.atan2(-dz,dx)+(n%4===2?PI:0),n%4===1?'suv':'sedan',[WHT,SIL,INK,STEEL,WHT,NAVY][n]]);
+      YARDCARS.push([x,z,Math.atan2(-dz,dx)+(n%4===2?PI:0),(id===42||id===158)&&n===0?'pickup':n%4===1?'suv':'sedan',[WHT,SIL,INK,STEEL,WHT,NAVY][n]]);
     }
   }
 }

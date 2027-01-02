@@ -123,3 +123,17 @@ export function roadsideItem(b,[kind,x,z]){
     }
   }
 }
+
+// Low roadside distribution runs are separate from the high-voltage network.
+export function distributionPole(b,[[x,z],next]){
+  b.at(place(x,0,z));
+  b.cyl('wall',0,0,0,.16,.103,8.25,10,0x877663);
+  for(let i=0;i<5;i++){
+    const h=8.06-i*.32;
+    b.box('metal',-.23,.23,h-.035,h+.035,-.09,.09,0x444341);
+    b.cyl('metal',.18,h,.02,.066,.064,.12,7,0x322e28);
+    if(!next)continue;
+    const point=t=>[.18+t*(next[0]-x),h+.1-3*t*(1-t),.02+t*(next[1]-z)];
+    for(let k=0;k<8;k++)bar(b,point(k/8),point((k+1)/8),.016,0x312f2b);
+  }
+}

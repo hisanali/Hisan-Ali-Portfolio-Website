@@ -142,6 +142,7 @@ export function indexSurvey(){
     for(let i=1;i<p.length;i++)wall(p[i-1],p[i],.2,k==='fence'?1.68:2.05);
   }
   let id=WAYS.length;
+  for(const line of survey5.utility?.localLines||[])for(const [x,z] of line)post(x,z,.14);
   for(const [kind,x,z] of survey5.utility?.items||[])post(x,z,kind==='block'?.65:.065);
   for(const [x,z] of survey5.utility?.towers||[])for(const a of [-3,3])for(const c of [-3,3])post(x+a,z+c,.48);
   for(const [w,p,k,material] of survey5.roads){
