@@ -33,11 +33,20 @@ PARKED.push([-1071,-21,-2.22,'sedan',SIL],[-1049,-39,-2.37,'sedan',INK],
   [-1046,-42,-2.35,'pickup',WHT],[-1298,197,-2.45,'sedan',INK],
   [-1305,203,.94,'sedan',WHT]);
 PARKED.push([-1497,881,-Math.PI/2,"pickup",[.88,.51,.04]],[-1497,871,-Math.PI/2,"sedan",SIL],[-1533,906,-Math.PI/2,"suv",[.84,.45,.04]],[-1534,913,-Math.PI/2,"sedan",WHT]);
-PARKED.push([-185,-52,1.54,'sedan',WHT],[-185,-55.3,1.55,'suv',INK],[-185,-59,1.56,'sedan',SIL]);
+PARKED.push([-191.5,-52,1.54,'sedan',WHT],[-191.5,-55.3,1.55,'suv',INK],[-191.5,-59,1.56,'sedan',SIL]);
 // Parking row beneath the palms, facing the ceramic shops.
 PARKED.push([-153.85,-18.24,.06,'sedan',WHT],[-159.39,-17.91,.05,'sedan',[.36,.045,.037]],[-162.16,-17.77,.06,'sedan',INK]);
+PARKED.push([-960,-71,.045,"sedan",[.32,.04,.035]],[-976,-63,1.45,"sedan",SIL],
+  [-1332,226,.67,"sedan",WHT],[-1334.5,228,.67,"sedan",[.29,.03,.036]],[-1130.8,39.5,.66,"sedan",INK]);
 export const KERB = [], YARDCARS = [];
-{ const cars = [[...HOME], ...PARKED]; const fits = (x, z, a) => { const s = Math.sin(a), c = Math.cos(a); for (const v of [-2.3, -1.1, 0, 1.1, 2.3]) for (const u of [-.85, .85]) { const X = x + s * v + c * u, Z = z + c * v - s * u; if (near(X, Z).d < .25 || onFront(X, Z) || PLOTS.some(L => hyp(L.x - X, L.z - Z) < L.r && within(L.p, X, Z))) return 0; } const q = collide(x, z, 1.0); if (hyp(q[0] - x, q[1] - z) > .01) return 0; for (const t of [...TREES, ...POSTS, ...SKIPS]) if (hyp(t[0] - x, t[1] - z) < 2.1) return 0; return cars.every(k => hyp(k[0] - x, k[1] - z) > (Math.abs(Math.sin(k[2] - a)) > .35 ? 4.7 : 2.45)); };
+{ const cars = [[...HOME], ...PARKED]; const fits = (x, z, a) => { const s = Math.sin(a), c = Math.cos(a); for (const v of [-2.3, -1.1, 0, 1.1, 2.3]) for (const u of [-.85, .85]) { const X = x + s * v + c * u, Z = z + c * v - s * u; if (near(X, Z).d < .25 || onFront(X, Z) || PLOTS.some(L => hyp(L.x - X, L.z - Z) < L.r && within(L.p, X, Z))) return 0; } const q = collide(x, z, 1.0); if (hyp(q[0] - x, q[1] - z) > .01) return 0; for (const t of [...TREES, ...POSTS, ...SKIPS]) if (hyp(t[0] - x, t[1] - z) < 2.1) return 0; return cars.every(([X,Z,A])=>{
+    const dx=X-x,dz=Z-z;
+    if(dx*dx+dz*dz>30)return true;
+    // Project both parked footprints onto the axes of each vehicle.
+    const u=Math.abs(Math.sin(A-a)),v=Math.abs(Math.cos(A-a));
+    return [a,A].some(t=>Math.abs(dx*Math.cos(t)-dz*Math.sin(t))>1.02*(1+v)+2.32*u ||
+      Math.abs(dx*Math.sin(t)+dz*Math.cos(t))>2.32*(1+v)+1.02*u);
+  }); };
   for (const { L, e, d } of COURTS) { if (L.id>=1600 && L.id<1700) continue; const r = rng(L.seed + Math.round(e.len * 9)), work = L.kind === 'work' || L.kind === 'yard', full = L.id>=1900 ? (L.kind==='shed'?.085:.18) : work ? .34 : L.x > -140 && L.x < 160 && Math.abs(L.z) < 130 ? .56 : .38, in_ = Math.atan2(-e.n[0], -e.n[1]), pitch = 2.75; if (d < 4.4) { if (d > 2.4 && e.rd > 2.9) for (let u = 3 + r() * 3; u < e.len - 3; u += r.r(5.8, 11)) { if (r() > full) continue; const v = e.rd - 1.35, x = e.a[0] + (e.b[0] - e.a[0]) * u / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * u / e.len + e.n[1] * v, a = in_ + PI / 2 + (r() < .3 ? PI : 0) + r.r(-.03, .03); if (fits(x, z, a)) { cars.push([x, z, a]); KERB.push([x, z, a, r.pick(['sedan', 'suv', 'hatch', 'sedan', 'pickup'])]); } } continue; }
     for (let u = 1.7; u < e.len - 1.2; u += pitch) { if (r() > full) continue; const v = Math.max(3.7, Math.min(d - 2.5, 4.1)) + r.r(-.3, .35), w = u + r.r(-.16, .16), a = in_ + (r() < .16 ? PI : 0) + r.r(-.06, .06), x = e.a[0] + (e.b[0] - e.a[0]) * w / e.len + e.n[0] * v, z = e.a[1] + (e.b[1] - e.a[1]) * w / e.len + e.n[1] * v; if (!fits(x, z, a)) continue; cars.push([x, z, a]); YARDCARS.push([x, z, a, r.pick(work ? ['pickup', 'pickup', 'sedan', 'van', 'suv', 'hatch', 'wagon'] : ['suv', 'sedan', 'sedan', 'suv', 'hatch', 'pickup', 'sedan', 'wagon'])]); } }
   // Keep the brick apron outside World Point and Tempered Glass clear.

@@ -358,3 +358,24 @@ test('showroom display stands and U rails stop pedestrians but leave an entrance
     assert.ok(solid(x,.4,z));
   assert.equal(solid(-289.94,.4,-39.6),false);
 });
+
+test('residential entrances face the delivery road and the container matches its new footprint',async()=>{
+  const {YARDS,residentialYards}=await import('../src/mabela/plan.js');
+  for(const id of [806,826,2306,3042,3058,3059]){
+    const yard=[...YARDS,...residentialYards].find(y=>y.id===id);
+    const side=yard.sides.find(s=>s.gate);
+    assert.ok(side.n[1]>.5&&side.n[0]>-.1,id);
+    assert.ok(side.gate[1]<side.len&&side.door[1]<side.len);
+  }
+  assert.ok(solid(-1123,1,39));
+  assert.equal(solid(-1134,1,48),false);
+});
+
+test('cars leave the Arkan side lane and warehouse parking spaces clear',async()=>{
+  const {PARKED}=await import('../src/mabela/venues.js');
+  const {near}=await import('../src/mabela/ground.js');
+  const cars=PARKED.filter(([x,z])=>x>-210&&x<-178&&z<-43&&z>-75);
+  assert.equal(cars.length,3);
+  for(const [x,z] of cars)assert.ok(near(x,z).d>2.4);
+  assert.ok(!YARDCARS.some(([x,z])=>Math.abs(x+1526.7)<4.4&&Math.abs(z-708)<1.85));
+});

@@ -1044,3 +1044,32 @@ for(const id of [3804,3272])northWalls[id]=(b,L,q,far)=>{
     b.box('metal',x-.35,x+.35,.58,.67,-1.05,-.95,0x242424);
   }
 };
+
+// Distinct road elevations, including the two low houses with raised roof sections.
+for(const id of [806,826,2306,3042,3058,3059])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,m=w/2,c=id===826?0xe7d6c2:0xf6f3ed;
+  wall(b,L,w,[],c,far);
+  const band=(x,r,a,e,d,col)=>b.box('render',x-r,x+r,a,e,-d,0,col);
+  if(id===806){
+    band(m,.84,0,7.63,.52,c);
+    band(m,.31,1.4,6.76,.57,0x726f66);
+    for(let i=0;i<5;i++)band(m,.28,3+i*.47,3.06+i*.47,.59,c);
+  }else if(id===2306){
+    band(m,3.1,4.5,6.47,.1,c);
+    band(m,3.16,6.4,6.57,.24,0xd8cec2);
+  }else if(id===826||id===3042){
+    const trim=id===826?0x92684d:0x8d9093;
+    for(const x of [w*.22,w*.78])band(x,w*.16,3.5,8.17,.36,trim);
+    band(m,w*.11,4.38,7.15,.24,trim);
+  }
+  for(const x of [w*.23,w*.77]){
+    for(const y of L.floors===1?[1.22]:[1.22,4.8]){
+      const r=Math.min(1.17,w*.17);
+      band(x,r+.1,y-.1,y+1.76,.4,0xdcd7ce);
+      b.pane(x-r,x+r,y,y+1.62,-.43,0,4);
+      for(let j=-1;j<=1;j++)band(x+j*r/2,.026,y,y+1.62,.46,c);
+      band(x,r,y+.81,y+.86,.47,c);
+      if(id===2306)for(let j=0;j<6;j++)band(x,r-j*.13,y+1.85+j*.055,y+1.91+j*.055,.47,0xbd8c76);
+    }
+  }
+},e=>e.n[1]>.5&&e.n[0]>-.1&&e.len>(id===3058||id===3059?5:9)];

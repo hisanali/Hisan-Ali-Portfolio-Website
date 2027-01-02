@@ -46,7 +46,11 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
-  if ((x>-155&&x<-152&&z>-23&&z<-20)|| (x>-11 && x<9 && z>34 && z<39)|| (x>-238 && x<-222 && z>-39 && z<-33)) POSTS.splice(i,1);
+  if ((Math.abs(x+1109.58)<.2&&Math.abs(z-40.26)<.2)||
+      (Math.abs(x+736.11)<.2&&Math.abs(z+49.66)<.2)||
+      (Math.abs(x+975.93)<.2&&Math.abs(z+53.71)<.2)||
+      (Math.abs(x+787.98)<.2&&Math.abs(z+49.21)<.2)||
+      (x>-155&&x<-152&&z>-23&&z<-20)|| (x>-11 && x<9 && z>34 && z<39)|| (x>-238 && x<-222 && z>-39 && z<-33)) POSTS.splice(i,1);
 }
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
@@ -64,6 +68,11 @@ for (let i = TREES.length - 1; i >= 0; i--) {
   const [x, z] = TREES[i];
   if (x > 56 && x < 137 && z > -17.8 && z < 14) TREES.splice(i, 1);
 }
+for(let i=TREES.length-1;i>=0;i--){
+  const [x,z]=TREES[i];
+  if(x>-740&&x<-719&&z>-70&&z<-64)TREES.splice(i,1);
+}
+TREES.push([-747,-61],[-1120,36],[-972.6,-64],[-1330.87,231],[-800,-66]);
 TREES.push([-149.9,-17.5],[-149.1,-12.8]);
 TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 // Western side lane and the planted strip behind the compound wall.
@@ -75,7 +84,7 @@ export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], 
 SKIPS.push(...binSites,[-1120,68,-2.37,1,'full'],[-1010,-62,.1,1,'grey']);
 box(-1483.6,-1483.1,888,948,3.4);
 for(const z of [911,932])box(-1505,-1493,z-1.24,z+1.24,1.35);
-ring([[-1128.94,51.45],[-1130.69,53.15],[-1139.06,44.55],[-1137.31,42.85]],2.61);
+ring([[-1117.94,42.45],[-1119.69,44.15],[-1128.06,35.55],[-1126.31,33.85]],2.61);
 for(const [x,z] of [warning,...arkanWarnings,...separators])post(x,z,.052);
 box(-56,-52.4,-48,-46.2,1.18);
 box(-844.1,-802.5,-67.5,-65.9,1.8);
@@ -108,3 +117,6 @@ for(let i=0;i<9;i++){
 box(-171.64,-170.6,-10.85,-10.1,1.42);
 box(-163.84,-162.8,-11.38,-10.63,1.42);
 box(-284.11,-283.06,-43.28,-41.87,.88);
+// Shade supports at the recessed drive before the bend.
+for(const u of [1.5,9.407])for(const d of [.55,5.8])
+  post(-967.1+.99933*u+.03667*d,-74.7-.03667*u+.99933*d,.065);

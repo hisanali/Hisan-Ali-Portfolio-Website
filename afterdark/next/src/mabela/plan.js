@@ -106,11 +106,13 @@ for(const [id,f,kind,floors,h] of [...deliveryLots,...blocks].filter(([id])=>!re
 }
 // Residential block at the end of the showroom strip. Main elevation has three houses.
 set('twin',{floors:2,h:8.35},845);
+set('villa',{floors:1,h:4.6},806);
+set('twin',{floors:1,h:4.65},2306);
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
   const [x, z, area] = cen(p), t = T[id] || (area < 72 ? { kind: 'hut', floors: 1 } : z > 95 || z > -100 ? { kind: 'mixed', floors: 2 } : { kind: 'villa', floors: 2 }), r = rng(id * 131 + 7), floors = t.floors || 1;
-  if (t.kind === 'villa' && r() < .13) t.floors = 3; const fh = t.kind === 'work' || t.kind === 'yard' ? r.r(4.3, 5.6) : t.kind === 'row' && floors === 1 ? r.r(4.4, 5.2) : t.kind === 'hut' ? r.r(2.7, 3.3) : t.kind === 'mixed' || t.kind === 'row' ? 4.3 : 3.55, h = t.h || fh + ((t.floors || floors) - 1) * 3.4 + (t.kind === 'hut' ? .2 : r.r(.8, 1.25));
+  if (t.kind === 'villa' && !t.h && r() < .13) t.floors = 3; const fh = t.kind === 'work' || t.kind === 'yard' ? r.r(4.3, 5.6) : t.kind === 'row' && floors === 1 ? r.r(4.4, 5.2) : t.kind === 'hut' ? r.r(2.7, 3.3) : t.kind === 'mixed' || t.kind === 'row' ? 4.3 : 3.55, h = t.h || fh + ((t.floors || floors) - 1) * 3.4 + (t.kind === 'hut' ? .2 : r.r(.8, 1.25));
   return { id, p, x, z, area, seed: id * 131 + 7, sure: 0, ...t, floors: t.floors || floors, fh, h };
 });
 for (const L of PLOTS) L.r = Math.max(...L.p.map(q => Math.hypot(q[0] - L.x, q[1] - L.z)));
@@ -140,8 +142,13 @@ export const YARDS = [];
   for (const q of take) { const g = {}; for (const s of ['x0', 'x1', 'z0', 'z1']) g[s] = clear(q, s); const Y = { L: q.L, id: q.L.id, x0: q.x0 - g.x0, x1: q.x1 + g.x1, z0: q.z0 - g.z0, z1: q.z1 + g.z1 }; YARDS.push(Y); }
   // a wall between two yards is one wall: pull back whichever overlaps
   for (const A of YARDS) for (const B2 of YARDS) if (A !== B2 && A.x0 < B2.x1 && A.x1 > B2.x0 && A.z0 < B2.z1 && A.z1 > B2.z0) { const ox = Math.min(A.x1, B2.x1) - Math.max(A.x0, B2.x0), oz = Math.min(A.z1, B2.z1) - Math.max(A.z0, B2.z0); if (ox < oz) { if (A.x0 < B2.x0) { const m = (Math.max(...A.L.p.map(p => p[0])) + Math.min(...B2.L.p.map(p => p[0]))) / 2; A.x1 = m; B2.x0 = m; } } else if (A.z0 < B2.z0) { const m = (Math.max(...A.L.p.map(p => p[1])) + Math.min(...B2.L.p.map(p => p[1]))) / 2; A.z1 = m; B2.z0 = m; } }
-  for (const Y of YARDS) { const r = rng(Y.L.seed + 5), C = [[Y.x0, Y.z0], [Y.x1, Y.z0], [Y.x1, Y.z1], [Y.x0, Y.z1]], n = Y.L.front.n; Y.h = r.r(1.9, 2.7); Y.sides = C.map((a, i) => { const b = C[(i + 1) % 4], N = [[0, -1], [1, 0], [0, 1], [-1, 0]][i]; return { a, b, n: N, len: Math.hypot(b[0] - a[0], b[1] - a[1]), dot: N[0] * n[0] + N[1] * n[1] }; });
+  for (const Y of YARDS) { const r = rng(Y.L.seed + 5), C = [[Y.x0, Y.z0], [Y.x1, Y.z0], [Y.x1, Y.z1], [Y.x0, Y.z1]], n = [806,826].includes(Y.id)?[0,1]:Y.L.front.n; Y.h = r.r(1.9, 2.7); Y.sides = C.map((a, i) => { const b = C[(i + 1) % 4], N = [[0, -1], [1, 0], [0, 1], [-1, 0]][i]; return { a, b, n: N, len: Math.hypot(b[0] - a[0], b[1] - a[1]), dot: N[0] * n[0] + N[1] * n[1] }; });
     const f = Y.sides.reduce((a, b) => b.dot > a.dot ? b : a); f.front = 1; const car = r.r(3.4, 4.2), door = 1.15, flip = r() < .5, u0 = r.r(1.2, 2.2); f.gate = flip ? [f.len - u0 - car, f.len - u0] : [u0, u0 + car]; const d0 = flip ? f.gate[0] - r.r(2, 3.5) - door : f.gate[1] + r.r(2, 3.5); f.door = [d0, d0 + door]; Y.open = r() < .16;
+    if(Y.id===806||Y.id===826){
+      Y.open=false;
+      f.gate=Y.id===806?[f.len-5.3,f.len-.95]:[1.1,5.8];
+      f.door=[f.len*.47,f.len*.47+1.18];
+    }
     for (const s of Y.sides) { const at = u => [s.a[0] + (s.b[0] - s.a[0]) * u / s.len, s.a[1] + (s.b[1] - s.a[1]) * u / s.len]; if (s.gate && Y.open) { wall(at(0), at(s.gate[0]), .2, Y.h); wall(at(s.gate[1]), at(s.len), .2, Y.h); } else wall(s.a, s.b, .2, Y.h); } }
 }
 /** paved forecourts where cars stand nose-in: a rectangle in front of a wall, out to the tarmac */
@@ -186,7 +193,9 @@ for(const [key,f] of Object.entries(compounds)){
     return {a,b,len,n:[-dz/len,dx/len]};
   });
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
-  const roadSide=[2206,2407,3701].includes(L.id)
+  const roadSide=[3058,3059,2306,3042].includes(L.id)
+    ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
+    : [2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))
     : [2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
   const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
@@ -200,6 +209,10 @@ for(const [key,f] of Object.entries(compounds)){
     front.gate=[front.len-5.45,front.len-.75];
     front.door=[front.len*.31,front.len*.31+1.16];
   }
+  if(L.id===3058||L.id===3059){
+    front.gate=[.52,3.7];front.door=[front.len-2,front.len-.9];
+  }
+  if(L.id===2306){front.gate=[1.1,5.35];front.door=[9.2,10.4];}
   const h=1.75+(L.id%5)*.09;
   ring(p,h);
   residentialYards.push({L,id:L.id,h,sides,open:false});
