@@ -10,13 +10,13 @@ export const roomAt = (x, z) => INDOORS.findIndex(r => x > r[0] && x < r[2] && z
 /** Soft halo in the damp air around every lamp. */
 export function makeHalos(scene, all = lamps) {
   const L = all.filter(l => l.halo > 0), g = quadGeo(), p = [], c = [], w = [];
-  for (const l of L) { w.push(all.length > 1 && l.y < (l.x < -400 ? 8.1 : 6) ? roomAt(l.x, l.z) : -1); p.push(l.x, l.y, l.z, 0.75 * l.halo + 0.25); const k = Math.min(1.3, l.power) * 0.16; c.push(l.c.r * k, l.c.g * k, l.c.b * k); }
+  for (const l of L) { w.push(all.length > 1 && l.y < (l.x < -400 ? 8.1 : 6) ? roomAt(l.x, l.z) : -1); p.push(l.x, l.y, l.z, 0.75 * l.halo + 0.25); const k = Math.min(1.3, l.power) * 0.105; c.push(l.c.r * k, l.c.g * k, l.c.b * k); }
   g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(p), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(c), 3)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(new Float32Array(w), 1)); g.instanceCount = L.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uHere: HERE, uTime: U.uTime, uLamp: U.uLamp, uFog: U.uFog, uPull: { value: L.length === 1 ? L[0].pull ?? 1 : 1 } },
     vertexShader: `uniform float uPull, uHere; attribute float iR; attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC; uniform float uTime,uLamp,uFog;
       void main(){ vQ=position.xy; float own=iR<-0.5||abs(iR-uHere)<0.5?1.0:0.0; vec4 v=viewMatrix*vec4(iP.xyz,1.0); float d=-v.z; v.xyz*=max(0.15,(d-0.35*uPull*own)/max(d,0.01)); /* nearer, but still straight before the flame */ v.xy+=position.xy*iP.w*(1.0+min(d,80.0)*0.012); vec4 near=projectionMatrix*vec4(v.xy,v.z+iP.w*0.9*uPull*own,1.0);
       float fl=0.93+0.07*sin(uTime*7.0+iP.x*9.0+iP.z*5.0)*sin(uTime*3.1+iP.z*7.0); vC=iC*uLamp*fl*smoothstep(0.6,2.2,d)/(1.0+pow(max(d-70.0,0.0)/300.0,2.0))*exp(-pow(d*uFog*1.1,1.45)); gl_Position=projectionMatrix*v; if(near.w>0.05) gl_Position.z=near.z/near.w*gl_Position.w; /* the glow hangs in the air before whatever is behind or beside the lamp, so an awning never bites into it */ }`,
-    fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float r=length(vQ); if(r>1.0) discard; float a=pow(max(1.0-r,0.0),2.6)+0.7*exp(-r*r*40.0); gl_FragColor=vec4(vC*a,1.0); }` }));
+    fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float r=length(vQ); if(r>1.0) discard; float a=0.75*pow(max(1.0-r,0.0),3.4)+0.95*exp(-r*r*46.0); gl_FragColor=vec4(vC*a,1.0); }` }));
   m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return m;
 }
 

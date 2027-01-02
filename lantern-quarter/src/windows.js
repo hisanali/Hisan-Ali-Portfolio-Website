@@ -33,5 +33,6 @@ vec3 houseRoom(vec2 p, vec2 sz, float seed, float lamp, vec3 V){
     float aa = fwidth(q.x)+fwidth(q.y); gFrame = 1.0-smoothstep(-aa*0.5,aa*0.5,fw); vec3 paint = mix(vec3(0.20,0.15,0.11),mix(vec3(0.13,0.17,0.16),vec3(0.30,0.27,0.21),hh(seed+21.0)),step(0.4,hh(seed+20.0)));
     gRoom = houseRoom(q, sz, seed, vColor.g, v)*(1.0-gFrame); diffuseColor.rgb = mix(vec3(0.012), paint*(0.75+0.25*smoothstep(0.0,0.02,-fw)), gFrame); totalEmissiveRadiance = gRoom*0.92; }`,
   rough: 'roughnessFactor = mix(0.09, 0.7, gFrame);',
+  lit: '{ float sp = max(reflectedLight.directSpecular.b, reflectedLight.directSpecular.r); reflectedLight.directSpecular *= (min(sp,0.05)+max(sp-0.05,0.0)/(1.0+9.0*max(sp-0.05,0.0)))/max(sp,1e-4); float si = max(reflectedLight.indirectSpecular.b, reflectedLight.indirectSpecular.r); reflectedLight.indirectSpecular *= (min(si,0.10)+max(si-0.10,0.0)/(1.0+5.0*max(si-0.10,0.0)))/max(si,1e-4); }', // old glass is never a mirror for the whole moon
   normal: '{ vec2 w = vec2(sin(vWP.y*3.1+vColor.r*40.0)+sin(vWP.x*2.3+vWP.z*2.7), sin(vWP.y*2.3+vColor.r*20.0)); normal = normalize(nonPerturbedNormal+vec3(w*0.010,0.0)); }',
 };

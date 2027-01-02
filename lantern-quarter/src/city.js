@@ -5,7 +5,7 @@ import { Kit, Instances, chop, flow } from './geo.js';
 import { addCollider, FRONT, FRONTAGES, HOUSE as NINE, WICK, rng, shopCollider, SHOPS, SILL, STEPS, TERRACE_Y, WALK } from './layout.js';
 import { produce } from './produce.js';
 import { seafood, catchMap } from './catch.js';
-import { addLamp, lamps, patch, patchWet, makeWater, U } from './gfx.js';
+import { addLamp, lamps, patch, patchWet, makeWater, U, shadeBox, shadeSheet } from './gfx.js';
 import { produceGoods } from './stock.js';
 import { upstairs } from './upstairs.js';
 import { lanternHouse, PANE, ROOF_SOLID, roofTop, threshold, wickDoors, wickView } from './lanternhouse.js';
@@ -31,12 +31,13 @@ const PAINT = [0x35504a, 0x4c3226, 0x5e2a20, 0x2e3d4c, 0x59503a];
 export function buildCity(scene, T) {
   const K = new Kit(); let r = rng(4242), d2 = rng(1861); // d2 dresses the street without disturbing the architecture
   const std = (t, o = {}) => new THREE.MeshStandardMaterial({ ...(T[t] || T.plain), vertexColors: true, ...o });
+  const WHOM = { who: true }; // these take the shadows that people throw by lamplight
   const mats = {
     sett: patchWet(std('sett', { normalScale: new THREE.Vector2(1.2, 1.2) })),
-    plaster: patch(std('plaster')), brick: patch(std('brick')), stone: patch(std('stone', { normalScale: new THREE.Vector2(0.7, 0.7) })), wood: patch(std('wood')),
+    plaster: patch(std('plaster'), WHOM), brick: patch(std('brick'), WHOM), stone: patch(std('stone', { normalScale: new THREE.Vector2(0.7, 0.7) }), WHOM), wood: patch(std('wood'), WHOM),
     iron: patch(std('iron', { metalness: 0.25, side: THREE.DoubleSide })), tile: patch(std('tile', { side: THREE.DoubleSide })),
     cloth: patch(std('cloth', { side: THREE.DoubleSide }), { key: 'cloth', wind: true, wrap: '0.75' }),
-    meat: patch(std('plain', { roughness: 0.36 })), plain: patch(std('plain')), metal: patch(std('plain', { metalness: 0.65, roughness: 0.75, side: THREE.DoubleSide })),
+    meat: patch(std('plain', { roughness: 0.36 })), plain: patch(std('plain'), WHOM), metal: patch(std('plain', { metalness: 0.65, roughness: 0.75, side: THREE.DoubleSide })),
     ticket: patch(new THREE.MeshStandardMaterial({ map: tickets(), vertexColors: true, roughness: 0.75, side: THREE.DoubleSide })),
     sign: patch(new THREE.MeshStandardMaterial({ map: T.sign, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: T.sign, emissiveIntensity: 0.10 })),
     glass: patch(std('plain', { roughness: 0.32 }), { key: 'glaze' }),
@@ -47,7 +48,13 @@ export function buildCity(scene, T) {
   };
   const sphLo = new THREE.IcosahedronGeometry(1, 1);
   const glow = patch(new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  const bulbs = new Instances(sphLo, glow);
+  // Paper and glass with a flame behind them: hottest straight before the flame, deeper in colour and dimmer where the eye looks along the shell.
+  const lit = (key, k) => patch(new THREE.MeshBasicMaterial({ vertexColors: key === 'paper' }), { key, vpars: 'varying vec3 vLN;', pars: 'varying vec3 vLN;', vmain: `{ vec3 n = normal;
+        #ifdef USE_INSTANCING
+          n = mat3(instanceMatrix)*n;
+        #endif
+          vLN = mat3(modelMatrix)*n; }`, end: `{ float f = clamp(abs(dot(normalize(vLN), normalize(cameraPosition-vWP))),0.0,1.0), m = max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); outgoingLight = pow(outgoingLight/max(m,1e-4), vec3(1.0+${k[3]}*(1.0-f*f)))*m*(${k[0]}+${k[1]}*f*f+${k[2]}*pow(f,9.0)); }` });
+  const bulbs = new Instances(sphLo, lit('bulb', ['0.20', '0.45', '1.30', '1.20']));
   const crop = {}; { const { geos, rough } = produce(), sea = seafood(); stockShops(produceGoods, { ...geos, ...sea }); for (const k in geos) crop[k] = new Instances(geos[k], patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough[k] ?? 0.7 }), { key: 'crop', wrap: '0.3' })); const wet = patch(new THREE.MeshStandardMaterial({ map: catchMap(), vertexColors: true, roughness: 0.3, side: THREE.DoubleSide }), { key: 'catch', wrap: '0.3' }); for (const k in sea) crop[k] = new Instances(sea[k], wet); }
   const HSL = new THREE.Color(); const tone = (c, a = 0.05, h = 0.014) => HSL.clone().set(c).offsetHSL(d2.range(-h, h), d2.range(-0.06, 0.04), d2.range(-a, a));
   /** A bucket for cut flowers, water in it and its handle let down, and what stands in it. */
@@ -64,7 +71,7 @@ export function buildCity(scene, T) {
     k.lathe('plain', 0, 0, 0, prof, 26, 0xffffff); const b = [...k.b.values()][0], g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i); return g;
   })();
-  const paper = new Instances(lanternGeo, patch(new THREE.MeshBasicMaterial({ vertexColors: true }), { key: 'paper' }));
+  const paper = new Instances(lanternGeo, lit('paper', ['0.26', '0.44', '0.62', '1.15']));
   const rig = new Rig(K); let quiet = false; // quiet: a line that found no wall is left out, but its draws are still made
   const TAU = Math.PI * 2, smoke = [], E = Math.PI / 2, W = -Math.PI / 2; // E, W: yaw facing +x, -x
 
@@ -73,10 +80,11 @@ export function buildCity(scene, T) {
   const cord = (x, y, z, s, y1, sy = 1.15) => K.tube('metal', [[x, y + s * sy * 1.06, z], [x, y1, z]], 0.006, 4, 0x15120f);
   /** A lit fitting in the current frame. */
   const lamp = (x, y, z, c = AMBER, pow = 1, rad = 8, halo = 1) => { const p = K.world(x, y, z); if (!quiet) addLamp(p.x, p.y, p.z, c, pow, rad, halo); return p; };
-  const lantern = (x, y, z, s = 0.2, c = AMBER, light = 0.6, sy = 1.15) => { const p = K.world(x, y, z), turn = r() * 6; if (quiet) return p; if (p.y > 2.8) rig.lump(p.x, p.y, p.z, s * 1.05, s * sy * 1.3); paper.add(p, s, s * sy, s, c, turn, 1.55); if (light) addLamp(p.x, p.y, p.z, c, light, 6.5, 0.7 + s); return p; };
+  const lantern = (x, y, z, s = 0.2, c = AMBER, light = 0.6, sy = 1.15) => { const p = K.world(x, y, z), turn = r() * 6; if (quiet) return p; if (p.y > 2.8) rig.lump(p.x, p.y, p.z, s * 1.05, s * sy * 1.3); paper.add(p, s, s * sy, s, c, turn, 1.55); if (light) addLamp(p.x, p.y, p.z, c, light, 6.5 + Math.min(4.5, Math.max(0, light - 0.6) * 6), 0.7 + s); return p; };
 
   // ---------------------------------------------------------------- windows
   function glass(x, y, w, h, z, lit) {
+    if (lit && !K.mute && !quiet) { const p = K.world(x + w / 2, y + h * 0.45, z + 0.62); if (p.y < 9) addLamp(p.x, p.y, p.z, GOLD, Math.min(0.34, w * h * 0.20), 4.2, 0); } // what falls out of a lit window on the sill, the wall and the stones
     const i = lit ? r.int(0, 4) : r.int(5, 7), k = lit ? r.range(0.55, 1) : 0, seed = (i * 0.137 + x * 0.317 + y * 0.533 + K.m.elements[12] * 0.0713 + K.m.elements[14] * 0.0917) % 1, o = Math.round(h * 20) * 8; // the shader furnishes a room behind each pane
     K.quad('window', [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], [o, 0, o + w, h], new THREE.Color().setRGB(Math.abs(seed), k, w / 4, THREE.LinearSRGBColorSpace));
   }
@@ -134,6 +142,7 @@ export function buildCity(scene, T) {
   }
   /** style: stripe, plain, patch (mended sailcloth), tin, slat. Weather streaks and fade are in the vertex colours. */
   function awning(x, y, z, w, d, drop, pal, cam = true, style = d2.pick(['stripe', 'stripe', 'wide', 'plain', 'patch', 'patch', 'tin']), post = null) {
+    if (!K.mute) { const o = K.world(x, y, z); shadeSheet(o, K.world(x + w, y, z).sub(o), K.world(x, y - drop, z + d).sub(o), style === 'tin' || style === 'slat' ? 0 : 0.16); }
     const dirt = r.range(0.7, 1), sag = d2.range(0.05, 0.14), ph = d2() * 9, n = Math.max(3, Math.round(w / 0.55)), edge = d2.int(0, 2), skew = d2.range(-0.05, 0.05), c = new THREE.Color();
     const f = (u, v) => [x + u * w, y - v * (drop + skew * (u - 0.5)) - Math.sin(v * Math.PI) * sag * (0.6 + 0.4 * Math.sin(u * n * 3.1416) ** 2) - Math.sin(u * 3.1416 * n) ** 2 * 0.045 * v, z + v * d];
     const age = (u, v) => { const k = Math.sin(u * w * 7 + ph) * Math.sin(u * w * 17 + ph * 2); return dirt * (1.02 - 0.34 * Math.max(0, k) * v - 0.22 * v * v - 0.12 * Math.sin(u * 5 + v * 9 + ph) ** 2); };
@@ -487,7 +496,7 @@ export function buildCity(scene, T) {
     const nl = [3, 2, 4, 1][n0 % 4]; for (let i = 0; i < nl; i++) { const x = -w / 2 + (i + 0.5) * w / nl + d2.range(-0.15, 0.15), dl = d2.range(0, 0.16);
       K.tube('metal', [[x, hF - 0.12, d / 2], [x, hF - (n0 % 3 ? 0.36 : 0.41) - dl, d / 2]], 0.006, 4, 0x111111); if (n0 % 3 === 1) { bulb(K.world(x, hF - 0.42 - dl, d / 2), 0.045, GOLD); K.cyl('metal', x, hF - 0.39 - dl, d / 2, 0.022, 0.05, 6, 0x3a3228); } else if (n0 % 3 === 2) lantern(x, hF - 0.42 - dl, d / 2, 0.12, d2.pick([AMBER, GOLD, PALE]), 0, 1.2); else { K.lathe('metal', x, hF - 0.42 - dl, d / 2, [[0.13, -0.02], [0.05, 0.05], [0.02, 0.08], [0.001, 0.085]], 10, d2.pick([0x2c2622, 0x2f4a44, 0x5a2a22])); bulb(K.world(x, hF - 0.45 - dl, d / 2), 0.05); } }
     lamp(0, hF - 0.45, d / 2 + 0.1, 0xffbe84, 1.15, 7.5, 0.8); lamp(0, 1.7, 0.1, 0xffbc80, 0.8, 3.5, 0);
-    const green = type === 'fruit' || type === 'veg', deep = green ? 1.38 : 0.98; solid(-w / 2 - 0.05, -0.15, w + 0.1, green ? 0.95 : deep, 1.2); solid(-w / 2 - 0.17, -1.12, w + 0.34, 1.42, 2.4, false, true); /* the seller's side, and the cloths hung at the ends: not a way through */ const keeper = { p: K.world(r.range(-0.5, 0.5), 0, -0.55), type, m: K.m.clone(), w }; vendors.push(keeper); browsers.push(K.world(r.range(-0.7, 0.7), 0, deep + 0.42));
+    const green = type === 'fruit' || type === 'veg', deep = green ? 1.38 : 0.98; if (!K.mute) shadeBox(K.world(-w / 2, 0, -0.1), K.world(w / 2, 0.82, (green ? 0.95 : deep) - 0.2)); solid(-w / 2 - 0.05, -0.15, w + 0.1, green ? 0.95 : deep, 1.2); solid(-w / 2 - 0.17, -1.12, w + 0.34, 1.42, 2.4, false, true); /* the seller's side, and the cloths hung at the ends: not a way through */ const keeper = { p: K.world(r.range(-0.5, 0.5), 0, -0.55), type, m: K.m.clone(), w }; vendors.push(keeper); browsers.push(K.world(r.range(-0.7, 0.7), 0, deep + 0.42));
     const top = 0.91;
     if (green) {
       const n = Math.floor(w / 0.5), cw = (w - 0.06) / n; if (type === 'veg') gi += 3;

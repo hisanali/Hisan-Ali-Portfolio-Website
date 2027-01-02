@@ -9,6 +9,7 @@ const WEST = 'vec3(-0.9455,0.0,-0.3253)';
 export const MOON = new THREE.Vector3(-0.905, 0.262, 0.335).normalize();
 const MOONGL = `vec3(${MOON.toArray().map(v => v.toFixed(4)).join(',')})`;
 
+export const WHO = 8;
 export const U = {   // shared by every patched material
   uVolIrr: { value: null }, uVolDir: { value: null },
   uVolMin: { value: new THREE.Vector3(-94, -1, -52) }, uVolInv: { value: new THREE.Vector3() },
@@ -16,6 +17,7 @@ export const U = {   // shared by every patched material
   uBoat: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) }, // the lanterns in the bows of the ferry and the two working boats, which go where they go: where, and how bright
   uCarry: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, // lanterns that walk about in the hands of others: where, and how bright
   uBeam: { value: new THREE.Vector4() }, uBeamD: { value: new THREE.Vector3(0, 0, 1) }, // the lamps of the motor car: from where, how bright, and which way
+  uWho: { value: Array.from({ length: WHO }, () => new THREE.Vector4()) }, // the people nearest the eye, for the shadows the lamps throw behind them: where their feet are, and how tall (whole centimetres) with how dark (the fraction)
   uLamp: { value: 1 }, uTime: { value: 0 }, uGard: { value: 1 }, uWind: { value: 1 }, // uGard: how far the garden lamps are up
   uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   uReflW: { value: null }, uReflWM: { value: new THREE.Matrix4() }, uReflWOn: { value: 0 }, // the same, taken from the level of the water
@@ -34,9 +36,23 @@ vec2 waveGrad(vec2 p){ return wcalm(p.x)*(${SWELL.map(s => `vec2(${(s.x * s.a).t
 // ---- lamps -----------------------------------------------------------------
 export const lamps = [], PAPER = new THREE.Color(0xffe2c0); // lamplight leans towards white so timber and brick keep their own colours
 export function addLamp(x, y, z, color = 0xffa050, power = 1, radius = 8, halo = 1) {
-  const l = { x, y, z, c: new THREE.Color(color).lerp(PAPER, 0.24), power, radius, halo }; lamps.push(l); return l;
+  const l = { x, y, z, c: new THREE.Color(color).lerp(PAPER, (color >> 8 & 255) < 0x98 ? 0.06 : 0.24) /* fire keeps its red; oil and gas burn paler */, power, radius, halo }; lamps.push(l); return l;
 }
 const IRR_SCALE = 7;
+/** What keeps lamplight off things though it is no wall: awnings (a corner, two edges, and how much comes through the cloth) and the counters of stalls (a box). */
+const SHADES = [];
+export const shadeSheet = (o, u, v, through = 0.16) => { const n = new THREE.Vector3().crossVectors(u, v); SHADES.push({ o, n, uu: new THREE.Vector3().crossVectors(v, n).divideScalar(n.lengthSq()), vv: new THREE.Vector3().crossVectors(n, u).divideScalar(n.lengthSq()), c: o.clone().addScaledVector(u, 0.5).addScaledVector(v, 0.5), r: (u.length() + v.length()) / 2, through }); };
+export const shadeBox = (a, b) => { const lo = a.clone().min(b), hi = a.clone().max(b); SHADES.push({ lo, hi, c: lo.clone().lerp(hi, 0.5), r: lo.distanceTo(hi) / 2, through: 0 }); };
+/** How much of the light of L reaches x, y, z past those. */
+function past(list, L, x, y, z) {
+  let k = 1; const dx = x - L.x, dy = y - L.y, dz = z - L.z;
+  for (const s of list) {
+    if (s.n) { const q = s.n.x * dx + s.n.y * dy + s.n.z * dz; if (Math.abs(q) < 1e-6) continue; const t = (s.n.x * (s.o.x - L.x) + s.n.y * (s.o.y - L.y) + s.n.z * (s.o.z - L.z)) / q; if (t < 0.02 || t > 0.98) continue; const px = L.x + dx * t - s.o.x, py = L.y + dy * t - s.o.y, pz = L.z + dz * t - s.o.z, a = px * s.uu.x + py * s.uu.y + pz * s.uu.z, b = px * s.vv.x + py * s.vv.y + pz * s.vv.z; if (a < 0 || a > 1 || b < 0 || b > 1) continue; }
+    else { if (x > s.lo.x && x < s.hi.x && y > s.lo.y && y < s.hi.y && z > s.lo.z && z < s.hi.z) continue; let t0 = 0, t1 = 1, out = false; for (const [p, d, a, b] of [[L.x, dx, s.lo.x, s.hi.x], [L.y, dy, s.lo.y, s.hi.y], [L.z, dz, s.lo.z, s.hi.z]]) { let m = (a - p) / (d || 1e-6), M = (b - p) / (d || 1e-6); if (m > M) [m, M] = [M, m]; if (m > t0) t0 = m; if (M < t1) t1 = M; if (t0 > t1) { out = true; break; } } if (out) continue; }
+    k *= s.through; if (!k) return 0;
+  }
+  return k;
+}
 
 /** One volume holds lamp irradiance (rgb) + sky visibility (a); the other holds dominant direction + strength.
  *  A lamp marked `deep` burns under the houses and lights only what is dug out there (2: it hangs at the door and does both).
@@ -59,6 +75,7 @@ export async function bakeVolume(v, rooms = []) {
   for (const L of lamps) {
     if (v.down ? !L.down : L.down && (L.down < 2 || v.cellar)) continue; /* the station's lamps are its own, but for the one at its door */
     const shut = L.down ? (x, z) => !downOpen(x, z) : L.deep ? (x, z) => !vault(x, z) && (L.deep < 2 || blocksLight(x, z)) : blocked; if (L.deep && !v.cellar) continue;
+    const near = v === CITY ? SHADES.filter(s => s.c.distanceTo(L) < L.radius + s.r) : [];
     const R = L.radius, mine = L.level === undefined ? null : [], at = L.level ?? 1;
     const i0 = Math.max(0, Math.floor((L.x - R - o.x) / cs)), i1 = Math.min(nx - 1, Math.ceil((L.x + R - o.x) / cs));
     const j0 = Math.max(0, Math.floor((L.y - R - o.y) / csy)), j1 = Math.min(ny - 1, Math.ceil((L.y + R - o.y) / csy));
@@ -70,7 +87,7 @@ export async function bakeVolume(v, rooms = []) {
       if (!roof && (shut(x, z) || !vis(L.x, L.z, x, z, shut))) continue;
       for (let j = j0; j <= j1; j++) {
         const y = o.y + (j + 0.5) * csy, d2 = h2 + (y - L.y) ** 2; if (d2 > R * R || (L.deep !== 2 && under(x, y, z) !== !!L.deep)) continue;
-        const w = 1 - d2 / (R * R), e = L.power * w * w * 3.4 / (d2 + 0.55), d = Math.sqrt(d2) + 1e-3, p = ((k * ny + j) * nx + i) * 3;
+        const q = d2 / (R * R), w = 1 - q * q /* true to the inverse square till close to the end of its reach */, e = L.power * w * w * 3.4 / (d2 + 0.55) * (near.length ? past(near, L, x, y, z) : 1), d = Math.sqrt(d2) + 1e-3, p = ((k * ny + j) * nx + i) * 3;
         const s = (L.c.r + L.c.g + L.c.b) / 3 * e / d;
         if (mine) { mine.push(p, L.c.r * e, L.c.g * e, L.c.b * e, (L.x - x) * s, (L.y - y) * s, (L.z - z) * s); if (!at) continue; }
         irr[p] += L.c.r * e * at; irr[p + 1] += L.c.g * e * at; irr[p + 2] += L.c.b * e * at;
@@ -139,7 +156,7 @@ export const VOL_GLSL = /* glsl */`
 precision highp sampler3D;
 uniform sampler3D uVolIrr, uVolDir; uniform vec3 uVolMin, uVolInv; uniform float uLamp, uTime, uGard, uNight, uFog, uDeep, uMoon, uWild;
 ${MOONAIR}
-vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); vec3 c = a.rgb*a.rgb*${IRR_SCALE}.0; float m = max(c.r,max(c.g,c.b)), o = max(m-1.4,0.0); c *= (min(m,1.4)+o/(1.0+0.9*o))/max(m,1e-4); /* close under a lamp the eye closes a little: cloth keeps its folds there */ return vec4(c*uLamp*mix(1.0,uGard,gd), a.a); }
+vec4 volIrr(vec3 p){ vec4 a = texture(uVolIrr, (p-uVolMin)*uVolInv); float gd = smoothstep(-13.0,-14.5,p.x)*smoothstep(20.0,22.0,p.z)*step(-45.0,p.x); vec3 c = a.rgb*a.rgb*${IRR_SCALE}.0*(1.0+0.75*smoothstep(0.16,0.34,a.a)*(1.0-uNight)); /* out of doors at dusk the eye is opened for the far edge of each pool of light */ float m = max(c.r,max(c.g,c.b)), o = max(m-1.1,0.0); c *= (min(m,1.1)+o/(1.0+0.75*o))/max(m,1e-4); /* close under a lamp the eye closes a little: cloth keeps its folds there */ return vec4(c*uLamp*mix(1.0,uGard,gd), a.a); }
 vec3 airColor(vec3 d){
   if (uMoon > 0.995) return moonAir(d);
   float w = max(dot(normalize(vec3(d.x,0.0,d.z)+1e-4), ${WEST}), 0.0);
@@ -156,6 +173,15 @@ vec3 applyAir(vec3 col, vec3 wp){
   return mix(col, airColor(v), f) + glow*(1.0-exp(-d*0.05));
 }
 `;
+
+/** People between a surface and the lamps that light it: each is an upright capsule, and the shadow softens the further it falls. Also the dark where they stand. */
+const SHADOWED = /* glsl */`uniform vec4 uWho[${WHO}];
+vec2 whoShade(vec3 p, vec3 N, vec3 L){ float s = 1.0, f = 1.0, lh = max(dot(L.xz,L.xz),0.02);
+  for (int i=0;i<${WHO};i++) { vec4 W = uWho[i]; if (W.w <= 0.0) break; vec2 d = W.xz-p.xz; float r2 = dot(d,d); if (r2 > 22.0) continue; float tall = floor(W.w)*0.01, k = fract(W.w);
+    if (abs(p.y-W.y) < 0.35) f *= 1.0-k*max(N.y,0.0)*(0.52*exp(-r2*9.0)+0.34*exp(-r2*2.0));
+    float t = clamp(dot(d,L.xz)/lh,0.0,6.0); vec3 q = vec3(W.x, clamp(p.y+L.y*t, W.y+0.10, W.y+tall-0.10), W.z)-p; float a = dot(q,L); if (a < 0.03) continue;
+    float e = length(q-L*a), w = 0.05+0.20*a; s *= 1.0-k*0.94*min(1.0,0.34/(0.20+w*0.55))*(1.0-smoothstep(max(0.19-w*0.6,0.0),0.20+w,e))*smoothstep(4.6,3.0,a); }
+  return vec2(s,f); }`;
 
 /** Teach a standard material about the light volume and the atmosphere. */
 export function patch(mat, opt = {}) {
@@ -181,7 +207,7 @@ export function patch(mat, opt = {}) {
         #endif
           vWP = (modelMatrix*q).xyz; }`);
     let f = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4], uBoat[3], uBeam; uniform vec3 uBeamD;\n${opt.pars || ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\n${VOL_GLSL}\nuniform vec4 uCarry[4], uBoat[3], uBeam; uniform vec3 uBeamD;\n${opt.who ? SHADOWED : ''}\n${opt.pars || ''}`)
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = clamp(applyAir(gl_FragColor.rgb, vWP), 0.0, 48.0); // an edge sample can run away; keep it in range before it is blended`)
       .replace('#include <colorspace_fragment>', '');
     if (mat.isMeshStandardMaterial) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -191,12 +217,13 @@ export function patch(mat, opt = {}) {
         float dl = clamp(length(dv),0.0,1.0); vec3 L = dv/max(dl,1e-3); float nl = dot(wN,L);
         float wrap = ${opt.wrap || '0.18'};
         float w = mix(0.42, clamp((nl+wrap)/(1.0+wrap),0.0,1.0)*1.25, dl*dl);
-        reflectedLight.directDiffuse += A.rgb*w*material.diffuseContribution*0.56;
+        ${opt.who ? 'vec2 ws = whoShade(vWP, gN, L); ws.x = mix(1.0, ws.x, min(1.0,dl*1.9)); w *= ws.x*ws.y; reflectedLight.indirectDiffuse *= ws.y; reflectedLight.directDiffuse *= ws.y;' : ''}
+        reflectedLight.directDiffuse += A.rgb*(w+0.07)*material.diffuseContribution*${opt.key === 'wet' ? '(0.56+0.52*(1.0-uNight))' : opt.who ? '(0.56+0.16*(1.0-uNight))' : '0.56'}; // the little more is what the street itself throws back
         vec3 vw = normalize(cameraPosition-vWP), Hh = normalize(L+vw); float nh = max(dot(wN,Hh),0.0);
         float a2 = max(pow(material.roughness,4.0),0.004), dd = nh*nh*(a2-1.0)+1.0;
         float fr = 0.04+0.96*pow(1.0-clamp(dot(vw,Hh),0.0,1.0),5.0);
         vec3 F0 = mix(vec3(fr), material.diffuseColor, material.metalness);
-        reflectedLight.directSpecular += A.rgb*F0*min(a2/(3.1416*dd*dd),14.0)*max(nl,0.0)*dl*0.32;
+        reflectedLight.directSpecular += A.rgb*F0*min(a2/(3.1416*dd*dd),14.0)*max(nl,0.0)*dl*0.32${opt.who ? '*ws.x' : ''};
         float ao = mix(0.10,1.0,A.a);
         reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao;
         reflectedLight.indirectSpecular += A.rgb*F0*0.10*(1.0-material.roughness);
@@ -213,7 +240,7 @@ export function patch(mat, opt = {}) {
     if (opt.end) f = f.replace('#include <opaque_fragment>', `${opt.end}\n#include <opaque_fragment>`);
     s.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => JSON.stringify([opt.key || '', !!opt.wind, mat.type, !!mat.alphaTest]);
+  mat.customProgramCacheKey = () => JSON.stringify([opt.key || '', !!opt.who, !!opt.wind, mat.type, !!mat.alphaTest]);
   mat.toneMapped = false;
   return mat;
 }
@@ -232,12 +259,15 @@ float gWet, gPud;`,
   lit: `if (uReflOn > 0.5 && vWP.y < 0.04) {
       vec4 rc = uReflM*vec4(vWP,1.0); vec2 ruv = rc.xy/rc.w + wN.xz*vec2(0.10,0.05);
       float lod = mix(4.2, 0.6, gPud); vec3 rcol = vec3(0.0);
-      for (int i=0;i<5;i++){ float o = (float(i)-2.0); rcol += textureLod(uRefl, ruv+vec2(0.0,o*mix(0.030,0.004,gPud)), lod).rgb; }
-      rcol *= 0.2; float fz = 0.045+0.955*pow(1.0-clamp(dot(vw,mix(wN,vec3(0,1,0),0.75)),0.0,1.0),4.0);
+      for (int i=0;i<7;i++){ float o = (float(i)-3.0); rcol += textureLod(uRefl, ruv+vec2(0.0,o*mix(0.034,0.0045,gPud)), lod).rgb*(1.0-0.085*o*o); } // rough stone draws every lamp out towards the eye
+      rcol *= 0.2155; float fz = 0.045+0.955*pow(1.0-clamp(dot(vw,mix(wN,vec3(0,1,0),0.75)),0.0,1.0),4.0);
       float k = clamp(fz*mix(0.75,1.35,gPud)*(0.35+0.65*gWet),0.0,0.9);
-      reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, rcol, k); reflectedLight.directDiffuse *= 1.0-k*0.6; }`,
+      reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, rcol, k); reflectedLight.directDiffuse *= 1.0-k*0.6; }
+    else if (gWet > 0.15 && vWP.y < 0.04) { // without the mirror the lamps still glance off the wet: the light that hangs where the eye is thrown
+      vec3 R = reflect(-vw, normalize(mix(vec3(0,1,0), wN, 0.30))); R.y = max(R.y,0.04); vec3 g = volIrr(vWP+R*3.4).rgb*0.45+volIrr(vWP+R*7.5).rgb*0.55; g *= smoothstep(0.10,0.85,max(g.r,g.b)); float fz = 0.045+0.955*pow(1.0-clamp(dot(vw,vec3(0,1,0)),0.0,1.0),4.0);
+      g *= fz*gWet*mix(0.05,0.12,gPud); reflectedLight.directDiffuse *= 1.0-0.62*gPud; reflectedLight.indirectSpecular *= 1.0-0.45*fz; reflectedLight.indirectSpecular += g/(1.0+9.0*max(g.r,g.b)); }`,
 };
-export function patchWet(mat) { return patch(mat, { key: 'wet', ...WET }); }
+export function patchWet(mat) { return patch(mat, { key: 'wet', who: true, ...WET }); }
 // Each hull: xz + heading, then half length, half beam, how hard it is working against the water.
 export const HULL = { uHull: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(0, 999, 0, 1)) }, uHullS: { value: Array.from({ length: HULLS }, () => new THREE.Vector4(1, 1, 0, 0)) } };
 export const ROOMS = { uRoom: { value: Array.from({ length: 4 }, () => new THREE.Vector4(1, 1, 0, 0)) } }; // flooded rooms, where no sky reaches the water
@@ -380,7 +410,7 @@ export class Post {
         vec3 col=texture2D(t,vUv).rgb; if(bloom>0.0){ vec2 ca=c*r2*0.0016; col.r=texture2D(t,vUv+ca).r; col.b=texture2D(t,vUv-ca).b; }
         if(crisp>0.0){ float m=lu(vec2(0.0)), a=lu(vec2(1,0)), e=lu(vec2(-1,0)), f=lu(vec2(0,1)), g=lu(vec2(0,-1)); float lo=min(m,min(min(a,e),min(f,g))), hi=max(m,max(max(a,e),max(f,g))); float s=clamp(m+(m-(a+e+f+g)*0.25)*crisp, lo, hi); col*=clamp((s*(1.0-m)+0.004)/(m*(1.0-s)+0.004),0.6,1.6); }
         col = max(col,0.0) + texture2D(b,vUv).rgb*bloom;
-        col *= 1.72*(1.0-0.40*smoothstep(0.10,1.0,r2));
+        col *= 1.72*(1.0-0.34*smoothstep(0.14,1.1,r2));
         col = aces(col);
         float l=dot(col,vec3(0.2126,0.7152,0.0722));
         col = mix(vec3(l),col,0.98);
