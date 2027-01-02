@@ -406,7 +406,7 @@ try {
       const prev = C.state.map(q => q.way);
       for (let i = 0; i < 2400; i++) {
         sim(0.2); C.state.forEach((q, k) => { if (q.way && q.way !== prev[k]) { (ways[q.id] ??= {})[q.way] = (ways[q.id][q.way] ?? 0) + 1; } prev[k] = q.way; out.stuck = Math.max(out.stuck, q.stuck); });
-        for (const c of T.parked) { if (c.role === 'rescue') continue; for (const o of [...T.cars, ...T.parked]) if (o !== c && Math.hypot(o.x - c.x, o.z - c.z) < 7) { const d = deep(o.box, c.box); if (d > 0.12) hits.set([c.id, o.id].sort().join('-'), `${d.toFixed(2)} m, ${c.kind} and ${o.kind} at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); } for (const w of v.scenery.solids.near(c.x, c.z, 4)) if (deep(w, c.box) > 0.05) hits.set('wall ' + c.id, `${c.kind} and a wall at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); }
+        for (const c of T.parked) { if (c.role === 'rescue') continue; for (const o of [...T.cars, ...T.parked]) if (o !== c && Math.abs(o.y - c.y) < 2 && Math.hypot(o.x - c.x, o.z - c.z) < 7) { const d = deep(o.box, c.box); if (d > 0.12) hits.set([c.id, o.id].sort().join('-'), `${d.toFixed(2)} m, ${c.kind} and ${o.kind} at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); } for (const w of v.scenery.solids.near(c.x, c.z, 4)) if (deep(w, c.box) > 0.05) hits.set('wall ' + c.id, `${c.kind} and a wall at ${c.x.toFixed(0)},${c.z.toFixed(0)}`); }
       }
       out.ways = ways; out.hits = [...hits.values()]; out.idle = parks.filter(q => !ways[q.id]?.out || !ways[q.id]?.pull).map(q => q.id); out.came = Object.values(ways).reduce((n, w) => n + (w.in ?? 0), 0);
       // The player's own car goes in, into a bay, and fits all the way.
