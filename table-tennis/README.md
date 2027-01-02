@@ -20,3 +20,11 @@ Saved values start with `tt.`. Minimum devices: iPhone 12, Galaxy A54, iPad 9th 
 | meshoptimizer decoder | three.js examples | MIT, `LICENSE-meshoptimizer.txt` |
 
 No generative image, sound or model tool was used. Magnific was not used.
+
+## Playing a friend
+
+Two people, one at each end, each on their own device. `src/match.js` has the rules and the shared event list, `src/online.js` the private room on the site's existing realtime service (`/api/multiplayer/config`).
+
+- Each device decides what happens on its own half, so your own strokes are never delayed. The ball you send away travels slightly slower on your screen, by the line's delay, so the answer arrives in time.
+- Events are numbered and only the player whose turn it is may add one. Repeats are ignored and lost ones are sent again, so both ends always agree on the score, also after a reload.
+- `node tests/friend.cjs` plays two real pages against each other through a stand-in for the service.

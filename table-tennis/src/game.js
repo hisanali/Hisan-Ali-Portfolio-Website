@@ -14,7 +14,7 @@ SPIN.mixed = [...SPIN.none, ...SPIN.top, ...SPIN.back, ...SPIN.side]
 export class FreeHit {
   constructor(set = {}, on = () => {}, random = Math.random) {
     this.set = { help: 'casual', pace: 'easy', spin: 'none', ...set }; this.on = on; this.random = random
-    this.balls = []; this.t = 0; this.acc = 0; this.live = null; this.state = 'idle'; this.next = Infinity
+    this.solids = SOLIDS; this.balls = []; this.t = 0; this.acc = 0; this.live = null; this.state = 'idle'; this.next = Infinity
     this.hand = { x: 0.25, z: 1.0, ux: 0, uz: 0, soft: false } // where the player points, and how fast
     this.pad = { x: 0.25, y: PLANE, z: 1.0, pitch: 0.1, yaw: 0, hitAt: -9, ux: 0, uz: 0 }
     this.trail = []; this.peak = { s: 0, ux: 0, uz: 0, t: -9 }; this.help = { x: 0, z: 0 }; this.queued = null
@@ -95,12 +95,14 @@ export class FreeHit {
     for (const b of this.balls) {
       b.prev[0] = b.p[0]; b.prev[1] = b.p[1]; b.prev[2] = b.p[2]
       if (b.still) continue
-      step(b, DT, SOLIDS, true, (name, n, speed) => { if (speed > 0.25) this.on('hit', { name, speed, p: b.p, b }); if (b === live) this.touch(name, b) })
-      turn(b.q, b.w, DT)
+      step(b, DT * (b.rate || 1), this.solids, true, (name, n, speed) => { if (speed > 0.25) this.on('hit', { name, speed, p: b.p, b }); if (b === live) this.touch(name, b) })
+      turn(b.q, b.w, DT * (b.rate || 1))
     }
     if (this.live && this.state === 'incoming' && this.bounced === 1) this.tryHit(H)
-    if (this.live && this.state === 'returned' && this.t - this.last.t > 3) this.finish('long', false)
+    if (this.live && this.state === 'returned' && this.t - this.last.t > 3) this.expire()
   }
+
+  expire() { this.finish('long', false) }
 
   // distance from the ball to the path the paddle has just swept
   gap(b) {

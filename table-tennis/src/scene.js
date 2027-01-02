@@ -70,6 +70,7 @@ export class Hall {
   }
 
   build(files, tex) {
+    this.noMachine = { value: 0 }
     const g = s => tex(files.grain, false, [1 / s, 1 / s]), m = files.meta
     const std = (c, rough, o = {}) => new THREE.MeshStandardMaterial({ color: lin(...c), roughness: rough, ...o })
     const wood = tex(files.wood, true, [1 / 0.4, 1 / 1.3]), n = (s, k) => ({ normalMap: g(s), normalScale: new THREE.Vector2(k, k) })
@@ -98,10 +99,16 @@ export class Hall {
       if (!o.isMesh) return
       let root = o; while (root.parent && root.parent !== files.hall.scene) root = root.parent
       const grp = root.name.startsWith('table') ? 'table' : 'hall', name = o.material.name, key = grp + name
-      if (name !== 'lamp' && !made[key]) { const c = made[key] = M[name].clone(); c.onBeforeCompile = M[name].onBeforeCompile; c.customProgramCacheKey = () => name; c.lightMap = lm[grp]; c.lightMapIntensity = k[grp] * Math.PI }
+      if (name !== 'lamp' && !made[key]) { const c = made[key] = M[name].clone(); const was = M[name].onBeforeCompile; c.onBeforeCompile = (s, r) => { was?.call(c, s, r); if (name !== 'vinyl' && name !== 'wall') this.cut(s) }; c.customProgramCacheKey = () => grp + name; c.lightMap = lm[grp]; c.lightMapIntensity = k[grp] * Math.PI }
       o.material = made[key] || M.lamp; o.matrixAutoUpdate = false
     })
     this.scene.add(files.hall.scene)
+  }
+
+  // hides the feeding machine, which is part of the hall model
+  cut(s) {
+    s.uniforms.noMachine = this.noMachine; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCut = ( modelMatrix * vec4( position, 1. ) ).xyz;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCut; uniform float noMachine;').replace('#include <map_fragment>', 'if ( noMachine > .5 && abs( vCut.x ) < .45 && vCut.z < -1.5 && vCut.z > -2.6 && vCut.y > .003 ) discard;\n#include <map_fragment>')
   }
 
   // soft daylight and trees behind the windows, never sharp enough to pull the eye
@@ -157,35 +164,40 @@ export class Hall {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= smoothstep( .3, 1., vFade );') }
     this.pad = new THREE.Group(); this.pad.matrixAutoUpdate = false; const s = files.paddle.scene; s.rotation.x = Math.PI / 2 // back to blade axes: x right, y up the blade, z out of the red side
     s.traverse(o => { if (o.isMesh) { o.material = M[o.material.name]; o.frustumCulled = false; if (o.material === M.hand) o.renderOrder = 3 } })
-    this.pad.add(s); this.scene.add(this.pad); this.flip = 1
+    this.pad.add(s); this.scene.add(this.pad); this.pad.userData.flip = 1
+    // the friend's paddle is the same paddle seen from the other end
+    this.far = new THREE.Group(); this.far.rotation.y = Math.PI; this.farPad = this.pad.clone(); this.farPad.matrixAutoUpdate = false; this.farPad.userData = { flip: 1 }; this.far.add(this.farPad); this.far.visible = false; this.scene.add(this.far)
   }
 
   // pose: centre, angle of the face, and where the forearm comes from
-  setPaddle(p, pitch, yaw, left, dt) {
-    const side = left ? -1 : 1, fore = p[0] * side > 0.02 ? 1 : p[0] * side < -0.08 ? -1 : Math.sign(this.flip) || 1
-    this.flip += (fore - this.flip) * (1 - Math.exp(-dt * 16))
+  setPaddle(p, pitch, yaw, left, dt, pad = this.pad) {
+    const side = left ? -1 : 1, fore = p[0] * side > 0.02 ? 1 : p[0] * side < -0.08 ? -1 : Math.sign(pad.userData.flip) || 1
+    pad.userData.flip += (fore - pad.userData.flip) * (1 - Math.exp(-dt * 16))
     const n = V1.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))
     const el = V2.set(p[0] + side * (0.2 - p[0] * side * 0.22), p[2] - 0.3, -(p[1] - 0.42)), c = V3.set(p[0], p[2], -p[1])
     const y = V4.copy(c).sub(el); y.addScaledVector(n, -y.dot(n)).normalize()
-    const a = (1 - this.flip) * Math.PI / 2; const z = V5.copy(n).applyAxisAngle(y, side * a), x = V6.crossVectors(y, z)
-    this.pad.matrix.makeBasis(x.multiplyScalar(side), y, z).setPosition(c); this.pad.matrixWorldNeedsUpdate = true
+    const a = (1 - pad.userData.flip) * Math.PI / 2; const z = V5.copy(n).applyAxisAngle(y, side * a), x = V6.crossVectors(y, z)
+    pad.matrix.makeBasis(x.multiplyScalar(side), y, z).setPosition(c); pad.matrixWorldNeedsUpdate = true
   }
 
-  setBalls(list, f, trail, live, pad) {
+  // a match has a friend at the far end instead of the feeding machine
+  setMatch(on) { this.far.visible = on; this.noMachine.value = on ? 1 : 0 }
+
+  setBalls(list, f, trail, live, pads = []) {
     let i = 0, s = 0; const shade = (x, y, z, h, a) => { const w = 0.05 + h * 0.34; O.position.set(x, y, z); O.quaternion.identity(); O.scale.set(w, 1, w); O.updateMatrix(); this.shade.setMatrixAt(s, O.matrix); this.shade.setColorAt(s++, C.setRGB(a, a, a)) }
     for (const b of list) {
       if (i >= 14) break
-      const p = b.p.map((v, k) => b.prev[k] + (v - b.prev[k]) * (b.still ? 1 : f)); at(p, O.position); O.quaternion.set(b.q[0], b.q[2], -b.q[1], b.q[3]); O.scale.setScalar(1); O.updateMatrix(); this.balls.setMatrixAt(i++, O.matrix)
+      const p = b.p.map((v, k) => b.prev[k] + (v - b.prev[k]) * (b.still ? 1 : f) + (b.off ? b.off[k] : 0)); at(p, O.position); O.quaternion.set(b.q[0], b.q[2], -b.q[1], b.q[3]); O.scale.setScalar(1); O.updateMatrix(); this.balls.setMatrixAt(i++, O.matrix)
       // light comes mostly from the lamps and a little from the windows on the left
       const over = (h, top) => { const x = p[0] + h * 0.22; return top ? Math.abs(x) < TABLE.halfW - 0.01 && Math.abs(p[1]) < TABLE.halfL - 0.01 : true }
       const ht = p[2] - TABLE.top - R, hf = p[2] - R
       if (ht > -0.01 && over(ht, true)) shade(p[0] + ht * 0.22, TABLE.top + 0.0006, -p[1], ht, 0.62 / (1 + ht * 5)); else if (hf < 1.6) shade(p[0] + hf * 0.22, 0.0015, -p[1], hf, 0.6 / (1 + hf * 5))
     }
-    if (pad) { const over = pad.y > -TABLE.halfL - 0.05 && Math.abs(pad.x) < TABLE.halfW, h = pad.z - (over ? TABLE.top : 0); O.position.set(pad.x + h * 0.15, over ? TABLE.top + 0.0006 : 0.0015, -pad.y); O.quaternion.identity(); O.scale.set(0.2 + h * 0.3, 1, 0.12 + h * 0.3); O.updateMatrix(); this.shade.setMatrixAt(s, O.matrix); const a = 0.34 / (1 + h * 1.6); this.shade.setColorAt(s++, C.setRGB(a, a, a)) }
+    for (const pad of pads) { const over = Math.abs(pad.y) < TABLE.halfL + 0.05 && Math.abs(pad.x) < TABLE.halfW, h = pad.z - (over ? TABLE.top : 0); O.position.set(pad.x + h * 0.15, over ? TABLE.top + 0.0006 : 0.0015, -pad.y); O.quaternion.identity(); O.scale.set(0.2 + h * 0.3, 1, 0.12 + h * 0.3); O.updateMatrix(); this.shade.setMatrixAt(s, O.matrix); const a = 0.34 / (1 + h * 1.6); this.shade.setColorAt(s++, C.setRGB(a, a, a)) }
     // the eye, like a camera, sees a fast ball as a short streak
     const sp = live && !live.still ? Math.hypot(...live.v) : 0; this.streak.visible = sp > 2.5 && !trail
     if (this.streak.visible) {
-      const len = Math.min(0.2, sp / 75), p = live.p.map((v, k) => live.prev[k] + (v - live.prev[k]) * f); at(live.v, V1).divideScalar(sp); at(p, this.streak.position).addScaledVector(V1, -len / 2)
+      const len = Math.min(0.2, sp / 75), p = live.p.map((v, k) => live.prev[k] + (v - live.prev[k]) * f + (live.off ? live.off[k] : 0)); at(live.v, V1).divideScalar(sp); at(p, this.streak.position).addScaledVector(V1, -len / 2)
       this.streak.quaternion.setFromUnitVectors(UP, V1); this.streak.scale.set(1, len, 1); this.streak.material.opacity = Math.min(0.5, sp * 0.045)
     }
     this.balls.count = i; this.balls.instanceMatrix.needsUpdate = true; this.shade.count = s; this.shade.instanceMatrix.needsUpdate = true; this.shade.instanceColor.needsUpdate = true
