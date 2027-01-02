@@ -56,6 +56,7 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
+  if(Math.hypot(x+1143.33,z-72.97)<.4){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+1058.3,z+8.96)<.4||Math.hypot(x+1092.26,z-23.53)<.4){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+1007.22,z+54.94)<.3||Math.hypot(x+1024.33,z+41.44)<.3){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+602.31,z+46.04)<.5 || Math.hypot(x+442.64,z+41.88)<.5 || Math.hypot(x+512.81,z+43.54)<.5){POSTS.splice(i,1);continue;}
@@ -98,6 +99,7 @@ TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 // Western side lane and the planted strip behind the compound wall.
 TREES.push([-1095,47],[-1098,53],[-1103,58],[-1107,62],[-1089,50],[-1199,112],[-1206,117],[-1211,121]);
 TREES.push([-982.96,-64],[-989.84,-66],[-992.6,-34],[-975.68,-28],[-1004.92,-22],[-888.91,-34],[-912.97,-34],[-833.91,-27],[-846,-30],[-855,-30],[-822,-62],[-838.7,-57],[-841.7,-57],[-1184,81],[-1187,78],[-1541,690],[-1539,701]);
+TREES.push([-1157.46,68],[-1161.7,73]);
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }

@@ -1,4 +1,4 @@
-import {bendDetails} from './bend.js';
+import {bendDetails,roseShades,roseBush} from './bend.js';
 import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
@@ -102,6 +102,8 @@ function* detail(W, c, tier, g) {
   }
   if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
   if(c.plots.some(l=>l.id===2268))bendDetails(b);
+  if(c.plots.some(l=>l.id===2273))roseShades(b);
+  if(c.plots.some(l=>l.id===2225))roseBush(b);
   if(c.plots.some(l=>l.id===800))vergeSigns(b);
   if(c.plots.some(l=>l.id===447)){
     b.at(null);

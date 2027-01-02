@@ -127,6 +127,11 @@ CUT[3614]=R4(-874.4,-861.6,-13,5.3);
 set('twin',{floors:1,h:4.45,bare:true},3041);
 // The setback in the angular footprint is a court in front of the pink house.
 CUT[2228]=[-1026.2,19.2,-1041.8,32.4,-1052.7,41.6,-1042.9,53.2,-1015.7,31.6];
+// Residential frontage after the palm court. Rear depths estimated.
+MORE.push([6991,[-1152,46,-1164,56,-1171,47,-1159,37]]);
+set('row',{floors:2,h:8.25,bare:true},6991);
+set('twin',{floors:1,h:4.65},2223);
+CUT[2273]=[-1187.7,67.9,-1183.6,72.5,-1166.2,61.6,-1172.9,54.9];
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -216,7 +221,7 @@ for(const [key,f] of Object.entries(compounds)){
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
   const roadSide=[2228,2248,2365].includes(L.id)?sides.find(s=>s.n.every(v=>v<-.5)&&s.len>11):[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
     ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
-    : [2263,2206,2407,3701].includes(L.id)
+    : [2223,2273,2263,2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))
     : [2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
   const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
@@ -236,6 +241,11 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===2306){front.gate=[1.1,5.35];front.door=[9.2,10.4];}
   if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
   if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
+  if(L.id===2225){
+    const second=sides.find(s=>s!==front&&s.len>16&&s.n.every(v=>v<-.5));
+    if(second){second.gate=[1,5.4];second.door=[7,8.2];}
+  }
+  if(L.id===2261){front.gate=[.9,5.6];front.door=[10,11.2];}
   if(L.id===2099){front.gate=[4.1,8.5];front.door=[2,3.1];}
   if(L.id===3614){front.gate=[1.6,6.3];front.door=[7.1,8.3];}
   const h=1.75+(L.id%5)*.09;

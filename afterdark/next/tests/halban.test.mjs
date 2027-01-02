@@ -448,3 +448,11 @@ test('date court has open parking and the container palms follow the road',async
   for(const [x,z] of containerPalms)assert.ok(near(x,z).d>10);
   for(const [x,z] of [[-1086,-16],[-1090,4]])assert.equal(solid(x,1,z),false);
 });
+
+test('villa row has a solid garage, clear shade bays and separate compound entrances',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  assert.equal(byId.get(2223).floors,1);
+  assert.ok(solid(-1162,1,46));
+  for(const [x,z] of [[-1158,56],[-1165,67]])assert.equal(solid(x,1,z),false);
+  assert.equal(residentialYards.find(y=>y.id===2225).sides.filter(s=>s.gate).length,2);
+});

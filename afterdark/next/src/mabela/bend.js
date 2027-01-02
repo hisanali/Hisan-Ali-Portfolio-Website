@@ -4,10 +4,25 @@ import * as THREE from "three";
 
 const iron=0x494947, ivory=0xd7cfba;
 const shades=[[-1000,-18,.91,2.12],[-1013,-8,.87,2.12],[-1047.5,-40.5,Math.PI/4,3.8],[-1086,-16,.77,2.1],[-1090,4,.77,2.1]];
-export const shadeFeet=shades.flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
+const rose=[[-1158,56,.89,2.7],[-1165,67,.89,2.9]];
+export const shadeFeet=[...shades,...rose].flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
   [-2.7,2.7].map(v=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)])));
 
-export function bendDetails(b){
+export function roseShades(b){canopies(b,rose);b.at(null)}
+export function roseBush(b){
+  b.at(null);
+  const foliage=new THREE.IcosahedronGeometry(.81,1);
+  const cluster=new THREE.IcosahedronGeometry(.22,0);
+  for(let i=0;i<6;i++){
+    const x=-1137+i*.38,z=109-i*.32,y=.65+i*.34;
+    b.geo('plain',foliage.clone(),i%2?0x68733c:0x47582b,place(x,y,z));
+    for(let j=0;j<5;j++){
+      const a=i*3+j*1.25;
+      b.geo('plain',cluster.clone(),j%2?0xaf285d:0xd75484,place(x+.64*Math.cos(a)-.2,y+.62*Math.sin(a),z-.45));
+    }
+  }
+}
+function canopies(b,shades){
   for(const [x,z,a,r] of shades){
     b.at(place(x,0,z,a));
     for(const u of [-r,r]){
@@ -19,6 +34,9 @@ export function bendDetails(b){
       b.quad('fabric',p(j,2.88),p(j+1,2.88),p(j+1,-2.88),p(j,-2.88),0xc8bda2);
     }
   }
+}
+export function bendDetails(b){
+  canopies(b,shades);
   // Weathered collection container. Lettering is too small to resolve.
   b.at(place(-1010,0,-62,Math.PI));
   b.box('metal',-.8,.8,.08,1.8,-.58,.58,0x688695);
