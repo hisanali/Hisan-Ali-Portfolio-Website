@@ -1,5 +1,9 @@
 // Offline support: the app shell is fetched network-first (so updates arrive immediately)
 // and hashed build assets are served cache-first.
+// When hosted with Hisan Play, honour games saved from the library before this worker took control.
+if (self.location.pathname === '/empire-street/sw.js') {
+  try { importScripts('/games/offline-reader.js'); } catch { /* standalone build */ }
+}
 const CACHE = 'empire-street-v1';
 const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './title/logo.svg', './title/friends.webp', './title/friends-tall.webp', './title/friends-glow.webp', './title/friends-mid.webp', './title/friends-mid-glow.webp',
   './ride/street.webp', './ride/hills.webp', './ride/bus.webp', './ride/hedge.webp'];
@@ -32,9 +36,10 @@ self.addEventListener('fetch', (event) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   };
+  const saved = self.playDownload?.(req) ?? Promise.resolve();
   if (url.pathname.includes('/assets/')) {
-    event.respondWith(caches.match(req).then((hit) => hit ?? again(req).then(store)));
+    event.respondWith(saved.then(hit => hit || caches.match(req).then((previous) => previous ?? again(req).then(store))));
   } else {
-    event.respondWith(fetch(req).then(store).catch(() => caches.match(req).then((hit) => hit ?? caches.match('./'))));
+    event.respondWith(saved.then(hit => hit || fetch(req).then(store).catch(() => caches.match(req).then((previous) => previous ?? caches.match('./')))));
   }
 });

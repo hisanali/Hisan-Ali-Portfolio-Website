@@ -1,0 +1,17 @@
+{
+  "id": "/games/",
+  "name": "Hisan Play",
+  "short_name": "Hisan Play",
+  "description": "Save games on this device and play offline.",
+  "start_url": "/games/?app=1#downloads",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e8ecf4",
+  "theme_color": "#e8ecf4",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/desk/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/desk/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/desk/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

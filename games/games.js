@@ -4,6 +4,19 @@
   const safeGet = (key, fallback = '') => { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } };
   const safeSet = (key, value) => { try { localStorage.setItem(key, String(value)); } catch (_) {} };
 
+  // Solo records belong to this device, independently of the downloadable game files.
+  function record(id, value, lowerWins = false) {
+    const key = 'play-record-' + id;
+    const prev = Number(safeGet(key));
+    if (value > 0 && (!prev || (lowerWins ? value < prev : value > prev))) safeSet(key, value);
+  }
+  const win = id => safeSet('play-wins-' + id, 1 + Number(safeGet('play-wins-' + id)));
+  // Both the fallback and WebGL versions publish scores to the same scoreboard.
+  for (const id of ['gravity', 'pong']) {
+    const score = $(`[data-${id}-score]`);
+    if (score) new MutationObserver(() => record(id, Number(score.textContent))).observe(score, { childList: true });
+  }
+
   const picks = $$('[data-game]');
   const panels = $$('[data-game-panel]');
   const filterButtons = $$('[data-game-filter]');
@@ -156,6 +169,7 @@
     if (!dotsEdges.every(Boolean)) return false;
     dotsOver = true;
     const score = dotsScores();
+    if (score.A > score.B) win('dots');
     if (dotsSoloStatus) dotsSoloStatus.textContent = score.A === score.B
       ? `Draw — ${score.A} boxes each.`
       : score.A > score.B ? `You win ${score.A}–${score.B}!` : `Computer wins ${score.B}–${score.A}. Try another board.`;
@@ -276,7 +290,7 @@
         if (memoryOpen.length < 2) return;
         moveCount += 1; memoryMoves.textContent = String(moveCount); memoryLocked = true;
         const [first,second] = memoryOpen;
-        if (first.dataset.symbol === second.dataset.symbol) { first.classList.add('is-matched'); second.classList.add('is-matched'); memoryOpen = []; memoryLocked = false; matchedPairs += 1; if (matchedPairs === memorySymbols.length) memoryMoves.textContent = `${moveCount} · Won`; }
+        if (first.dataset.symbol === second.dataset.symbol) { first.classList.add('is-matched'); second.classList.add('is-matched'); memoryOpen = []; memoryLocked = false; matchedPairs += 1; if (matchedPairs === memorySymbols.length) { record('memory', moveCount, true); memoryMoves.textContent = `${moveCount} · Won`; } }
         else window.setTimeout(() => { first.classList.remove('is-flipped'); second.classList.remove('is-flipped'); first.setAttribute('aria-label','Hidden card'); second.setAttribute('aria-label','Hidden card'); memoryOpen = []; memoryLocked = false; }, 650);
       });
       memoryBoard.append(card);
@@ -305,7 +319,7 @@
     return maximizing ? Math.max(...scores) : Math.min(...scores);
   };
   const renderTic = () => { $$('.tic-cell',ticBoardEl).forEach((cell,index) => { cell.textContent = ticBoard[index]; cell.className = `tic-cell${ticBoard[index] ? ` is-${ticBoard[index].toLowerCase()}` : ''}`; cell.disabled = ticOver || Boolean(ticBoard[index]) || (ticMode === 'online' && !ticCanPlay); cell.setAttribute('aria-label', ticBoard[index] ? `Cell ${index + 1}: ${ticBoard[index]}` : `Cell ${index + 1}: empty`); }); };
-  const finishTic = () => { const result = winner(ticBoard); if (!result) return false; ticOver = true; ticStatus.textContent = result === 'draw' ? 'Draw game' : result === 'X' ? 'You win' : 'Computer wins'; renderTic(); return true; };
+  const finishTic = () => { const result = winner(ticBoard); if (!result) return false; ticOver = true; if (result === 'X') win('tic'); ticStatus.textContent = result === 'draw' ? 'Draw game' : result === 'X' ? 'You win' : 'Computer wins'; renderTic(); return true; };
   const computerMove = () => {
     if (ticOver || ticMode !== 'solo') return; let bestScore = -Infinity, bestMove = -1;
     ticBoard.forEach((value,index) => { if (!value) { ticBoard[index] = 'O'; const score = minimax(ticBoard,false); ticBoard[index] = ''; if (score > bestScore) { bestScore = score; bestMove = index; } } });
@@ -358,7 +372,7 @@
   const renderConnect = () => {
     $$('.connect-cell',connectBoardEl).forEach((cell,index) => { const value=connectBoard[index]; cell.className=`connect-cell${value ? ` is-${value.toLowerCase()}` : ''}`; cell.setAttribute('aria-label',value ? `${value === 'P' ? 'Your' : 'Computer'} piece` : `Empty circle, row ${Math.floor(index/7)+1}, column ${index%7+1}`);cell.disabled=connectOver||connectLocked||Boolean(value); });
   };
-  const finishConnect = () => { const result=connectWinner(connectBoard); if(!result)return false;connectOver=true;connectStatus.textContent=result==='draw'?'Board draw':result==='P'?'You connected four!':'Computer connected four';renderConnect();return true; };
+  const finishConnect = () => { const result=connectWinner(connectBoard); if(!result)return false;connectOver=true;if(result==='P')win('connect');connectStatus.textContent=result==='draw'?'Board draw':result==='P'?'You connected four!':'Computer connected four';renderConnect();return true; };
   const chooseConnectMove = () => {
     const open=connectBoard.map((value,index)=>value?null:index).filter(index=>index!==null);
     for(const player of ['C','P']) for(const index of open){const test=[...connectBoard];test[index]=player;if(connectWinner(test)===player)return index;}
@@ -465,7 +479,7 @@
   const wordEl=$('[data-scrambled-word]'),wordHint=$('[data-word-hint]'),wordInput=$('[data-word-input]'),wordScoreEl=$('[data-word-score]'),wordRoundEl=$('[data-word-round]'),wordStatus=$('[data-word-status]');
   let wordOrder=[],wordIndex=0,wordPoints=0,currentWord='';
   const scrambleWord=(word)=>{let result=word;for(let tries=0;tries<8&&result===word;tries++)result=shuffle([...word]).join('');return result;};
-  const nextWord=()=>{if(wordIndex>=10){wordEl.textContent='Complete';wordHint.textContent=`Final score: ${wordPoints} / 10`;wordRoundEl.textContent='Challenge complete';wordInput.disabled=true;wordStatus.textContent=wordPoints>=8?'Excellent word sense.':'Good run—play again to improve.';return;}const item=wordOrder[wordIndex];currentWord=item[0];wordEl.textContent=scrambleWord(currentWord);wordHint.textContent=item[1];wordRoundEl.textContent=`Round ${wordIndex+1} / 10`;wordInput.value='';wordInput.focus();};
+  const nextWord=()=>{if(wordIndex>=10){record('word',wordPoints);wordEl.textContent='Complete';wordHint.textContent=`Final score: ${wordPoints} / 10`;wordRoundEl.textContent='Challenge complete';wordInput.disabled=true;wordStatus.textContent=wordPoints>=8?'Excellent word sense.':'Good run—play again to improve.';return;}const item=wordOrder[wordIndex];currentWord=item[0];wordEl.textContent=scrambleWord(currentWord);wordHint.textContent=item[1];wordRoundEl.textContent=`Round ${wordIndex+1} / 10`;wordInput.value='';wordInput.focus();};
   const resetWords=()=>{wordOrder=shuffle(words).slice(0,10);wordIndex=0;wordPoints=0;wordInput.disabled=false;wordScoreEl.textContent='0';wordStatus.textContent='';nextWord();};
   $('[data-word-form]').addEventListener('submit',(event)=>{event.preventDefault();if(wordInput.value.trim().toLowerCase()===currentWord){wordPoints+=1;wordStatus.textContent='Correct. Next word.';}else wordStatus.textContent=`Not quite — it was “${currentWord}”.`;wordScoreEl.textContent=String(wordPoints);wordIndex+=1;setTimeout(nextWord,450);});
   $('[data-word-skip]').addEventListener('click',()=>{wordStatus.textContent=`Skipped — the word was “${currentWord}”.`;wordIndex+=1;setTimeout(nextWord,450);});resetWords();
@@ -474,7 +488,7 @@
   const colorSet=[['RED','#ff5a36'],['LIME','#ffc531'],['BLUE','#66a6ff'],['WHITE','#f2efe7']];
   const colorPrompt=$('[data-color-prompt]'),colorOptions=$('[data-color-options]'),colorRound=$('[data-color-round]'),colorScore=$('[data-color-score]'),colorStatus=$('[data-color-status]');
   let colorIndex=0,colorPoints=0,colorAnswer='';
-  const showColorRound=()=>{if(colorIndex>=10){colorPrompt.textContent='DONE';colorPrompt.style.color='#ffc531';colorOptions.replaceChildren();colorRound.textContent='Challenge complete';colorScore.textContent=`${colorPoints} / 10`;colorStatus.textContent=colorPoints>=8?'Excellent focus.':'Nice effort—try another run.';return;}const ink=colorSet[Math.floor(Math.random()*colorSet.length)],word=colorSet[Math.floor(Math.random()*colorSet.length)];colorAnswer=ink[0];colorPrompt.textContent=word[0];colorPrompt.style.color=ink[1];colorRound.textContent=`Round ${colorIndex+1} / 10`;colorOptions.replaceChildren();shuffle(colorSet).forEach(([name])=>{const button=document.createElement('button');button.type='button';button.textContent=name;button.addEventListener('click',()=>{if(name===colorAnswer){colorPoints+=1;colorStatus.textContent='Correct.';}else colorStatus.textContent=`The ink was ${colorAnswer.toLowerCase()}.`;colorIndex+=1;colorScore.textContent=`${colorPoints} / 10`;setTimeout(showColorRound,300);});colorOptions.append(button);});};
+  const showColorRound=()=>{if(colorIndex>=10){record('color',colorPoints);colorPrompt.textContent='DONE';colorPrompt.style.color='#ffc531';colorOptions.replaceChildren();colorRound.textContent='Challenge complete';colorScore.textContent=`${colorPoints} / 10`;colorStatus.textContent=colorPoints>=8?'Excellent focus.':'Nice effort—try another run.';return;}const ink=colorSet[Math.floor(Math.random()*colorSet.length)],word=colorSet[Math.floor(Math.random()*colorSet.length)];colorAnswer=ink[0];colorPrompt.textContent=word[0];colorPrompt.style.color=ink[1];colorRound.textContent=`Round ${colorIndex+1} / 10`;colorOptions.replaceChildren();shuffle(colorSet).forEach(([name])=>{const button=document.createElement('button');button.type='button';button.textContent=name;button.addEventListener('click',()=>{if(name===colorAnswer){colorPoints+=1;colorStatus.textContent='Correct.';}else colorStatus.textContent=`The ink was ${colorAnswer.toLowerCase()}.`;colorIndex+=1;colorScore.textContent=`${colorPoints} / 10`;setTimeout(showColorRound,300);});colorOptions.append(button);});};
   $('[data-color-start]').addEventListener('click',()=>{colorIndex=0;colorPoints=0;colorScore.textContent='0 / 10';colorStatus.textContent='Challenge started.';showColorRound();});
 
   // Open a game straight from a link such as /games/#snake (used by the Lab page).

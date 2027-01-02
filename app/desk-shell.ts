@@ -433,7 +433,8 @@ export function applyDeskShell(html: string, pathname: string) {
   const english = arabic ? (html.match(/<link rel="alternate" hreflang="en" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || '/') : '';
   // an English page with an Arabic twin sends its العربية button there
   const arabicTwin = arabic ? '' : (html.match(/<link rel="alternate" hreflang="ar" href="https:\/\/hisanali\.com(\/[^"]*)"/)?.[1] || (pathname === '/' ? '/ar/' : pathname + '?lang=ar'));
-  let page = fill(html, 'head', deskHead, (source, block) => source.replace('</head>', () => `${block}</head>`));
+  const head = pathname === '/games/' ? deskHead.replace('/manifest.webmanifest', '/games/manifest.webmanifest') : deskHead;
+  let page = fill(html, 'head', head, (source, block) => source.replace('</head>', () => `${block}</head>`));
   page = fill(page, 'header', arabic ? deskHeaderAr(pathname, english) : deskHeader(pathname, arabicTwin), (source, block) => source.replace(/<body(\s[^>]*)?>/i, (match) => `${match}${block}`));
   if (pathname === '/work/oman-national-day/' || pathname === '/ar/work/oman-national-day/') {
     page = page.replace(/<a href="\/work\/(?:\?lang=ar)?#bella-bathwares">.*?<\/a>/g, '');

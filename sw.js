@@ -13,13 +13,16 @@
    To switch the offline app off in production, replace this file with one that calls
    self.registration.unregister() and deletes the caches; browsers check it on every visit. */
 
+importScripts('/games/offline-reader.js');
+const GAME = /^\/(?:afterdark|over-oman|evermile|deskride|duneglider|reefdive|signal-flight|lantern-quarter|empire-street|stack-drop|football|table-tennis|penalty|chess|ludo)(?:\/|$)|^\/games\/(?:snake-wild|snake3d\.|arcade3d\.)/;
+const SHARED = /^\/(?:games\/|desk\/|templates\/(?:lib|people)\/|favicon\.png)/;
 const PAGES = 'desk-pages-v1';
 const FILES = 'desk-files-v1';
 const LIBS = 'desk-libs-v1';
 const META = '/__desk-offline';
 const OFFLINE = '/offline/';
 const LIBRARY = /^https:\/\/(?:cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
-const NEVER = /^\/admin(?:\/|$)|^\/insights\/[^/]+\.(?:css|js|json|png|webmanifest)$|^\/(?:api|_vercel|cdn-cgi)\/|\/datasheets\/ocr\//;
+const NEVER = /^\/site-activity\.js$|^\/admin(?:\/|$)|^\/insights\/[^/]+\.(?:css|js|json|png|webmanifest)$|^\/(?:api|_vercel|cdn-cgi)\/|\/datasheets\/ocr\//;
 // large media is saved only when it is on the offline list, never just because a page used it
 // Pixenvo's AI models are scripts of up to 23 MB; they are fetched only when a tool needs them
 const LARGE = /\.(?:glb|gltf|bin|hdr|mp4|webm|mov|mp3|wav|ogg|m4a|zip|wasm|traineddata(?:\.gz)?)$|^\/pixenvo\/ai\//i;
@@ -88,7 +91,8 @@ async function page(event) {
     }
     return response;
   })();
-  const saved = await cache.match(key);
+  // Keep the catalog fresh online, with a pinned fallback even after the tools cache is cleared.
+  const saved = (url.pathname === '/games/' && await self.playDownload(event.request)) || await cache.match(key);
   if (!saved) {
     try { return await network; } catch (_) { return (await cache.match(OFFLINE)) || Response.error(); }
   }
@@ -109,7 +113,7 @@ async function file(event) {
     return response;
   });
   if (saved) { event.waitUntil(network.catch(() => {})); return saved; }
-  return network.catch(() => Response.error());
+  return network.catch(async () => await self.playDownload(event.request) || Response.error());
 }
 
 async function library(event) {
@@ -129,10 +133,20 @@ async function library(event) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || request.headers.has('range')) return;
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {
     if (NEVER.test(url.pathname) || url.pathname === '/sw.js') return;
+    if (request.headers.has('X-Play-Download') || url.pathname === '/games/offline.json' || url.pathname.startsWith('/games/downloads/')) return;
+    if (GAME.test(url.pathname) || url.pathname === '/games' || (SHARED.test(url.pathname) && !self.navigator.onLine)) {
+      event.respondWith(self.playDownload(request).then(saved => {
+        if (saved) return saved;
+        if (request.headers.has('range')) return fetch(request);
+        return request.mode === 'navigate' ? page(event) : file(event);
+      }));
+      return;
+    }
+    if (request.headers.has('range')) return;
     if (request.mode === 'navigate') return event.respondWith(page(event));
     return event.respondWith(file(event));
   }

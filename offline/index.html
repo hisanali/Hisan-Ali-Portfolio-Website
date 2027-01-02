@@ -72,6 +72,12 @@
       <div class="off-acts">
         <button class="d-btn d-btn-blue" type="button" data-off-retry>Try again</button>
         <a class="d-btn d-btn-line" href="/tools/">All tools</a>
+        <a class="d-btn d-btn-line" href="/games/#downloads" hidden data-play-link>My offline games</a>
+        <script>
+          if (window.caches) caches.match('/__play/saved').then(r => r?.json()).then(data => {
+            if (data && Object.keys(data.games).length) document.querySelector('[data-play-link]').hidden = false;
+          }).catch(() => {});
+        </script>
       </div>
     </div>
   </section>

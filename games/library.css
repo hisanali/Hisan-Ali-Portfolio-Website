@@ -1,0 +1,68 @@
+/* Downloads live beside the Play controls, never inside another button or link. */
+.dl-shelf { scroll-margin-top: 100px; margin-top: clamp(26px, 3vw, 42px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--shadow-1); overflow: hidden; }
+.dl-bar, .dl-tile, .dl-launch, .dl-card { display: flex; min-width: 0; }
+.dl-bar { align-items: center; gap: 15px; padding: 18px 22px; }
+.dl-bar h2 { font: 800 23px/1.15 var(--f-display); letter-spacing: -.035em; }
+.dl-note, .dl-alert { color: var(--soft); font-size: 14px; line-height: 1.5; }
+.dl-note { margin: 3px 0 0; }
+.dl-alert { margin: 0; padding: 0 22px 14px; color: var(--cobalt-ink); }
+.dl-shelf svg, .dl-save svg, .dl-close svg { display: block; width: 21px; height: 21px; }
+.dl-icon, .dl-more, .dl-close, .dl-save { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.dl-icon { border-radius: 14px; background: var(--cobalt-wash); color: var(--cobalt-ink); }
+.dl-icon svg { width: 24px; height: 24px; }
+.dl-browse { margin-inline-start: auto; color: var(--cobalt-ink); }
+.dl-install, .dl-browse { min-height: 44px; padding: 10px 15px; border-radius: 12px; background: var(--well); font: 650 14px/1.3 var(--f-body); }
+.dl-list { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 0 22px 18px; scroll-padding-inline: 22px; scrollbar-width: thin; }
+.dl-alert:empty, .dl-list:empty, .dl-card:has([hidden], .is-search-miss) { display: none; }
+.dl-tile { flex: 0 0 auto; max-width: min(275px, 94%); align-items: center; border-radius: 14px; background: var(--well); scroll-snap-align: start; }
+.dl-launch { flex: 1; gap: 11px; align-items: center; text-align: start; padding: 6px; border-radius: 12px; font: 750 16px/1.1 var(--f-display); }
+.dl-launch img { width: 65px; height: 50px; border-radius: 10px; object-fit: cover; }
+.dl-launch span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dl-more { color: var(--soft); }
+.dl-install:hover, .dl-more:hover, .dl-launch:hover { color: var(--cobalt-ink); }
+.dl-card { position: relative; }
+.dl-card > :is(.p-big,.p-q) { flex: 1; min-width: 0; }
+.dl-save, .dl-close { position: absolute; z-index: 2; inset: 12px auto auto 12px; color: #fff; background: #0d1122ce; border: 1px solid #ffffff57; box-shadow: 0 2px 10px #0d11222b; font: 600 12px/1 var(--f-mono); backdrop-filter: blur(10px); }
+.p-drive > :first-child .dl-save { left: auto; right: 12px; }
+.dl-save:hover, .dl-close:hover { background: #0d1122; }
+.dl-save[data-status="saved"] { background: #087053; }
+.dl-save[data-status="update"] { background: var(--sun); color: #0d1122; }
+.dl-unavailable > :is(.p-big,.p-q) { opacity: .6; }
+.dl-dialog { width: min(390px, calc(100vw - 32px)); max-height: 90dvh; margin: auto; padding: 0 0 20px; border: 0; border-radius: 24px; background: var(--sheet); color: var(--ink); box-shadow: var(--shadow-3); }
+.dl-dialog::backdrop { background: rgb(6 12 30 / .6); backdrop-filter: blur(5px); }
+html:has(.dl-dialog[open]) { overflow: hidden; }
+.dl-close { inset: 12px 12px auto auto; }
+.dl-dialog > img { display: block; width: 100%; height: clamp(100px, 25dvh, 204px); object-fit: cover; }
+.dl-copy { padding: 20px 22px 11px; }
+.dl-copy h2 { font: 800 30px/1.12 var(--f-display); letter-spacing: -.04em; }
+.dl-copy p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+.dl-copy .dl-size { font: 600 13px/1.5 var(--f-body); color: var(--cobalt-ink); }
+.dl-action, .dl-progress { display: block; width: calc(100% - 44px); margin: 8px auto 0; }
+.dl-progress { accent-color: var(--cobalt); }
+.dl-action { min-height: 46px; color: #fff; background: var(--cobalt); font: 650 15px/1.4 var(--f-body); padding: 10px; border-radius: 12px; }
+.dl-action.secondary { background: var(--well); color: var(--ink); }
+.dl-action.danger { background: #b42518; }
+.dl-action:hover { filter: brightness(.94); }
+.dl-action:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 650px) {
+  .dl-bar { gap: 11px; padding: 15px; flex-wrap: wrap; }
+  .dl-bar > div { flex: 1; }
+  .dl-bar h2 { font-size: 20px; }
+  .dl-note, .dl-alert { font-size: 13px; }
+  .dl-list { padding-inline: 14px; scroll-padding-inline: 14px; }
+  .dl-install, .dl-browse { flex: 1 0 auto; }
+  .dl-bar > div { flex-basis: calc(100% - 60px); }
+  .dl-save { top: 7px; left: 7px; }
+  .dl-dialog { margin-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .p-grid .dl-card > .p-big { flex: 1 1 auto; }
+  .p-grid .dl-card .p-big-txt { min-width: 0; }
+}
+
+.dl-list.expanded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); overflow: visible; }
+.dl-list.expanded .dl-tile { max-width: none; }
+.dl-list.expanded:empty { display: none; }
+.dl-tile .dl-more { margin-inline-end: 3px; background: var(--sheet); border: 1px solid var(--line); }
+.dl-size.is-ready { display: inline-block; padding: 5px 10px; border-radius: 8px; background: #d8f8e9; color: #085339; }
+.dl-offline [data-game="draw"], .dl-offline :is([data-tic-mode="online"],[data-multi-mode="online"]) { opacity: .5; cursor: not-allowed; }
+.dl-offline :is([data-tic-mode="online"],[data-multi-mode="online"])::after { content: " · Offline"; }
+.dl-offline[lang="ar"] :is([data-tic-mode="online"],[data-multi-mode="online"])::after { content: " · دون اتصال"; }
