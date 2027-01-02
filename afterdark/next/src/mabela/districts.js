@@ -1,4 +1,4 @@
-import {shadesAndSign,rubbleSkip,playCorner} from './west-street.js';
+import {shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
 import * as THREE from 'three';
@@ -75,6 +75,8 @@ function* detail(W, c, tier, g) {
   if (c.trees.length) g.add(palmMesh(c.trees, W.m, tier)); yield;
   for (const Y of c.yards) { yard(b, Y); b.at(null); b.edge = null; yield; }
   if(c.plots.some(l=>l.id===3213)){ b.at(null); roadParking(b); shadesAndSign(b); }
+  if(c.plots.some(l=>l.id===3224)){b.at(null);truckCourt(b);}
+  if(c.plots.some(l=>l.id===3058)){b.at(null);container(b);}
   if(c.plots.some(l=>l.id===2099)){b.at(null);playCorner(b);}
   for (const L of c.plots) { if (L.kind === 'mosque') mosque(b); else if (L.kind === 'hotel') hotel(b, L); else { yield* raise(b, L, ownWall); if (isRow(L)) { row(b, L); yield; } outside(b, L); } b.at(null); b.edge = null; if (b.shops) { (g.userData.shops ||= []).push(...b.shops); b.shops = null; } yield; } yield* flush();
 }

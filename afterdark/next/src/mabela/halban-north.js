@@ -760,7 +760,7 @@ northWalls[3213]=(b,L,q,far)=>{
     b.flat('pave',a,a+.48,-14+j*1.06,-12.97+j*1.06,.039,0xa79f94);
   }
 };
-for(const id of [3678,3212,3223])northWalls[id]=(b,L,q,far)=>{
+for(const id of [3678,3212])northWalls[id]=(b,L,q,far)=>{
   const w=q.len,garage=id===3678,office=id===3212;
   wall(b,L,w,office&&q.e.n[0]>.95?[cut(w/2-2.3,w/2+2.3,0,3.2)]:[],office?0xdedbd2:0xf8f6ef,far);
   if(q.e.n[0]*(office?1:-1)<.95)return;
@@ -896,3 +896,47 @@ for(const id of [3614,2396,3615])northWalls[id]=[(b,L,q,far)=>{
     for(let i=0;i<5;i++)slab(m-1.12+i*.45,m-.69+i*.45,.12,2.47,.26,0xb59367);
   }
 },e=>e.n[1]<-.94&&e.len>10];
+
+import { arcades } from './arcade.js';
+for(const id of [3223,3224])northWalls[id]=(b,L,q,far)=>{
+  const w=q.len,n=arcades[id].bays,c=0xfaf8ef;
+  wall(b,L,w,[],c,far);
+  if(q.e.n[0]>-.95)return;
+  b.box('wall',0,w,3.5,L.h,-4,0,c);
+  b.flat('pave',0,w,-4,0,.025,0xb2aba0);
+  for(let i=0;i<=n;i++){
+    const x=i*w/n;
+    b.box('wall',Math.max(0,x-.12),Math.min(w,x+.12),0,3.51,-4,-3.56,c);
+    if(i===n)break;
+    const a=x+.12,e=x+w/n-.12;
+    b.face('plain',a,e,0,3.5,-.04,0x635f57);
+    if(id===3224){
+      if(i===1||i===5)b.pane(a+.8,e-.8,5,6.65,-4.04,0,3);
+      if(i<4){
+        b.pane(a,e,.1,3.45,-3.96,0,i+2);
+        b.box('metal',(a+e)/2-.035,(a+e)/2+.035,0,3.5,-4,-3.94,c);
+      }
+    }
+  }
+};
+
+for(const id of [2206,2407])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,tan=id===2206,c=tan?0xe5c798:0xf2f1eb;
+  wall(b,L,w,[],c,far);
+  const panel=tan?w*.24:w*.76;
+  b.box('stone',panel-1.84,panel+1.84,0,9.13,-.37,0,0x705448);
+  for(const x of [w*.24,w*.76]){
+    const d=x===panel?.41:.05;
+    for(const y of [1.05,4.91]){
+      b.pane(x-1.1,x+1.1,y,y+1.84,-d,0,3);
+      for(let i=-2;i<=2;i++)b.box('metal',x+i*.55-.03,x+i*.55+.03,y,y+1.84,-d-.04,-d,0xfffdf8);
+      for(const h of [y,y+.91,y+1.84])b.box('metal',x-1.12,x+1.12,h-.03,h+.03,-d-.05,-d,0xfffdf8);
+    }
+  }
+  for(const x of [.22,w/2,w-.22])b.box('wall',x-.21,x+.21,0,9.24,-.49,0,c);
+  for(const y of [8.86,9.01,9.16])b.box('metal',0,w,y,y+.045,-.23,-.17,0x535456);
+  const m=tan?w-3.4:3.4;
+  for(const x of [m-2.6,m+2.6])for(const z of [-10,-5])b.cyl('metal',x,0,z,.065,.065,2.85,8,0xe2d6c1);
+  const corners=[[m-2.8,2.85,-4.8],[m+2.8,2.85,-4.8],[m+2.8,2.85,-10.2],[m-2.8,2.85,-10.2]];
+  for(let i=0;i<4;i++)b.quad('fabric',corners[i],corners[(i+1)%4],[m,3.76,-7.5],[m,3.76,-7.5],0xe8c791);
+},e=>e.n.every(v=>v>.5)];

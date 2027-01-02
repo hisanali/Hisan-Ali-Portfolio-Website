@@ -20,7 +20,7 @@ const R4 = (x0, x1, z0, z1) => [x0, z0, x1, z0, x1, z1, x0, z1], MORE = [[1053, 
   // the third stretch, from Brilliant Homes to the next side road: rows, sheds and blocks that stand on the pictures of the ground but not in the open map
   [700, R4(-649.2, -598.2, -18, -2.6)], [701, R4(-630, -603, -1.6, 17)], [702, R4(-645, -602, 17.6, 35.5)], [703, R4(-649, -632, 0, 17)], [704, R4(-694, -664, -17, -4)], [705, R4(-683, -665.5, 3, 20)], [706, R4(-684, -665.5, 50, 76)], [707, R4(-697, -687, 6, 24)], [708, R4(-686, -665, 124, 144)], [709, R4(-637, -606, 153.5, 163)], [710, R4(-583, -569.5, 133, 146)], [711, R4(-608, -600, 327.5, 334)],
   // Road 10: Ola, two rows and Gemstech's corner on its east side, the long three-storey block across the back lane, Al Mansoor, and Wolf by the junction; placed by the pins, sized from the photographs
-  [720, R4(-730, -715.5, .5, 20.5)], [721, [-699, 24.6, -702.1, 95, -689.5, 95.5, -686.4, 25.1]], [722, [-731.2, 30, -716.8, 30.4, -718.3, 68.4, -732.8, 68]], [723, [-733, 74, -718.6, 74.3, -720, 108.3, -734.5, 108]], [724, [-736.5, 142, -723.8, 142, -723.8, 160.5, -733.6, 160.5, -736.5, 157.6]], [725, R4(-733.5, -718.5, -33, -25.6)], [726, R4(-705.5, -692.5, 114.5, 141)],
+  [720, R4(-730, -715.5, .5, 20.5)], [721, [-699, 24.6, -702.1, 95, -689.5, 95.5, -686.4, 25.1]], [722, [-731.2, 30, -716.8, 30.4, -718.3, 68.4, -732.8, 68]], [723, [-733, 74, -718.6, 74.3, -720, 108.3, -734.5, 108]], [724, [-736.5, 142, -723.8, 142, -723.8, 160.5, -733.6, 160.5, -736.5, 157.6]], [726, R4(-705.5, -692.5, 114.5, 141)],
   // further inland: the low end of the block marked GYM and the box at its corner, and the four-storey block past the junction, which the map runs together with the sheds behind it
   [950, [-707.2, 406.1, -706.65, 418.4, -697, 418.7, -697, 406.1]], [951, R4(-706.4, -702.6, 418.9, 422.9)], [952, R4(-707.1, -686, 509.7, 524)],
   // past the shops: the long cream wall with low rooms behind the glass fronts, and a tan shed beside the grey block
@@ -34,8 +34,8 @@ set('mixed', { floors: 2, h: 8.3, sure: 1 }, 500); set('row', { floors: 1, h: 5.
 set('twin', { floors: 2 }, 452, 458, 463); set('shed', { h: 7.4 }, 414, 433, 446); set('shed', { h: 6.2 }, 409, 436, 469); set('shed', { h: 8.6 }, 457, 472); set('yard', { floors: 1 }, 464, 443, 408); set('work', { floors: 1 }, 415, 419, 421, 423);
 // the third stretch. Photographs show the fronts of 600, 602, 616, 629, 700, 703 to 706, 708 to 710 and the North America building (469); the rest are estimates
 set('mixed', { floors: 4, h: 15.4, sure: 1 }, 602); set('row', { floors: 1, h: 5.5, sure: 1 }, 600); set('mixed', { floors: 3, h: 12.9, sure: 1 }, 616, 614); set('shed', { h: 9.2, sure: 1 }, 629); set('shed', { h: 6.6, sure: 1 }, 469); set('mixed', { floors: 3, h: 12.7, sure: 1 }, 700); set('mixed', { floors: 4, h: 15.6, sure: 1 }, 701, 708); set('mixed', { floors: 3 }, 702, 601, 606, 607, 611, 622, 624); set('mixed', { floors: 4 }, 612); set('shed', { h: 5.4, sure: 1 }, 703); set('mixed', { floors: 3, h: 11.8, sure: 1 }, 704); set('work', { floors: 1, h: 8.2, sure: 1 }, 705); set('work', { floors: 1, h: 6.6, sure: 1 }, 706); set('mixed', { floors: 3, h: 11.4, sure: 1 }, 707); set('mixed', { floors: 2, h: 8.8, sure: 1 }, 709); set('work', { floors: 1, h: 5.9, sure: 1 }, 710); set('hut', { floors: 1, h: 3.6, sure: 1 }, 711); set('shed', { h: 7.8 }, 627, 642); set('work', { floors: 1 }, 613, 632);
-// both sides of Road 10. Photographs show the fronts of 720, 721, 724 and 725 and part of 722 and 726; 723 only from inside. The homes beyond the road are plain
-set('mixed', { floors: 3, h: 13.2, sure: 1 }, 720, 721); set('mixed', { floors: 3, h: 13.2 }, 722, 723, 726); set('mixed', { floors: 3, h: 12.9, sure: 1 }, 724); set('mixed', { floors: 2, h: 8.2, sure: 1 }, 725); set('villa', { floors: 2 }, 801, 802, 806, 812, 815, 825, 826, 830, 844); set('twin', { floors: 2 }, 827, 840, 838); set('mixed', { floors: 3 }, 832, 842, 843); set('row', { floors: 1 }, 804); set('hut', { floors: 1 }, 800, 809, 818, 819, 823, 828, 839, 841, 846);
+// both sides of Road 10. Photographs show the fronts of 720, 721, 724 and part of 722 and 726; 723 only from inside. The homes beyond the road are plain
+set('mixed', { floors: 3, h: 13.2, sure: 1 }, 720, 721); set('mixed', { floors: 3, h: 13.2 }, 722, 723, 726); set('mixed', { floors: 3, h: 12.9, sure: 1 }, 724); set('villa', { floors: 2 }, 801, 802, 806, 812, 815, 825, 826, 830, 844); set('twin', { floors: 2 }, 827, 840, 838); set('mixed', { floors: 3 }, 832, 842, 843); set('row', { floors: 1 }, 804); set('hut', { floors: 1 }, 800, 809, 818, 819, 823, 828, 839, 841, 846);
 // Road 10 further inland, up to and past the big junction. The college's drone photograph shows the outsides of 900, 902, 950, 951, 910, 922, 952, 927, 915 and 936 and the roofs behind them; heights are measured in it, to about half a metre. `bare`: its roof is drawn with its front
 set('mixed', { floors: 3, h: 13.3, sure: 2, bare: 1 }, 900); set('mixed', { floors: 3, h: 12.9 }, 901); set('mixed', { floors: 2, h: 8, sure: 2, bare: 1 }, 902); set('row', { floors: 1, h: 5.2, sure: 2, bare: 1 }, 950); set('row', { floors: 1, h: 3.3, sure: 2, bare: 1 }, 951); set('row', { floors: 1, h: 4.5, sure: 2, bare: 1 }, 910);
 set('mixed', { floors: 3, h: 10.9, sure: 2, bare: 1 }, 952); set('mixed', { floors: 2, h: 7.6, sure: 2, bare: 1 }, 927); set('mixed', { floors: 3, h: 12.4, sure: 2, bare: 1 }, 915); set('mixed', { floors: 4, h: 15.2, sure: 2, bare: 1 }, 936); set('mixed', { floors: 2, h: 7.8, sure: 1, bare: 1 }, 922);
@@ -186,7 +186,9 @@ for(const [key,f] of Object.entries(compounds)){
     return {a,b,len,n:[-dz/len,dx/len]};
   });
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
-  const roadSide=[2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
+  const roadSide=[2206,2407,3701].includes(L.id)
+    ? sides.find(s=>s.n.every(v=>v>.5))
+    : [2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
   const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
   if(!front)continue;
   const offset=(front.len-8)/2;

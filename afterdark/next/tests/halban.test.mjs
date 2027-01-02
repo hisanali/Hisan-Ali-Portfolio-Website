@@ -328,3 +328,13 @@ test('western street furniture stays off the carriageway and the car clears both
     assert.ok((d.x-x)*u+(d.z-z)*v>5);
   }
 });
+
+test('west route keeps open plots clear and the Road 14 arcade recessed',()=>{
+  for(const id of [725,3282,3283,3286,3287,2001,2003,2004,2005,2006,2007,2008,2009,2501,2517,3677])
+    assert.equal(byId.has(id),false,'extra building '+id);
+  assert.ok(byId.get(3212).x < -1539);
+  assert.ok(byId.has(3701));
+  for(let x=-1506;x<-1485;x++)assert.equal(solid(x,1,922),false,'truck court '+x);
+  assert.ok(solid(-1489.8,1,808.06));
+  assert.equal(solid(-1489.8,1,810),false);
+});

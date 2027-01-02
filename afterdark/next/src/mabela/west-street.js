@@ -105,3 +105,42 @@ export function playCorner(b){
   }
   for(let y=.24;y<1.3;y+=.25)b.box('metal',-852.7,-852.05,y,y+.05,-27.03,-26.92,0x505c58);
 }
+
+// Tall cream perimeter opposite Bella. The small rectangular silhouettes in
+// the aerial are parking spaces and trailers, not individual warehouse bays.
+export function truckCourt(b){
+  b.box('wall',-1483.5,-1483.18,0,3.32,888,948,0xd6bd96);
+  for(let z=888;z<948;z+=4.6){
+    b.box('wall',-1483.69,-1483,0,3.48,z,z+.28,0xe2cdae);
+    b.box('stone',-1483.73,-1482.96,3.47,3.55,z-.04,z+.32,0xf4e6d2);
+  }
+  for(const [z,c] of [[911,0x982821],[932,0xa13026]]){
+    b.at(place(-1499,0,z,-Math.PI/2));
+    b.box('metal',-1.24,1.24,1.09,1.35,-5.9,5.9,c);
+    b.box('metal',-1.24,1.24,1.35,3.5,-5.91,-5.79,c);
+    for(const x of [-1.17,1.17]){
+      for(let u=-5.8;u<6;u+=1.94)b.box('metal',x-.055,x+.055,1.34,3.31,u,u+.11,0x4d4843);
+      for(const u of [-4.2,-3.07,-1.94]){
+        b.geo('dark',new THREE.CylinderGeometry(.54,.54,.43,16).rotateZ(Math.PI/2),0x232220,place(x*.88,.54,u));
+        b.geo('metal',new THREE.CylinderGeometry(.31,.31,.46,12).rotateZ(Math.PI/2),0x92857a,place(x*.88,.54,u));
+      }
+      b.box('metal',x*.68-.07,x*.68+.07,0,1.12,3.2,3.34,0x393632);
+      for(let u=-5.7;u<5.7;u+=.7)b.box('plain',x*1.068-.008,x*1.068+.008,1.14,1.2,u,u+.34,0xf6c950);
+    }
+    b.at(null);
+  }
+}
+
+// Blue freight container set end-on to the road between the two villa drives.
+export function container(b){
+  b.at(place(-1134,0,48,-2.37));
+  b.box('metal',-1.22,1.22,.04,2.61,-6,6,0x32496c);
+  for(let t=-5.93;t<6;t+=.27)for(const x of [-1.22,1.22])
+    b.box('metal',x-.044,x+.044,.13,2.54,t,t+.11,t>2?0x414f64:0x293d60);
+  for(const u of [-6,6]){
+    for(const x of [-1.18,-.92,-.23,0,.23,.92,1.18])
+      b.box('metal',x-.037,x+.037,.05,2.61,u-.06,u+.06,0x89857b);
+    for(const y of [.08,2.55])b.box('metal',-1.24,1.24,y,y+.07,u-.07,u+.07,0x7e513a);
+  }
+  b.at(null);
+}
