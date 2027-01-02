@@ -161,6 +161,8 @@ const signs = {
   wheels:['ALTENZO','GOODTRIP','224287','f5f5ff','cars'],
   depotKfc:['KFC','كنتاكي','bb1729','ffffff'],
   depotBank:['bank muscat','بنك مسقط','382938','ffffff'],
+  marwa:['AL MARWA','المروة','23584a','ffffff'],
+  warith:['AL WARITH MOSQUE','مسجد الوارث','eddab8','49392b'],
   depotEn:['Bella','WAREHOUSE','186374','ffffff'],
   depotAr:['بيلا','مستودع بضائع','186374','ffffff'],
   site:['MABELAH GATE','بوابة المعبيلة','f0e9d5','ab4035'],
@@ -667,6 +669,7 @@ northWalls[2000]=(b,L,q,far)=>{
   }
   b.box('metal',a,c,0,2.52,-.65,0,0x604338,'s');
   sign(b,'depotAr',m-6,m+.5,4.03,6.53,.48,0x165d71,far);
+  b.at(q.M);
   sign(b,'depotEn',m+5,m+11.5,3.86,6.26,.48,0x165d71,far);
   if(far)return;
   for(let x=.1;x<w;x+=.22)b.box('metal',x,x+.034,2.55,L.h,-.066,0,0xb8b9b5,'s');
@@ -674,15 +677,50 @@ northWalls[2000]=(b,L,q,far)=>{
   for(const x of [a,(a+c)/2,c])b.box('metal',x-.04,x+.04,0,2.55,-.71,-.63,0x47322b,'s');
   b.box('metal',c+.53,c+1.7,.45,2.03,-1.08,-.9,0xbdbba8,'s');
   for(let i=0;i<6;i++)b.box('metal',c+.7,c+1.48,1.42+i*.07,1.45+i*.07,-1.1,-1.08,0x696759,'s');
-  b.box('stone',0,w,.002,.027,-6,0,0xc9b69c,'s');
+  b.box('metal',m+3.6,m+4.8,3.23,4,-.9,-.13,0xd7d3c8,'s');
+  b.face('dark',m+3.72,m+4.32,3.31,3.91,-.91,0x4c5051);
+  for(let i=0;i<9;i++)b.box('metal',m+3.74+i*.07,m+3.76+i*.07,3.31,3.91,-.93,-.91,0xc4c7bc,'s');
 };
 
-// Position from Overture Places. Building sizes estimated inside service lanes.
-for(const id of [1900,1901])northWalls[id]=(b,L,q,far)=>{
-  const bank=id===1901,w=q.len;
-  wall(b,L,w,[],bank?0xd6caba:0xf2eee4,far);
+// KFC from Places. Bank Muscat on OSM way 386744002, not the offset place point.
+for(const id of [1900,2084])northWalls[id]=(b,L,q,far)=>{
+  const bank=id===2084,w=q.len;
+  wall(b,L,w,q.e.n[1]<=-.9||q.e.n[0]<=-.9?[cut(.52,w-.52,0,3.25)]:[],bank?0xd6caba:0xf2eee4,far);
   if(q.e.n[1]>-.9&&q.e.n[0]>-.9)return;
   show(b,.52,w-.52,3.25,far);
   sign(b,bank?'depotBank':'depotKfc',.12,w-.12,3.28,4.97,.34,bank?0x382938:0xbb1729,far);
   if(!bank)for(const a of [0,w-.47])b.box('metal',a,a+.47,.06,5.74,-.4,0,0xa71922,'s');
+};
+
+// OSM 550378331 and 550378330. Facade details are estimates.
+northWalls[2024]=(b,L,q,far)=>{
+  const w=q.len;
+  wall(b,L,w,q.e.n[1]<-.9?Array.from({length:4},(_,i)=>cut(i*w/4+.24,(i+1)*w/4-.24,0,3.55)):[],0xe6d9bf,far);
+  if(q.e.n[1]>-.9)return;
+  for(let i=0;i<4;i++){
+    const a=i*w/4;
+    show(b,a+.24,a+w/4-.24,3.55,far);
+  }
+  sign(b,'marwa',3,w-3,3.65,6.04,.42,0x23584a,far);
+  b.box('metal',0,w,3.48,3.64,-1.65,0,0x316457,'s');
+};
+northWalls[2036]=(b,L,q,far)=>{
+  const w=q.len,cream=0xeee0c9,trim=0xb69872;
+  wall(b,L,w,[],cream,far);
+  b.box('stone',0,w,7.15,7.53,-.21,0,trim,'s');
+  const count=Math.floor(w/4)|1;
+  for(let i=0;i<count;i++){
+    if(i===(count>>1))continue;
+    const x=(i+.5)*w/count;
+    b.face('stone',x-.91,x+.91,1.29,4.93,-.07,trim);
+    b.face('dark',x-.73,x+.73,1.5,4.72,-.09,0x314749);
+    if(!far)for(const u of [-.38,0,.38])b.box('stone',x+u-.04,x+u+.04,1.5,4.72,-.14,-.09,cream,'s');
+  }
+  if(q.e.n[1]>-.9)return;
+  const m=w/2;
+  b.face('dark',m-1.8,m+1.8,0,4.3,-.09,0x563626);
+  for(const x of [m-2.1,m+2.1])b.cyl('stone',x,0,-.6,.34,.34,4.6,10,cream);
+  sign(b,'warith',m-4,m+4,4.46,6.12,1.03,0xeddab8,far);
+  for(const [y,r,t,h,c] of [[7,2,1.45,10,cream],[17,2.1,2.1,.65,trim],[17.65,1.15,1.15,3.1,cream],[20.75,1.4,.12,2.1,trim],[22.85,.08,.03,1,trim]])
+    b.cyl('stone',5,y,6,r,t,h,12,c);
 };

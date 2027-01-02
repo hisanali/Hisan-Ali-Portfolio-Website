@@ -10,7 +10,7 @@ import { wall, cut } from './row2.js';
 import { drift, carton } from './row3.js';
 import { tank, groove, board, shops, lorry, bd, rd } from './row11.js';
 import { FRONT_GLOW as GLOW1, ownWall as own1, isRow as isRow1, row as row1, steel, room, far_car, back, world } from './row12.js';
-import { LORRIES3, THINGS, SAPLINGS, POLES3, LOT } from './inland.js';
+import { DEPOT_TRUCKS, LORRIES3, THINGS, SAPLINGS, POLES3, LOT } from './inland.js';
 const mt = far => far ? 'wall' : 'metal', pl = far => far ? 'wall' : 'plain', front = e => e.n[1] < -.9, road = e => e.n[0] < -.9;
 /** one window on a wall or on a panel standing `z` off it: glass, a thin frame, a sill */
 const W = (b, x, y, w, h, z, far, f = 0xc9ccca, lit = 0) => { if (far) z -= .07; b.pane(x - w / 2, x + w / 2, y, y + h, z - .012, lit, Math.abs(x * 5 | 0)); if (far) return; for (const [a, e, p, q] of [[x - w / 2, x + w / 2, y + h - .05, y + h], [x - w / 2, x + w / 2, y, y + .05], [x - w / 2, x - w / 2 + .05, y, y + h], [x + w / 2 - .05, x + w / 2, y, y + h], [x - .02, x + .02, y, y + h]]) b.box('metal', a, e, p, q, z - .045, z - .012, f, 's'); b.box('render', x - w / 2 - .07, x + w / 2 + .07, y - .08, y, z - .08, z, 0xd9dad6, 's'); };
@@ -150,4 +150,9 @@ const WITH = { 1018: hoarding, 1102: bits, 1109: across };
 export const FRONT_GLOW = GLOW1;
 export const ownWall = (L, q) => HERE[L.id] ? q.len > (L.id === 1018 ? 1 : 2) : own1(L, q);
 export const isRow = L => !!HERE[L.id] || !!WITH[L.id] || isRow1(L);
-export function row(b, L, far = false) { const h = HERE[L.id], w = WITH[L.id]; if (!h && !w) return row1(b, L, far); if (h) for (const q of design(L).E) if (ownWall(L, q)) { b.at(q.M); h(b, L, q, far); b.at(null); } if (w) { b.at(null); w(b, far); b.at(null); } }
+export function row(b, L, far = false) {
+  if(L.id===2000){
+    DEPOT_TRUCKS.forEach((truck,i)=>lorry(b,truck,far,91+i));
+    b.at(null);
+  }
+  const h = HERE[L.id], w = WITH[L.id]; if (!h && !w) return row1(b, L, far); if (h) for (const q of design(L).E) if (ownWall(L, q)) { b.at(q.M); h(b, L, q, far); b.at(null); } if (w) { b.at(null); w(b, far); b.at(null); } }

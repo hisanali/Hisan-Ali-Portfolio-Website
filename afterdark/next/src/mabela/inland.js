@@ -28,8 +28,12 @@ for (const [, x, z, a, l] of LORRIES2) { const s = Math.sin(a), c = Math.cos(a),
 /** [x0, x1, z0, z1, top] */
 export const CABINS = [[-732.6, -724.6, 602.4, 605.4, 2.7], [-730.6, -725.4, 610.6, 613.4, 2.6]], WALLS2 = [[-725, -698, 567.2, 567.42, 2], [-725.2, -725, 567.2, 574, 2], [-724.4, -716.4, 599.6, 599.85, 2.3]], POLES2 = [[-732, 534], [-742, 533.5], [-736, 485.8], [-742.6, 486.1], [-733, 622], [-744.6, 622.6]];
 /** past the shops: [x0, x1, z0, z1, top] of the covered car, the turquoise box, a box trailer, the scrap left by the glass front, the white trailer and the orange skip by the cabin; the lorry there, saplings, and the poles along the forecourts */
+export const DEPOT_TRUCKS = [
+  ['box',-1537,939.9,1.52,8,0xeaeae7,0xf3f2eb],
+  ['box',-1537,943.4,1.52,8,0xeaeae7,0xf3f2eb],
+];
 export const LORRIES3 = [['flat', -752.6, 811.4, 1.53, 12.4, 0xe9e7e0, 0xe3b62a]], THINGS = [[-721, -716.2, 659.7, 661.7, 1.4], [-719.1, -717.5, 666, 667.6, 2.3], [-716, -713, 687.6, 690, 2.2], [-729.6, -725.6, 743.6, 746.4, 1.4], [-748, -742.6, 803.4, 805.4, .9], [-729.8, -727.4, 815.8, 818, 1.5]], SAPLINGS = [[-723.6, 693.2], [-726.3, 693.5], [-729.8, 692.4]], POLES3 = [[-734.4, 726.9], [-724.4, 758.6], [-733, 786], [-733.4, 812]];
-for (const [, x, z, a, l] of LORRIES3) { const s = Math.sin(a), c = Math.cos(a), P = (u, v) => [x + s * v + c * u, z + c * v - s * u]; ring([P(-1.25, -l / 2), P(1.25, -l / 2), P(1.25, l / 2), P(-1.25, l / 2)], 3); } for (const [a, e, p, q, h] of THINGS) ring([[a, p], [e, p], [e, q], [a, q]], h); for (const [x, z] of SAPLINGS) post(x, z, .1); for (const [x, z] of POLES3) post(x, z, .17);
+for (const [, x, z, a, l] of [...LORRIES3,...DEPOT_TRUCKS]) { const s = Math.sin(a), c = Math.cos(a), P = (u, v) => [x + s * v + c * u, z + c * v - s * u]; ring([P(-1.25, -l / 2), P(1.25, -l / 2), P(1.25, l / 2), P(-1.25, l / 2)], 3); } for (const [a, e, p, q, h] of THINGS) ring([[a, p], [e, p], [e, q], [a, q]], h); for (const [x, z] of SAPLINGS) post(x, z, .1); for (const [x, z] of POLES3) post(x, z, .17);
 for (const [a, e, p, q, h] of [...CABINS, ...WALLS2]) ring([[a, p], [e, p], [e, q], [a, q]], h); for (const [x, z] of [...POLES2]) post(x, z, .17);
 /** Shrooq Al Shadi's yard on the lane: gate line, back, sides; the stacked ceiling boards, the crate of offcuts, the gate posts and the walls either side */
 export const YARD5 = { x0: -628, x1: -609.6, z0: 323.7, z1: 332.8, gate: [-622.6, -613.4], stack: [-615.9, -613.6, 325.6, 328.6], crate: [-622.4, -620.6, 324.6, 326.2] };
