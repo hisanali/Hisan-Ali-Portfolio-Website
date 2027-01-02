@@ -184,7 +184,8 @@ for(const [key,f] of Object.entries(compounds)){
     return {a,b,len,n:[-dz/len,dx/len]};
   });
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
-  const front=sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
+  const roadSide=[2225,2261].includes(L.id) && sides.find(s=>s.len>20&&s.n.every(v=>v<-.5));
+  const front=roadSide||sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
   if(!front)continue;
   const offset=(front.len-8)/2;
   front.front=1;
@@ -199,3 +200,6 @@ for(const [key,f] of Object.entries(compounds)){
   ring(p,h);
   residentialYards.push({L,id:L.id,h,sides,open:false});
 }
+
+// Closed steel entrance between the Road 14 parking shades.
+ring([[-1530.6,672.5],[-1530.6,712.6],[-1530.3,712.6],[-1530.3,672.5]],2.14);

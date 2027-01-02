@@ -23,6 +23,9 @@ export const PARKED = [[9.0, -14.6, .02, 'pickup', INK], [6.1, -14.4, -.03, 'suv
   // the four nose-in under the hotel's sun sails
   [15.9, 37.7, PI + .05, 'suv', WHT], [19.1, 37.9, PI - .04, 'suv', INK], [28.3, 37.7, PI + .06, 'suv', SIL], [31.4, 37.8, PI + .22, 'sedan', [.05, .25, .33]]];
 // Forecourts on the western approach, clear of the gate openings.
+PARKED.push([-1526.7,674,.5*PI,"sedan",WHT],[-1526.7,677,.5*PI,"sedan",INK],[-1526.7,680,.5*PI,"suv",WHT],[-1526.7,702,.5*PI,"sedan",WHT],[-1526.7,705,.5*PI,"sedan",[.28,.03,.04]],[-1526.7,708,.5*PI,"sedan",NAVY]);
+PARKED.push([-1151,118,.68,'suv',INK],[-1175,88,-.8,'sedan',WHT],[-1178,85,-.8,'sedan',SIL],
+  [-1312,199,-2.35,'pickup',WHT],[-1414,306,-2.4,'sedan',WHT],[-1418,308,-2.35,'sedan',SIL]);
 PARKED.push([-1071,-21,-2.22,'sedan',SIL],[-1049,-39,-2.37,'sedan',INK],
   [-1046,-42,-2.35,'pickup',WHT],[-1298,197,-2.45,'sedan',INK],
   [-1305,203,.94,'sedan',WHT]);

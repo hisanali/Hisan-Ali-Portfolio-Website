@@ -1,3 +1,4 @@
+import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
 import * as THREE from 'three';
 import { Build, fuse, place } from '../build.js';
@@ -62,6 +63,7 @@ function* detail(W, c, tier, g) {
   for (const [x, z, dx, dz, l, w, k] of c.paint) ribbon(b, 'paint', x, z, dx, dz, l, w, .014, [k, k, k * .97].reduce((s, v) => s << 8 | Math.round(v * 238), 0)); for (const h of c.humps || []) hump(b, h); c.posts.forEach((p, i) => post(b, p, i + Math.abs(p[0] | 0))); c.skips.forEach((s, i) => skip(b, s, i + Math.abs(s[1] | 0))); for (const h of c.heaps) heap(b, h); if (Math.abs(c.x - RING.x) < CELL / 2 && Math.abs(c.z - RING.z) < CELL / 2) isle(b); if(c===emaarCell)isle(b,EMAAR,EMAAR.r); wear(b, c); yield; yield* flush();
   if (c.trees.length) g.add(palmMesh(c.trees, W.m, tier)); yield;
   for (const Y of c.yards) { yard(b, Y); b.at(null); b.edge = null; yield; }
+  if(c.plots.some(l=>l.id===3213)){ b.at(null); roadParking(b); }
   for (const L of c.plots) { if (L.kind === 'mosque') mosque(b); else if (L.kind === 'hotel') hotel(b, L); else { yield* raise(b, L, ownWall); if (isRow(L)) { row(b, L); yield; } outside(b, L); } b.at(null); b.edge = null; if (b.shops) { (g.userData.shops ||= []).push(...b.shops); b.shops = null; } yield; } yield* flush();
 }
 export { detail, cells };
