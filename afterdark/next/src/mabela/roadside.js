@@ -111,13 +111,14 @@ export function roadsideItem(b,[kind,x,z]){
     return;
   }
   b.cyl('metal',0,0,0,.057,.046,2.23,10,steel);
+  if(kind==='limit60')for(let i=0;i<4;i++)b.cyl('metal',0,i*.46,0,.063,.063,.23,10,0x161616);
   for(const [radius,depth,col] of [[.37,.05,0xa92921],[.306,.061,0xf3f1e9]]){
     const disc=new THREE.CylinderGeometry(radius,radius,depth,36).rotateX(Math.PI/2);
     b.geo('wall',disc,col,place(0,2.24,0));
   }
   const segments=[[-1,1,1,1],[1,1,1,0],[1,0,1,-1],[-1,-1,1,-1],[-1,0,-1,-1],[-1,1,-1,0],[-1,0,1,0]];
   for(const side of [-1,1])for(const digit of [-1,1]){
-    for(const i of digit<0?[0,1,6,4,3]:[0,1,2,3,4,5]){
+    for(const i of digit<0?(kind==='limit60'?[0,5,6,4,3,2]:[0,1,6,4,3]):[0,1,2,3,4,5]){
       const [a,c,d,e]=segments[i],X=t=>side*(digit*.094+t*.058),Y=t=>2.24+t*.128;
       b.box('metal',Math.min(X(a),X(d))-.016,Math.max(X(a),X(d))+.016,Math.min(Y(c),Y(e))-.016,Math.max(Y(c),Y(e))+.016,side*.039-.006,side*.039+.006,0x1b1b1b);
     }

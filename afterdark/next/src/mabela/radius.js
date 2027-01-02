@@ -10,7 +10,7 @@ const cell=x=>Math.floor(x/pitch);
 const key=(x,z)=>x*1024+z;
 const stucco=[0xe6d6bb,0xcab294,0xd5c7b1,0xe9e3d8,0xdac298,0xede2c8,0xc7beb1];
 
-function street(b,[w,[x,z],[X,Z],k,material,offset]){
+function street(b,[w,[x,z],[X,Z],k,material,offset,paint]){
   const l=Math.hypot(X-x,Z-z);
   b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
   if(l<.01)return;
@@ -21,8 +21,8 @@ function street(b,[w,[x,z],[X,Z],k,material,offset]){
   if(w<4.5)shoulder(b,x,z,X,Z,w);
   if(earth)return;
   // Unstriped road past the Honda service frontage.
-  if(w<4||((z+Z)/2>1116&&(z+Z)/2<1133&&(x+X)/2>1400&&(x+X)/2<1512))return;
-  for(const d of [-w+.28,w-.28])b.flat('paint',0,l,d-.06,d+.06,y+.009,0xe4d8ae);
+  if((w<4&&!paint)||((z+Z)/2>1116&&(z+Z)/2<1133&&(x+X)/2>1400&&(x+X)/2<1512))return;
+  if(paint!==1)for(const d of [-w+.28,w-.28])b.flat('paint',0,l,d-.06,d+.06,y+.009,0xe4d8ae);
   for(let j=1-offset%9;j<l;j+=9)if(j+3>0)b.flat('paint',Math.max(0,j),Math.min(l,j+3),-.055,.055,y+.01,0xece6d5);
 }
 
@@ -32,6 +32,9 @@ const observed=new Map();
 function lettering(world){
   const c=document.createElement('canvas'),g=c.getContext('2d');
   c.width=2048;c.height=2048;
+  // Fit six columns into the same mobile texture allocation.
+  const cols=6,virtualWidth=512*cols;
+  g.scale(c.width/virtualWidth,1);
 
   let slot=0;
   for(const [pin,j,edge] of survey5.labels){
@@ -42,7 +45,7 @@ function lettering(world){
     const {start,end}=field[pin];
     let bay=0;
     for(const [name,ar,bg,ink,sub] of [...signs].reverse()){
-      const x=slot%4*512,y=Math.floor(slot++/4)*64;
+      const x=slot%cols*512,y=Math.floor(slot++/cols)*64;
       g.fillStyle='#'+bg;g.fillRect(x,y,512,64);
       g.fillStyle='#'+ink;g.textAlign='center';g.textBaseline='middle';
       g.font='bold 38px Arial';
@@ -51,6 +54,7 @@ function lettering(world){
         g.fillText('DANUBE',x+193,mid);
         g.fillStyle='#303336';g.fillText('HOME',x+348,mid);
       }else g.fillText(name.toUpperCase(),x+(ar?141:256),mid,ar?262:482);
+      if(name==='AL SALAMA PHARMACY')g.fillStyle='#a33935';
       if(style==='toyota')g.fillStyle='#363636';
       if(ar)g.fillText(ar,x+394,mid,213);
       if(sub){
@@ -61,17 +65,21 @@ function lettering(world){
       const sides=lot[4]??=new Map();
       const list=sides.get(edge)||[];
       const step=(end-start)/signs.length;
-      const from=start+step*bay++,to=from+step;
-      list.push({name,type,style,from,to,uv:[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/c.width,1-v/c.height])});
+      let from=start+step*bay++,to=from+step;
+      if(pin===362){
+        // Local wall distance increases right to left. Leave the empty shutter.
+        [from,to]=[[16,23],[27.5,31],[31,35]][bay-1];
+      }
+      list.push({name,type,style,from,to,uv:[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/virtualWidth,1-v/c.height])});
       sides.set(edge,list);
     }
   }
   // A separate board for the tyre shop beside Honda, without a listing pin.
-  const x=slot%4*512,y=Math.floor(slot/4)*64;
+  const x=slot%cols*512,y=Math.floor(slot/cols)*64;
   g.fillStyle='#eda632';g.fillRect(x,y,512,64);
   g.fillStyle='#232734';g.font='italic bold 41px Arial';
   g.fillText('KAPSEN',x+142,y+32);g.fillText('كابسن',x+371,y+32);
-  tyreUV=[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/c.width,1-v/c.height]);
+  tyreUV=[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/virtualWidth,1-v/c.height]);
   const map=new THREE.CanvasTexture(c);
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   world.m.surveySign=new THREE.MeshStandardMaterial({map,roughness:.73});
@@ -193,7 +201,7 @@ function workshopRow(b,l,h,front){
     b.box('metal',a,e,sill,top,-.33,0,0xbdb8b0,'s');
     b.face('surveySign',a+.04,e-.04,sill+.035,top-.04,-.35,0xffffff,uv);
     if(high)continue;
-    const paint=style==='paints',glass=style==='shops';
+    const paint=style==='paints',glass=(style==='shops'&&name!=='PREPARATION OF SWEETS'&&name!=='FRESH & FROZEN MEAT')||(style==='wash'&&name==='BARBER SHOP');
     const count=paint?4:Math.max(1,Math.round((e-a)/(glass?3.2:5)));
     for(let i=0;i<count;i++){
       const x=a+(e-a)*i/count,r=a+(e-a)*(i+1)/count;
@@ -203,7 +211,17 @@ function workshopRow(b,l,h,front){
       }else if(glass){
         b.pane(x+.14,r-.12,.11,sill,-.1,2,i,name==='GROCERY STORE'?4:1);
         b.face('metal',(x+r)/2-.034,(x+r)/2+.034,.12,sill,-.16,0xc2bcb2);
-      }else if(style==='roller'||paint||style==='tyreBay'){
+        if(name==='AUTO CARE'){
+          // White vinyl strips with small accessory decals framing the glass.
+          for(const left of [x+.14,r-.51]){
+            b.face('metal',left,left+.36,.16,sill-.06,-.19,0xeae8df);
+            for(let j=0;j<10;j++)for(let k=0;k<2;k++){
+              const u=left+.02+k*.17,v=.22+j*.25;
+              b.face('metal',u,u+.14,v,v+.15,-.204,[0xa93d35,0x24282d,0x396080,0xeab94e][(j+k)%4]);
+            }
+          }
+        }
+      }else if(style==='roller'||paint||style==='tyreBay'||name==='PREPARATION OF SWEETS'||name==='FRESH & FROZEN MEAT'){
         shutter(b,x+.16,r-.16,sill);
       }else{
         b.face('wall',x,r,.04,sill,-.11,0x232328);
@@ -343,6 +361,14 @@ function block(b,[h,p,kind,seed,sides]){
     b.face('wall',0,l,h-.25,h,-.035,0xbda98e);
     b.face('wall',0,l,0,.36,-.022,0xa89985);
     const front=sides?.get(i),pin=observed.get(seed+':'+i);
+    if(seed===6&&l>5){
+      b.face('stone',0,l,.04,h,-.06,0xcdb181);
+      for(let y=1;y+1.5<h;y+=3.6){
+        b.face('wall',.3,l-.3,y,y+1.5,-.12,0x31444d);
+        for(let t=1;t<l-.3;t+=1.35)b.face('metal',t,t+.06,y,y+1.5,-.15,0xc6c3b8);
+      }
+      continue;
+    }
     if(!front&&[205,304,302,217,212,291,203,195,550].includes(pin)){
       const drive=pin===203;
       b.face('wall',0,l,.04,h,-.06,drive?0x333337:pin===302?0xbcbcba:color);
@@ -399,6 +425,73 @@ function block(b,[h,p,kind,seed,sides]){
     if(pin===222){motorGlass(b,l,h);continue}
     if(front&&Number.isFinite(front[0].from)){
       workshopRow(b,l,h,front);
+      if(pin===230){
+        // Al Qoot, also visible from 322 and 323. One shared entrance.
+        b.flat('pave',0,l,-22,0,.04,0xc1b5a4);
+        b.face('stone',0,l,4.32,h,-.08,0xe2cfaf);
+        for(let j=0;j<9;j++){
+          const x=j*l/9+.36,r=(j+1)*l/9-.36;
+          b.face('dark',x,r,4.36,h-.78,-.12,0x70828b);
+          b.face('metal',x,r,7.1,7.2,-.15,0xb2af9e);
+          b.face('metal',(x+r)/2,(x+r)/2+.09,4.36,h-.78,-.15,0xb2af9e);
+        }
+        b.box('metal',l*.38,l*.62,3.63,4.32,-2.2,0,0xf6f3eb);
+        b.face('surveySign',3,l-3,h-.1,h+2.45,-.18,0xffffff,front[0].uv);
+        continue;
+      }
+      if(pin===0){
+        b.flat('pave',0,l,-18,0,.04,0xbbae9d);
+        b.box('stone',1,l-1,.05,.19,-5.6,0,0xccc2af);
+        for(const x of [2,5,8,14,17,20]){
+          b.cyl('metal',x,.19,-3,.06,.06,.81,8,0x19191a);
+          b.box('wall',x-.62,x+.62,.98,1.06,-3.4,-2.6,0xe3d8bc);
+        }
+        for(const x of [1,l-1]){
+          for(const z of [-5.6,-3.6,-1.6])b.box('metal',x,x+.08,.18,1.16,z,z+.08,0x262524);
+          for(let y=.34;y<1.16;y+=.15)b.box('metal',x,x+.06,y,y+.06,-5.6,-1.55,0x252526);
+        }
+        b.cyl('metal',14,.2,-3,.04,.04,2.2,8,0x282625);
+        b.cyl('wall',14,2.4,-3,.08,1.8,.52,8,0xefe7d6);
+        continue;
+      }
+      if(pin===139||pin===137||pin===473){
+        b.flat('pave',0,l,-12,0,.039,0xa39b91);
+        if(pin!==139)for(let x=1;x<l;x+=2.85)b.flat('paint',x,x+.08,-7,-1.6,.047,0xe8e3d4);
+      }
+      if([879,4191,121,309,680,444,3703,302,356].includes(seed)){
+        const depth=seed===302?4.1:seed===879?5:7.4;
+        b.flat('pave',0,l,-depth,0,.04,0xc7bdac);
+        if(seed===879)for(let u=1;u<l;u+=3.05)b.flat('paint',u,u+.065,-depth,-1.6,.047,0xf1c949);
+      }
+      if(seed===121&&i===0){
+        // Coffee terrace, open in the middle towards the service lane.
+        b.flat('stone',.65,6.7,-7,-1.65,.065,0x608040);
+        for(const x of [.65,6.6])b.box('wall',x,x+.11,.06,.92,-7,-1.65,0x465e31);
+        for(const x of [.65,4.68]){
+          b.box('wall',x,x+2,.06,.92,-7,-6.89,0x465e31);
+          b.box('metal',x+.45,x+1.65,.76,.84,-4.5,-3.7,0x4c3527);
+          b.cyl('metal',x+1.05,.065,-4.1,.07,.07,.7,8,0x333431);
+        }
+      }
+      if(seed===4191){
+        const main=front.find(f=>f.name==='AL SALAMA POLYCLINIC');
+        b.face('wall',0,l,3.1,h,-.37,0xedece7);
+        b.face('dark',.35,l-.35,4.22,h-.35,-.39,0x53758b);
+        for(let u=1;u<l;u+=3.1)b.box('wall',u,u+.35,4.2,h,-.46,-.39,0xe2dcd8);
+        b.face('surveySign',0,l,5.45,7.15,-.51,0xffffff,main.uv);
+        b.face('surveySign',.18,7.6,3.1,4.2,-.48,0xffffff,front[0].uv);
+        b.box('metal',8.5,13.8,3,3.32,-1.3,0,0xe1e4df);
+        continue;
+      }
+      if(seed===879&&i===4){
+        b.face('dark',0,l,4.33,h,-.055,0x305788);
+        for(let u=0;u<l;u+=1.4){
+          const major=Math.round(u/1.4)%4===0;
+          b.box('metal',u,Math.min(l,u+(major?.32:.048)),4.33,h,-.15,-.06,major?0xe0ddce:0x202f42);
+        }
+        for(let y=5.9;y<h;y+=1.65)b.face('metal',0,l,y,y+.05,-.11,0x1d3047);
+        continue;
+      }
       if(seed===3571){
         // Repeated pointed openings and balustrade above the open workshops.
         b.face('wall',0,l,4.32,h,-.05,0xe8d8b8);
@@ -534,14 +627,19 @@ export class SurveyStream{
         tile(a[0]+dx*f,a[1]+dz*f).utilities.push([wire,[a,c,i/n,(i+1)/n]]);
       }
     }
+    // First vertex identifies the observed way even if the export is reordered.
+    // 1 = dashed centre only, 2 = centre and yellow edge lines.
+    const markings=new Map([['-3573.9,1921.9',2],['-3170.2,2557.1',2],
+      ['-2661.8,-4204.1',2],['-3722.9,1367.5',1],['459.1,4250.6',1]]);
     for(const [w,p,k,material] of survey5.roads){
+      const paint=markings.get(p[0].join(','));
       roadMaterial(W,w,loose(k,material));
       let offset=0;
       for(let j=1;j<p.length;j++){
       const [x,z]=p[j-1],[X,Z]=p[j],n=Math.ceil(Math.hypot(X-x,Z-z)/80);
       const pt=t=>[x+(X-x)*t/n,z+(Z-z)*t/n];
       const length=Math.hypot(X-x,Z-z);
-      for(let i=0;i<n;i++)tile(...pt(i+.5)).roads.push([w,pt(i),pt(i+1),k,material,offset+length*i/n]);
+      for(let i=0;i<n;i++)tile(...pt(i+.5)).roads.push([w,pt(i),pt(i+1),k,material,offset+length*i/n,paint]);
       offset+=length;
       }
     }

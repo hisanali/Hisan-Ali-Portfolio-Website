@@ -144,6 +144,8 @@ for(let z=630;z<=671;z+=4.1)post(-1528.24,z,.1);
 
 for(const [kind,x,z,u,v] of survey5?.features||[])
   if(kind==='waste_disposal'&&!SKIPS.some(([a,b])=>Math.hypot(a-x,b-z)<3))SKIPS.push([x,z,Math.atan2(u,v),1]);
+// Shared by approaches 442/443, then the driveway at 472.
+if(survey5)SKIPS.push([1542,3416,1.72,1,'full'],[1063,3903,2.65,1],[175.5,4099,-1.8,1,'full']);
 for (const [x, z, a, n] of SKIPS) { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = n > 1 ? 1.55 : .75; box(x - w * c - .45 * s, x + w * c + .45 * s, z - w * s - .45 * c, z + w * s + .45 * c, 1.25, 'skips'); }
 SKIPS.push([-54.2,-47.1,0,1,'rubble']);
 /** heaps of sand, gravel and broken block left on the empty plots, with a spread each */

@@ -142,6 +142,10 @@ export function indexSurvey(){
     for(let i=1;i<p.length;i++)wall(p[i-1],p[i],.2,k==='fence'?1.68:2.05);
   }
   let id=WAYS.length;
+  // Coffee terrace on the east wall of the block at pin 436.
+  for(const z of [2503.5,2509.6])wall([1299.6,z],[1305,z-.2],.12,.92);
+  for(const z of [2503.3,2507.4])wall([1305,z],[1305,z+2],.12,.92);
+  for(const z of [2504.5,2508.5])box(1301.7,1302.6,z-.6,z+.6,.84);
   for(const line of survey5.utility?.localLines||[])for(const [x,z] of line)post(x,z,.14);
   for(const [kind,x,z] of survey5.utility?.items||[])post(x,z,kind==='block'?.65:.065);
   for(const [x,z] of survey5.utility?.towers||[])for(const a of [-3,3])for(const c of [-3,3])post(x+a,z+c,.48);

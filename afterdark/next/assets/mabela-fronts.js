@@ -159,6 +159,34 @@ Object.assign(field,{
     ['Unimoni','','343371','ffffff'],['CARS & VEHICLES REPAIRING','إصلاح المركبات','b63935','fff8ef'],['SADAF','صدف','ece4dd','973f37']]),
   57:run(8,32,54,'openBay',[
     ['CAR AXLE & BRAKE REPAIR','إصلاح محاور وفرامل','293e70','ffffff'],['SPARE PARTS','قطع غيار','f3f2eb','38365f']]),
+  418:run(14,0.2,7.5,'shops',[["DRY CLEANING", "الغسيل الجاف", "efefee", "333474"]],'',jun),
+  419:run(14,7.5,28.5,'shops',[["AL SALAMA PHARMACY", "صيدلية السلامة", "f8f6ed", "27533f"]],'',jun),
+  126:run(14,4,14,'shops',[["COLD STORE", "خضروات", "e1e1da", "31803d", "THE GREEN MANGO TRADING"]],'',jun),
+  436:run(14,0.2,17.5,'shops',[["BARBER SHOP", "محل حلاقة", "253985", "ffffff"], ["COMPUTER REPAIR", "إصلاح الحواسيب", "262224", "f9b446"], ["COFFEE SHOP", "مقهى", "211c20", "ffd24d"]],'',jun),
+  438:run(14,25,45,'shops',[["OMAN CLOUD", "عمان كلاود", "243cae", "ffffff"], ["RENTING CARS", "تأجير السيارات", "25252b", "f9bd42"], ["CHOCOLATE & FLOWER", "شوكولاتة وزهور", "f1eee8", "4e4b4c"], ["BARBER SHOP", "محل حلاقة", "221f22", "ebc542"]],'',jun),
+  439:run(14,11,19.8,'shops',[["SHAWARMA", "شاورما", "38383a", "e4a56c"], ["OPTICAL", "نظارات", "e9e7df", "314894"]],'',jun),
+  460:run(11.1,5,20.5,'shops',[["THE BLOOM BOX", "", "28222a", "dabed2", "FLOWERS • GIFTS • CHOCOLATES"], ["AJMAL", "أجمل", "553435", "ffffff"]],'',jun),
+  461:run(14,0.2,11,'shops',[["WE CLEAN", "الغسيل الجاف", "242331", "ebedf3", "DRY CLEANING"], ["ITALIAN BARRISTA CAFE", "", "463426", "f6efe3"]],'',jun),
+  434:run(11.1,0.1,17.3,'shops',[["AL SALAMA POLYCLINIC", "مجمع السلامة الطبي", "f6f6f4", "af3f41", "24 HOURS"], ["VISA MEDICAL", "فحص العمالة الوافدة", "74b9bb", "ffffff"]],'',jun),
+  542:run(14,0.2,26,'shops',[["MUROOJ SHOPPING CENTER", "المروج للتسوق", "efeee9", "ac3a38"]],'',jun),
+  137:run(26,0.2,23,'shops',[["AL SABAHI SWEETS", "حلويات الصباحي", "262426", "ffffff"]],'',jun),
+  470:run(8.4,0.2,6,'shops',[["LAND CAPITAL INVESTMENT LLC", "أرض العاصمة للاستثمار", "ffffff", "293671"]],'',jun),
+  366:run(10.8,0.2,17,'shops',[["COMPUTER", "الحاسب الآلي", "efefe9", "a63931"], ["ELECTRONICS", "الإلكترونيات", "4c3931", "ddbe77"], ["GOLD & JEWELLERY", "الذهب والمجوهرات", "553a31", "d9b975"]],'','2023-07'),
+  0:run(5.4,0.2,21.6,'shops',[["BLEND", "شاورما وأكثر", "20282b", "ffffff"]],'',jun),
+  115:run(8,0.15,8.8,'shops',[["ROYAL KITCHENS", "المطابخ", "283769", "ffffff"]],'',jun),
+  230:run(11,0.2,44.4,'shops',[["AL QOOT HYPERMARKET", "القوت هايبر ماركت", "e6dac0", "b74220"]],'',jun),
+  139:run(14,2,31,'shops',[["WASHING & IRONING", "غسيل وكي الملابس", "252529", "ffffff"], ["SUPER MARKET", "سوبر ماركت", "251d1c", "efcc84"]],'',jun),
+  473:run(15,12,21,'shops',[["DIGITAL PRINTING", "الطباعة الرقمية", "202023", "ffdf8e"], ["LAUNDRY & DRY CLEANING", "الغسيل الجاف والبخار", "255a39", "ffffff"]],'',jun),
+  551:run(20,0.1,9,'shops',[["Thai Food", "مأكولات تايلندية", "221e25", "ffffff"]],'',jun),
+  361:run(11.1,2,20,'wash',[
+    ['CAR CLEANING & POLISHING','تنظيف وتلميع السيارات','241f24','ffda65'],['BARBER SHOP','محل حلاقة','252128','ffcb48'],['CAR CLEANING & POLISHING','تنظيف وتلميع السيارات','ede7da','b76535']],'Barber glazing between two open bays',jun),
+  362:run(10.9,16,35,'shops',[
+    ['FRESH & FROZEN MEAT','بيع اللحوم والدواجن','243468','ffda63'],['LAUNDRY','كي الملابس','26252a','f4f3f1'],['AUTO CARE','العناية بالسيارات','252429','ffffff','MOTOR VEHICLE ACCESSORIES']],'Closed shutter between laundry and accessories',jun),
+  485:run(11.1,6,12,'shops',[['RESTAURANT','مطعم','222024','ffc453']],'Food photographs on the lower panes',jun),
+  486:run(11.1,.1,6,'shops',[['COFFEE SHOP','مقهى','e5e0d7','993d39']],'Corner beside the vacant lot',jun),
+  52:run(4.85,.1,22,'shops',[
+    ['COFFEE SHOP','مقهى','dedbd2','3e803a'],['MANUAL BAKERY','مخبز يدوي','eeeeeb','3a6034'],['MANUAL BAKERY','مخبز يدوي','982e32','ffe49a'],['PREPARATION OF SWEETS','إعداد حلويات','ded6c8','963c32']],'Two separate bakery signs',jun),
+  359:run(14.1,10,22.4,'shops',[['RAWABI','','b4a599','6e3031','Restaurant, Cafe & Grill']],'Partial English name only',jun),
   30:run(11.6,.2,14,'shops',[
     ['AL MADINA','المدينة','eeeae3','ae2927','Genuine Parts   •   قطع غيار أصلية']]),
   42:run(8.2,33,59.8,'shops',[

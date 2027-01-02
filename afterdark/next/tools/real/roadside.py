@@ -67,6 +67,8 @@ segments=[]
 for line in lines:
     for i,j in zip(line,line[1:]):
         if i in towers and j in towers:segments.append([towers[i],towers[j]])
+# Street View facing Al Salama Polyclinic, June 2024.
+items.append(['limit60',1363,2580])
 data['utility']={'spans':segments,'towers':list(towers.values()),'items':items}
 # Approximate runs from 7705 Way and the Brothers frontage.
 data['utility']['localLines']=[[[1302, 935], [1301, 981], [1300, 1037]], [[1331, 972], [1330, 1025], [1329, 1066]], [[1547, 577], [1510, 579]]]
