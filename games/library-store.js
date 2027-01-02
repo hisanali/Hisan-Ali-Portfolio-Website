@@ -34,21 +34,31 @@ window.PlayStore = (() => {
   }
 
   // Ask the actual worker that will serve these files. A first visit may still have the previous worker.
-  async function ready() {
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    if (!reg.active) await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) =>
-      setTimeout(() => reject(Error('Worker did not activate')), 10000))]);
-    for (let n = 0; n < 8; n++) {
+  async function confirmReader(reg, type) {
+    for (let n = 0; n < 24; n++) {
       const pair = new MessageChannel();
       const ok = await new Promise(resolve => {
         pair.port1.onmessage = event => resolve(event.data === 'ready');
-        reg.active?.postMessage({ type: 'play-library' }, [pair.port2]);
+        reg.active?.postMessage({ type }, [pair.port2]);
         setTimeout(() => resolve(false), 500);
       });
       pair.port1.close();
       if (ok) return;
     }
     throw Error('Reload to activate downloads');
+  }
+
+  async function ready(id) {
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    await confirmReader(reg, 'play-library');
+    if (id === 'empire-street') {
+      // A prior visit can leave a more specific registration in control of this game.
+      const game = await navigator.serviceWorker.getRegistration('/empire-street/');
+      if (game && new URL(game.scope).pathname === '/empire-street/') {
+        await game.update();
+        await confirmReader(game, 'play-empire');
+      }
+    }
   }
 
   async function receive(cache, hash, part, signal) {
@@ -83,7 +93,7 @@ window.PlayStore = (() => {
       let committed = old;
       try {
         if (catalog) {
-          await ready();
+          await ready(id);
           next.shell = catalog.shell;
           next.games[id] = catalog.games[id];
           const queue = [...used(next)].filter(hash => !next.parts[hash]);

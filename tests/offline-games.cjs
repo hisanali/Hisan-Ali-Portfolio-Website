@@ -85,7 +85,25 @@ const browser = process.env.WEBKIT ? webkit : chromium;
     await ctx.setOffline(false);
     await go();
     await mark('gravity', 'saved');
+    // Returning Empire Street players already have a worker that overrides the site worker.
+    // Its page must also load the shared script that guards the online-only options.
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register('/empire-street/sw.js');
+    });
+    await save('empire-street');
+    await page.evaluate(async () => {
+      await caches.delete('empire-street-v1');
+      await caches.delete('desk-files-v1');
+    });
+    await ctx.setOffline(true);
+    const empire = await page.goto(base + '/empire-street/', { waitUntil: 'domcontentloaded' });
+    assert.equal(empire.fromServiceWorker(), true);
+    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL), base + '/empire-street/sw.js');
+    await page.waitForSelector('html.play-disconnected', { state: 'attached' });
+    await page.click('[data-t="friends"]');
+    await page.waitForSelector('#play-connection-note');
+    await page.waitForSelector('[data-t="alone"]');
     assert.deepEqual(errors, []);
-    console.log('PASS offline library, rollback, launch, AI response, removal, shared partial reads, saved data, Arabic, reconnect');
+    console.log('PASS offline library, rollback, launch, AI response, removal, shared partial reads, saved data, Arabic, reconnect, Empire Street worker');
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

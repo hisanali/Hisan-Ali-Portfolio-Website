@@ -3,6 +3,9 @@
 // When hosted with Hisan Play, honour games saved from the library before this worker took control.
 if (self.location.pathname === '/empire-street/sw.js') {
   try { importScripts('/games/offline-reader.js'); } catch { /* standalone build */ }
+  self.addEventListener('message', event => {
+    if (event.data?.type === 'play-empire' && self.playDownload) event.ports[0]?.postMessage('ready');
+  });
 }
 const CACHE = 'empire-street-v1';
 const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './title/logo.svg', './title/friends.webp', './title/friends-tall.webp', './title/friends-glow.webp', './title/friends-mid.webp', './title/friends-mid-glow.webp',
@@ -30,7 +33,13 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+  if (url.origin !== self.location.origin) return;
+  // This worker also controls the downloaded page's shared offline controls, outside its scope.
+  if (url.pathname === '/games/local-modes.js' && self.playDownload) {
+    event.respondWith(self.playDownload(req).then(hit => hit || fetch(req)));
+    return;
+  }
+  if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
 
   const store = (res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
