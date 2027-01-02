@@ -1,5 +1,5 @@
-// Two shops west of the block, drawn afresh from customers' photographs taken after dark: Beautiful Touch, kitchens and dressing rooms (December 2025), and Khalid Al Sawafi's glass and steel shop with its green steps (November 2026).
-// Letters are our own open type. Telephone and registration numbers, a neighbour's half-seen board and small print nobody could read are left out. The open map has no outline for the glass shop: its place comes from its map pin, its size from the photograph, and the house beside it is approximate.
+// Beautiful Touch kitchen showroom on the side street.
+// Letters are our own open type. Telephone and registration numbers, a neighbour's half-seen board and small print nobody could read are left out.
 import * as THREE from 'three';
 import { place } from '../build.js';
 import { rng } from '../build-rng.js';
@@ -12,7 +12,7 @@ import { kit, spots, wide, wall, cut, unseen } from './row2.js';
 import { drift, den } from './row3.js';
 import { plates } from './row5.js';
 import { ownWall as own6, isRow as isRow6, row as row6 } from './row6.js';
-import { FORE, GREEN } from './fore.js';
+import { FORE } from './fore.js';
 import { indoors } from './lamplit.js';
 import { NAMED } from './real.js';
 const PI = Math.PI, RED = '#f0141c', W1 = '#fbfbf8';
@@ -104,69 +104,11 @@ function touch(b, L, q, far) {
   drift(b, 3.8); sub(b, place(10.5, 0, 0), () => drift(b, len - 10.5)); stick(b, K.drift, 0, 3.8, 0, .4, -.02); stick(b, K.rust, 11.2, 13.4, 4.5, y1, Z - .285); ac(b, 11.2, 6.2, r); ac(b, 17.2, 6.0, r);
 }
 
-/* ---- 318: Khalid Al Sawafi, glass and steel ---- */
-const F = GREEN.h, SL = GREEN.low;
-/** a posy of white blossom and leaves */
-const posy = (b, x, y, z, R, n, r) => { for (let i = 0; i < n * 5; i++) { const a = r() * PI * 2, u = r.r(-.5, 1), k = Math.sqrt(1 - u * u * .8) * R * r.r(.5, 1.12), p = [x + Math.cos(a) * k, y + u * R, z + Math.sin(a) * k], l = r.r(.07, .14), t = r() * 6.3, c = [0x3d6a2c, 0x55863a, 0x6d9a48, 0x31572a][i & 3]; b.quad('leaf', p, [p[0] + Math.cos(t) * l * .5 - Math.sin(t) * l * .28, p[1] - .02, p[2] + Math.sin(t) * l * .5], [p[0] + Math.cos(t) * l, p[1] - .06, p[2] + Math.sin(t) * l], [p[0] + Math.cos(t) * l * .5 + Math.sin(t) * l * .28, p[1] + .03, p[2] + Math.sin(t) * l * .5], c); } for (let i = 0; i < n * 2; i++) { const a = r() * PI * 2, u = r.r(-.35, 1), k = Math.sqrt(1 - u * u * .8) * R * r.r(.7, 1.08); b.geo('plain', new THREE.IcosahedronGeometry(r.r(.02, .042), 0).scale(1, .7, 1), r.pick([0xf4f1e6, 0xfaf8f0, 0xe9e4cf]), place(x + Math.cos(a) * k, y + u * R, z + Math.sin(a) * k)); } };
-/** a floor lantern of pierced steel with a warm light in it */
-const lamp = (b, x, y, z, w, h, t) => sub(b, place(x, y, z, t), () => { b.box('metal', -w / 2, w / 2, 0, .05, -w / 2, w / 2, 0xc9ccce, ''); b.box('metal', -w / 2, w / 2, h, h + .04, -w / 2, w / 2, 0xc9ccce, ''); b.box('neon', -w * .3, w * .3, .06, h * .94, -w * .3, w * .3, 0xffd27a, 'tb'); for (const u of [-1, 1]) for (const v of [-1, 1]) b.box('metal', u * w * .47 - .013, u * w * .47 + .013, .05, h, v * w * .47 - .013, v * w * .47 + .013, 0xd5d8da, ''); for (let i = 0; i < 4; i++) sub(b, place(0, 0, 0, i * PI / 2), () => print(b, 'duoup', 'lat', w * .46, -w * .46, .05, h, -w * .47)); b.geo('metal', new THREE.CylinderGeometry(.03, w * .68, w * .62, 4).rotateY(PI / 4), 0xc6c0b4, place(0, h + .04 + w * .31, 0)); b.geo('metal', new THREE.TorusGeometry(.035, .007, 5, 12), 0xc9ccce, place(0, h + w * .66 + .06, 0)); });
-/** height of the green way up: a slope from the road, two steps, then the landing; z is negative toward the street */
-const up = z => GREEN.f(-z);
-/** glass panels under a steel rail that follows the ground */
-const balustrade = (b, x, P) => { for (let i = 1; i < P.length; i++) { const [z, y] = P[i - 1], [Z, Y] = P[i]; b.quad('glass', [x, y + .12, z], [x, Y + .12, Z], [x, Y + .84, Z], [x, y + .84, z], 0xffffff); rod(b, 'metal', [x, y + .95, z], [x, Y + .95, Z], .026, 0xd4d7d9, 10); } for (const [z, y] of P) { b.box('metal', x - .022, x + .022, y - .02, y + .94, z - .022, z + .022, 0xc6cacc, 'b'); for (const k of [.3, .7]) b.box('metal', x - .035, x + .035, y + k, y + k + .05, z - .035, z + .035, 0xdfe2e3, ''); } };
-/** the glassmaker's room: white, bright and nearly empty */
-function glasses(b, r) {
-  const a = .42, e = 4.88, D = 7, H = 3.1, W = 0xf0f1f1; den(b, a, e, H, D, 0xffffff); b.box('plain', a, e, H - .02, H - .012, 0, D, 0xfbfbfa, 't'); b.flat('tile', a, e, 0, D, .012, 0xfaf3e6); for (let z = .9; z < D; z += .9) b.box('plain~', a, e, .012, .014, z - .003, z + .003, 0xdcd6ca, 'bnsew'); for (const x of [1.9, 3.4]) b.box('plain~', x - .003, x + .003, .012, .014, 0, D, 0xdcd6ca, 'bnsew'); for (let z = .7; z < D; z += 1.3) for (const x of [1.75, 3.55]) { b.box('neon', x - .33, x + .33, H - .03, H - .02, z, z + .3, 0xffffff, 't'); b.box('metal', x - .008, x + .008, H - .034, H - .03, z, z + .3, 0xb9bdbf, 't'); }
-  // along the viewer's left: steel-framed mirrors with a lit pointed arch in each, one more hung over the first
-  const G = e - .05; for (const [z, y] of [[.75, 1.0], [1.5, 1.0], [2.25, 1.0], [3.0, 1.0], [.75, 2.26]]) { const w = .62, h = y > 2 ? .78 : 1.15; b.box('metal', G, e, y, y + h, z, z + w, 0xc9d6da, ''); for (const [p, q, u, v] of [[y, y + .035, z, z + w], [y + h - .035, y + h, z, z + w], [y, y + h, z, z + .035], [y, y + h, z + w - .035, z + w]]) b.box('neon', G - .02, G, p, q, u, v, 0xf4fbff, ''); if (y < 2) { const m = z + w / 2, s = y + h * .6, o = [[y + .06, .23], [s, .23], [s + .16, .2], [s + .29, .1], [s + .36, 0]]; for (const k of [-1, 1]) for (let i = 1; i < o.length; i++) rod(b, 'plain', [G - .024, o[i - 1][0], m + k * o[i - 1][1]], [G - .024, o[i][0], m + k * o[i][1]], .009, 0x9fb7bc, 5); } } b.box('plain', G - .13, e, 2.35, 2.62, 1.7, 2.5, 0xeef0f0, ''); b.box('dark', G - .134, G - .13, 2.36, 2.39, 1.74, 2.46, 0x5d6163, '');
-  // glass counters beyond, sheets of patterned glass on the back wall, an air conditioner over them
-  b.box('plain', e - .62, e - .08, 0, .3, 4.0, 5.9, 0xdfe2e2, 'b'); b.box('glass', e - .64, e - .06, .3, .95, 3.98, 5.92, 0xffffff, 'b'); frame(b, 'metal', e - .66, e - .04, .28, .98, 3.95, 3.98, .03, 0xc3c8ca); b.box('metal', e - .66, e - .04, .95, .98, 3.95, 5.95, 0xc3c8ca, ''); for (const [x, y, w, h] of [[2.15, 0, .55, 1.5], [2.75, 0, .55, 1.5], [3.35, 0, .55, 1.5], [1.6, 0, .5, 1.1]]) { print(b, 'duodull', 'fro', x + w, x, y + .04, y + h, D - .12); frame(b, 'metal', x, x + w, y + .02, y + h + .02, D - .14, D - .1, .02, 0xb4babc); } b.box('plain', 1.5, 2.5, 2.3, 2.58, D - .22, D, 0xeef0f0, 'n'); b.box('plain', 1.5, 2.5, 2.3, 2.58, D - .222, D - .22, 0xeef0f0, 's'); b.box('dark', 1.56, 2.44, 2.31, 2.34, D - .226, D - .222, 0x5d6163, 's');
-  // a tall black-framed door leaned at the right, and a black cut-steel desk
-  sub(b, place(.98, 0, 2.95, .12), () => { print(b, 'duodull', 'fro', .3, -.3, .05, 2.02, 0); frame(b, 'metal', -.35, .35, 0, 2.07, -.02, .04, .055, 0x1a1b1d); }); b.box('dark', 1.35, 2.75, .74, .78, 3.4, 4.0, 0x17181a, ''); b.box('dark', 1.4, 2.7, .06, .74, 3.46, 3.48, 0x202225, ''); print(b, 'duoup', 'lat', 2.7, 2.05, .06, .74, 3.45); print(b, 'duoup', 'lat', 2.05, 1.4, .06, .74, 3.45); for (const [x, c] of [[1.55, 0xd8542a], [1.62, 0x2f5f9c], [2.3, 0x24272b]]) b.box('plain', x, x + .05, .78, .95, 3.6, 3.65, c, 'b'); b.box('dark', 2.1, 2.5, .8, 1.06, 3.72, 3.75, 0x15171a, ''); sub(b, place(2.1, 0, 4.4, 0), () => { b.cyl('metal', 0, 0, 0, .26, .26, .03, 12, 0x26272a); b.box('fabric', -.24, .24, .44, .52, -.22, .22, 0x1b1c1f, ''); b.geo('fabric', new THREE.BoxGeometry(.46, .6, .06), 0x1b1c1f, place(0, .9, .25)); });
-}
-function khalid(b, L, q, far) {
-  const len = q.len, r = rng(318), C = 0xcdbfa9, m = far ? 'wall' : 'board', a = .74, e = 4.56, Y = F + 2.92, y0 = F + 2.98, y1 = y0 + 1.27; wall(b, L, len, [cut(a, e, 0, Y)], C, far);
-  b.box(m, .08, len - .06, y0, y1, -.3, .02, 0x121019, ''); b.box('neon', .08, len - .06, y1, y1 + .035, -.32, -.27, 0xf2f6ff, ''); if (far) print(b, 'duo', 'sa', len - .1, .12, y0 + .02, y1 - .02, -.32); else { print(b, 'duo', 'sa', len - .1, .12, y0 + .02, y1 - .02, -.304); if (NAMED) for (let i = 1; i < 4; i++) print(b, 'duoup+', 'sa', len - .1, .12, y0 + .02, y1 - .02, -.304 - i * .012, i < 3 ? 0x8a8a88 : 0xffffff); }
-  if (far) { b.face('wall', a, e, 0, F, -.03, 0xb9aa96); b.pane(a, e, F, Y, -.03, 1, 7, 3); b.quad('plain', [e, .01, -GREEN.d], [a, .01, -GREEN.d], [a, SL - .02, -GREEN.top], [e, SL - .02, -GREEN.top], 0x2c5c1c); b.flat('plain', a, e, -GREEN.top, -.9, F - .2, 0x2c5c1c); return; }
-  // rough pale blocks above the board, laid in courses
-  for (let y = y1 + .06, j = 0; y < L.h - .05; y += .21, j++) for (let x = (j % 2) * -.22; x < len; x += .44) { const p = Math.max(.02, x), s = Math.min(len - .02, x + .425), t = Math.min(L.h - .02, y + .195); if (s - p > .05 && t - y > .04) b.box('stone+', p, s, y, t, -.03 - r() * .014, 0, shade(0xc9b49c, r.r(.9, 1.08)), 's'); }
-  // slim piers of cut steel over a dark ground, a bright edge to each
-  for (const [p, s] of [[.42, a], [e, 4.88]]) { b.box('metal', p, s, F, Y + .06, -.1, .02, 0xa28f72, ''); print(b, 'duoup', 'lat', s - .02, p + .02, F + .04, F + 1.0, -.106, 0x5b4c3a); print(b, 'duoup', 'lat', s - .02, p + .02, F + 1.0, F + 1.96, -.106, 0x5b4c3a); print(b, 'duoup', 'lat', s - .02, p + .02, F + 1.96, F + 2.92, -.106, 0x5b4c3a); for (const x of [p, s - .022]) b.box('metal', x, x + .022, F, Y + .06, -.12, -.1, 0xd8c8a6, ''); }
-  sub(b, place(0, F, 0), () => { b.box('metal', a, e, 2.86, 2.95, -.05, .12, 0xb8a98f, ''); sub(b, place(0, 0, .1), () => { plates(b, a, e, 2.88, [3.24, 1.9], [], { f: 0xc2b193 }); b.box('metal', 1.86, 1.98, 2.1, 2.16, -.06, .02, 0x3a3a3b, ''); b.box('metal', 1.0, 1.12, 2.1, 2.16, -.06, .02, 0x3a3a3b, ''); for (const x of [1.98]) rod(b, 'metal', [x, .85, -.07], [x, 1.45, -.07], .015, 0xd4d7d9, 8); }); sub(b, place(0, 0, .14), () => indoors(b, () => glasses(b, r))); });
-  // the landing in block paving, then turf laid down two steps and a slope to the road
-  const g0 = .8, g1 = 4.5, w0 = .42, w1 = len - .03, T = 0x2c5e1f; b.box('stone', w0, w1, 0, F, -.9, .02, 0xb7a28f, 'bs'); b.flat('pave', w0, w1, -.9, 0, F + .003, 0xb09f95);
-  const blades = (n, x0, x1, at) => { for (let i = 0; i < n; i++) { const x = r.r(x0, x1), [z, y, lean] = at(), h = r.r(.018, .034), k = r.r(-1, 1), u = Math.cos(k) * .008, v = Math.sin(k) * .008, d = r.r(-.012, .012); b.quad('plain~', [x + u, y, z + v], [x - u, y, z - v], [x - u * .3 + d, y + h, z - v * .3 - lean], [x + u * .3 + d, y + h, z + v * .3 - lean], r.pick([0x47822e, 0x3a7224, 0x5a9440, 0x33661f, 0x6b9a48])); } };
-  const lawn = (x0, x1, z0, z1, h0, h1) => { b.quad('plain', [x1, h0, z0], [x0, h0, z0], [x0, h1, z1], [x1, h1, z1], T); blades((x1 - x0) * (z1 - z0) * 850, x0, x1, () => { const t = r(); return [z0 + (z1 - z0) * t, h0 + (h1 - h0) * t, 0]; }); };
-  lawn(g0, g1, -GREEN.mid, -.9, F, F); b.box('plain', g0, g1, F - .17, F, -GREEN.mid - .012, -GREEN.mid, 0x285418, 's'); lawn(g0, g1, -GREEN.top, -GREEN.mid, F - .16, F - .16); b.box('plain', g0, g1, SL - .02, F - .16, -GREEN.top - .012, -GREEN.top, 0x285418, 's'); lawn(g0, g1, -GREEN.d, -GREEN.top, .02, SL); b.quad('stone', [g0, 0, -GREEN.d], [g0, 0, -.9], [g0, F, -.9], [g0, .02, -GREEN.d], 0xb7a28f); b.box('stone', w0, g0, 0, F, -GREEN.mid, -.9, 0xb7a28f, 'b'); for (const x of [g0 + 1.85]) b.box('plain~', x - .004, x + .004, F, F + .004, -GREEN.mid, -.9, 0x2a5420, 'b');
-  // the beige stone stair at the viewer's left, up to the show counter
-  const n = 5; for (let i = 0; i < n; i++) { const z = -GREEN.d + .1 + i * .34, h = F * (i + 1) / n; b.box('stone', g1, w1, 0, h - .03, z, -.9, shade(0xc3ab90, r.r(.96, 1.04)), 'b'); b.box('stone', g1 - .02, w1, h - .03, h, z - .03, z + .36, 0xd2bca2, ''); } b.box('stone', g1, w1, F - .03, F, -GREEN.d + .1 + n * .34, -.9, 0xcdb79d, '');
-  for (const [z, lo, hi] of [[-GREEN.mid - .012, F - .17, F], [-GREEN.top - .012, SL, F - .16]]) blades((g1 - g0) * 260, g0, g1, () => [z - .002, r.r(lo, hi - .01), .012]);
-  balustrade(b, g1 + .02, [[-GREEN.d + .1, .1], [-GREEN.d + .1 + 2.5 * .34, F * .55], [-GREEN.d + .1 + n * .34, F]]); balustrade(b, g0 - .06, [[-GREEN.d + .1, .06], [-GREEN.top, SL + .06], [-GREEN.mid + .15, F], [-1.0, F]]);
-  { const p = g1 + .1, s = w1, zA = -2.3, zB = -1.05; b.box('metal', p, s, F, F + .06, zA, zB, 0xc9ccce, 'b'); b.box('metal', p, s, F + .06, F + .92, zA + .02, zB, 0x56837a, 'b'); b.box('tile', p - .03, s, F + .92, F + .97, zA - .03, zB, 0xb9c4c0, ''); print(b, 'duoup', 'lat', s - .02, p + .02, F + .08, F + .9, zA + .012); sub(b, place(p, 0, zB, -PI / 2), () => { for (const k of [0, .62]) print(b, 'duoup', 'lat', -k, -k - .6, F + .08, F + .9, -.008); }); sub(b, place(p, 0, zB, PI / 2), () => { for (const k of [0, .62]) print(b, 'duoup', 'lat', k + .6, k, F + .08, F + .9, -.008); }); lamp(b, p + .2, F + .97, -1.95, .17, .3, .2); lamp(b, p + .2, F + .97, -1.55, .2, .36, -.1);
-    for (let i = 0; i < 5; i++) rod(b, 'metal', [s - .22 + Math.cos(i * 1.3) * .05, F + .97, -2.0 + Math.sin(i * 1.3) * .05], [s - .2 + Math.cos(i * 1.3) * .13, F + 1.5, -2.0 + Math.sin(i * 1.3) * .13], .013, 0xd8c89a, 6); posy(b, s - .22, F + 1.82, -2.0, .46, 64, r); }
-  for (const x of [.62, 4.72]) { b.cyl('metal', x, F, -.5, .13, .15, .03, 16, 0xd4d7d9); for (let i = 0; i < 7; i++) { const t = i * PI * 2 / 7; rod(b, 'metal', [x + Math.cos(t) * .1, F + .03, -.5 + Math.sin(t) * .1], [x + Math.cos(t) * .125, F + 1.12, -.5 + Math.sin(t) * .125], .016, 0xd9dcde, 7); } posy(b, x, F + 1.36, -.5, .34, 44, r); }
-  lamp(b, g1 - .3, SL - .02, -GREEN.top - .35, .27, .68, .1); lamp(b, g0 + .3, SL - .02, -GREEN.top - .3, .27, .68, -.12); drift(b, len);
-}
-
-/* ---- 319: the taller house at its side ---- */
-/** a window behind a white lattice, in a plain raised surround */
-const latticed = (b, x, y0, y1, w, C) => { const a = x - w / 2, e = x + w / 2; frame(b, 'render', a - .13, e + .13, y0 - .13, y1 + .13, -.06, 0, .13, shade(C, 1.05)); b.box('render', a - .2, e + .2, y1 + .13, y1 + .2, -.11, 0, shade(C, 1.07), 's'); for (let i = 1; i < 5; i++) b.box('plain', a + w * i / 5 - .013, a + w * i / 5 + .013, y0, y1, .02, .05, 0xeeece6, 's'); const n = Math.round((y1 - y0) / .17); for (let i = 1; i < n; i++) { const y = y0 + (y1 - y0) * i / n; b.box('plain', a, e, y - .013, y + .013, .014, .044, 0xeeece6, 's'); } };
-function house(b, L, q, far) {
-  const len = q.len, n = q.e.n, r = rng(3190 + Math.round(n[0] * 3 + n[1] * 7)), C = 0xcfc3b2, side = n[1] > .9, face = n[0] < -.9, u0 = side ? 4.95 : 4.5, u1 = side ? 6.0 : 5.7, w = side ? .86 : 1.0, X = side ? [len - 1.95, len - 4.0].filter(x => x > 1) : face ? [2.0, 5.6, len - 5.4, len - 2.0] : [len * .25, len * .7], low = face ? [2.0, 5.6, len - 2.0] : side ? [] : [len * .4], door = face ? [len - 6.0, len - 4.8] : null;
-  const W = [...X.map((x, i) => ({ x0: x - w / 2, x1: x + w / 2, y0: u0, y1: u1, d: .16, nx: 2, f: 0x8a8378, lit: (i + len | 0) % 3 === 1 })), ...low.map(x => ({ x0: x - .5, x1: x + .5, y0: 1.2, y1: 2.5, d: .16, nx: 2, f: 0x8a8378 }))]; if (door) W.push(cut(door[0], door[1], 0, 2.3)); wall(b, L, len, W, C, far);
-  const c = shade(C, 1.05); for (const [p, s, o] of [[3.95, 4.06, .06], [4.06, 4.18, .12]]) b.box(far ? 'wall' : 'render', 0, len, p, s, -o, 0, c, 's'); b.box(far ? 'wall' : 'render', -.1, len + .1, L.h - .3, L.h - .12, -.14, 0, c, 's'); if (far) { if (door) b.face('dark', ...door, 0, 2.3, -.03, 0x4a3324); return; }
-  for (const x of X) latticed(b, x, u0, u1, w, C); for (const x of low) latticed(b, x, 1.2, 2.5, 1.0, C); if (door) { const [a, e] = door; b.box('wood', a, e, 0, 2.3, .1, .16, 0x5a3c28, ''); for (const [p, s] of [[.15, 1.0], [1.12, 2.15]]) for (const x of [a + .1, (a + e) / 2 + .04]) frame(b, 'wood', x, x + .46, p, s, .08, .1, .05, 0x6d4a32); b.box('metal', (a + e) / 2 - .06, (a + e) / 2 - .03, .95, 1.2, .05, .08, 0xb58d3c, ''); b.box('tile', a - .2, e + .2, 0, .12, -.4, .1, 0xc9bda9, 'b'); }
-  drift(b, len); stick(b, K.drift, 0, Math.min(len, 6), 0, .45, -.004); if (!side && !face) ac(b, len * .5, 4.4, r);
-}
-
-/** the light these two bright fronts throw on the ground outside, [x, y, z, reach, strength] */
-export const FRONT_GLOW = [[-176.9, 1.5, 22.3, 5.5, .42], [-176.9, 1.5, 25.4, 5.5, .42], [-209.2, 1.5, -53, 5.5, .42], [-211.3, 1.2, -53, 4, .25], ...[['murjan', 7.6], ['murjan', 12.6], ['redline', 3.5], ['redline', 9.5], ['redline', 15.5], ['iron', 6], ['iron', 12.5], ['iron', 19]].map(([k, x]) => { const [X, Z] = FORE[k].w(x, -2.2); return [X, 1.5, Z, 6, .34]; })];
+export const FRONT_GLOW = [[-176.9, 1.5, 22.3, 5.5, .42], [-176.9, 1.5, 25.4, 5.5, .42], ...[['murjan', 7.6], ['murjan', 12.6], ['redline', 3.5], ['redline', 9.5], ['redline', 15.5], ['iron', 6], ['iron', 12.5], ['iron', 19]].map(([k, x]) => { const [X, Z] = FORE[k].w(x, -2.2); return [X, 1.5, Z, 6, .34]; })];
 
 /* ---- which wall is whose ---- */
-const back = (b, L, q, far) => wall(b, L, q.len, [], 0xcdbfa9, far);
-/** walls drawn here; any other falls to the earlier rows */
-const HERE = { 35: [touch, e => e.n[0] < -.9], 318: [(b, L, q, far) => (q.e.n[0] < -.9 ? khalid : back)(b, L, q, far), () => true], 319: [house, () => true] };
+const HERE = { 35: [touch, e => e.n[0] < -.9] };
 export const ownWall = (L, q) => HERE[L.id] ? HERE[L.id][1](q.e) : own6(L, q);
 export const isRow = L => !!HERE[L.id] || isRow6(L);
 export function row(b, L, far = false) { const h = HERE[L.id]; if (!h) return row6(b, L, far); for (const q of design(L).E) if (h[1](q.e)) { b.at(q.M); h[0](b, L, q, far); b.at(null); } }
-void up; void lay;
+void lay;

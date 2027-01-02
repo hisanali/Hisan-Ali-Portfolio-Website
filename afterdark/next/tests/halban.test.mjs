@@ -308,12 +308,12 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
   }
 });
 
-test('western street furniture stays off the carriageway and the car clears both observed humps',async()=>{
+test('western street furniture stays off the carriageway and the car clears the observed humps',async()=>{
   const {Drive}=await import('../src/drive.js');
   const {near,mappedBumps}=await import('../src/mabela/ground.js');
-  const {binSites,warning,separators}=await import('../src/mabela/west-street.js');
-  for(const [x,z] of [...binSites,warning,...separators])assert.ok(near(x,z).d>.45,`roadside clearance ${x},${z}`);
-  for(const where of [-411,-1510.38]){
+  const {binSites,warning,separators,arkanWarnings}=await import('../src/mabela/west-street.js');
+  for(const [x,z] of [...binSites,warning,...separators,...arkanWarnings])assert.ok(near(x,z).d>.45,`roadside clearance ${x},${z}`);
+  for(const where of [-292.5,-411,-1510.38]){
     const [x,z,u,v]=mappedBumps.find(([a])=>a===where);
     const d=new Drive();
     d.reset(x-7*u,z-7*v,Math.atan2(u,v));
@@ -344,4 +344,11 @@ test('unfinished building opposite the hardware corner keeps its fence off the l
   assert.equal(site.floors,7);
   assert.ok(solid(-130,1,-34.5));
   assert.equal(solid(-130,1,-29),false);
+});
+
+test('Arkan gravel lot stays open between the showroom and the return wing',()=>{
+  assert.ok(!byId.has(318)&&!byId.has(319));
+  assert.ok(byId.has(3912));
+  for(let z=-45;z>=-72;z--)assert.equal(solid(-203,1,z),false);
+  for(const [x,z] of [[-206.5,-36.6],[-195.5,-22.2]])assert.notDeepEqual(collide(x+.1,z,.35),[x+.1,z]);
 });

@@ -107,6 +107,7 @@ export { OUTLINES };
 
 // OSM traffic_calming=bump nodes 8644525869–72. Profile estimated in metres.
 export const mappedBumps = [
+  [-292.5,-31.56,-1,-.025,5.25], // striped hump between Abu Zaki and RAK, July 2024
   [-1180.7,114.7,-.72,.694],[-980.1,-49.1,-1,-.024],
   [-1050.3,-93.1,-.692,-.722],[-1094.8,-139.6,-.692,-.722],
   // Street View at 23.6462496,58.0915405 and 23.6348702,58.0940171.

@@ -1,4 +1,4 @@
-import { deliveryWalls, deliveryMaterials } from './delivery-fronts.js';
+import { deliveryWalls, deliveryMaterials, streetSheet } from './delivery-fronts.js';
 // Halban north, July 2024. Signs listed left to right as seen from the street. Local wall x runs right to left.
 // The few short generic labels describe visible trades. No invented contacts.
 import { kit, cut, wall, spots } from './row2.js';
@@ -970,5 +970,49 @@ northWalls[3270]=(b,L,q,far)=>{
     b.box('metal',x,x+1.075,0,2.24+.04*Math.sin(i),-8.5,-8.39,0xe3dfd6);
     if(!far)for(let j=0;j<6;j++)b.box('metal',x+j*.18,x+j*.18+.026,0,2.21,-8.53,-8.5,0xc5c0b6);
     if(i%2===0)b.box('metal',x,x+.07,0,2.39,-8.59,-8.53,0x907455);
+  }
+};
+
+// White commercial wing behind the red Arkan corner, facing the gravel parking lot.
+northWalls[3912]=(b,L,q,far)=>{
+  const w=q.len,c=0xf1ede3;
+  wall(b,L,w,[],c,far);
+  if(q.e.n[0]<.95)return;
+  for(const u of [.1,.3,.7,.9]){
+    const x=w*u;
+    b.face('plain',x-1.6,x+1.6,.08,3.38,-.035,0x4a4943);
+    b.face('glass',x-1.6,x+1.6,.08,3.38,-.06,0xb9b7aa);
+    b.box('metal',x-.04,x+.04,.1,3.4,-.1,0,c);
+    b.box('board',x-1.65,x+1.65,3.65,4.86,-.24,0,0x34302a);
+  }
+  for(const x of [w*.4,w*.6])b.box('render',x-.16,x+.16,0,7,-.52,0,0x484747);
+  b.box('render',w*.4,w*.6,6.6,7,-.52,0,0x484747);
+};
+
+for(const id of [3804,3272])northWalls[id]=(b,L,q,far)=>{
+  const w=q.len,rak=id===3272,c=0xf3f1e8;
+  wall(b,L,w,[],c,far);
+  if(q.e.n[1]<.95)return;
+  const n=rak?3:4,t=rak?8.5:3.64;
+  for(let i=0;i<n;i++){
+    const a=i*w/n+.41,e=(i+1)*w/n-.41;
+    b.face('plain',a,e,.1,t,-.035,rak?0x26303a:0x464945);
+    b.face('glass',a,e,.1,t,-.07,0x9da9af);
+    for(let x=a;x<=e;x+=(e-a)/3)b.box('metal',x,x+.04,.1,t,-.13,0,0x2d3136);
+    if(rak)for(let y=1.5;y<t;y+=1.5)b.face('plain',a,e,y,y+.04,-.14,0x171925);
+  }
+  streetSheet.sign(b,rak?'rakCeramics':'abuZaki',.1,w-.1,t+.12,L.h-.21,.26,rak?0x242631:0xebe9e0,far);
+  b.at(q.M);
+  if(rak){
+    for(let i=0;i<3;i++)b.box('stone',w*.34,w*.66,0,.36-.11*i,-.45-i*.32,0,0x504f50);
+    for(const x of [.1,w-.3])b.box('metal',x,x+.2,0,L.h,-.24,0,0x22252b);
+  }else for(let i=0;i<9;i++){
+    const x=.7+i*1.26;
+    if(i===4)continue;
+    for(const a of [x-.32,x+.32]){
+      b.cyl('metal',a,0,-1,.046,.046,.61,8,0x222226);
+      b.cyl('metal',a,.38,-1,.048,.048,.16,8,0xe8b62f);
+    }
+    b.box('metal',x-.35,x+.35,.58,.67,-1.05,-.95,0x242424);
   }
 };

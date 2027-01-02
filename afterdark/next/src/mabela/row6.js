@@ -1,3 +1,4 @@
+import {streetSheet} from "./delivery-fronts.js";
 // Two more fronts west of the block, drawn afresh from visitors' photographs: the garage row on the cross street (AR Auto Service of 2020 with its neighbour Al Arkan, and the American Centre of 2025) and Al Awami's kitchen-hardware corner (2025).
 // Letters are our own open type. Car makers', oil makers' and partner badges are replaced by plain colour or left out, as are telephone and registration numbers. Fronts nobody has photographed stay blank. Widths come from the map outline, heights are judged against doors.
 import * as THREE from 'three';
@@ -123,6 +124,7 @@ function garages(b, L, q, far) {
 function awami(b, L, q, far) {
   const len = q.len, H = L.h, r = rng(101), C = 0xc9cccd, G = [1.0, 4.05], G2 = [4.7, 7.75], Y = 2.88, y0 = 2.98, y1 = 5.55, x0 = -.25, x1 = 8.35, Z = -.55, m = far ? 'wall' : 'board', sh = [[9.2, 12.7, 1, 0x4a4e52], [13.3, 16.8, 0, 0x5d5348]];
   wall(b, L, len, [cut(...G, 0, Y), cut(...G2, 0, Y), ...sh.map(([a, e]) => cut(a, e, 0, 2.95))], 0xd5d3cd, far); b.box(m, x0, x1, y0, y1, Z, .02, C, ''); b.box(m, x0, x0 + .3, y0, y1, 0, 1.6, C, ''); b.box(m, x0 - .22, x1 + .1, y1, y1 + .17, Z - .42, .1, 0xd8dada, ''); b.box(m, x0 - .22, x0 + .1, y1, y1 + .17, .1, 1.7, 0xd8dada, '');
+  streetSheet.sign(b,"saleKitchen",8.6,len-.12,2.99,4.03,.56,0xe5bf61,far); b.at(q.M);
   if (far) put(b, 'aw', 2.72, .06, 3.98, 5.4, Z, 1); else if (NAMED) { print(b, 'autoup', 'aw', 2.72, .06, 3.98, 5.4, Z - .05); print(b, 'autoup', 'scr', 3.42, 2.76, 4.05, 5.36, Z - .05); } [['p1', 3.42, 4.94], ['p2', 1.72, 3.24], ['p3', .03, 1.55]].forEach(([n, a, e]) => { put(b, n, e, a, 3.14, 3.84, Z, far, .1); });
   for (const [a, e] of [[0, G[0]], [G[1], G2[0]], [G2[1], 8.3]]) b.box(m, a, e, 0, y0, -.12, 0, C, 's'); for (const [a, e, k, c] of sh) unseen(b, a, e, 2.95, k, c, far, r); if (far) { for (const [a, e] of [G, G2]) b.pane(a, e, .1, Y, -.03, 2, 7, 3); return; }
   joints(b, x0, x1, y0, y1, Z, 1.24, 0xa6a9aa); spots(b, [.2, 1.5, 2.85, 4.2, 5.5, 6.9], y1, Z - .2); spots(b, [.95, 2.4, 3.8, 5.4, 7.0], y0, -.33); b.box('plain', .02, .12, y0 - .1, y0, -.4, -.3, 0x1d1f21, 't'); b.geo('dark', new THREE.SphereGeometry(.06, 12, 8), 0x17181a, place(.07, y0 - .12, -.35));

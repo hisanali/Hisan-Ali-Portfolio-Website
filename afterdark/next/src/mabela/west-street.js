@@ -144,3 +144,22 @@ export function container(b){
   }
   b.at(null);
 }
+
+// Opposing hump notices either side of the gravel entrance, July 2024.
+// Do not infer a raised road profile from the signs alone.
+export const arkanWarnings=[[-206.5,-36.6],[-195.5,-22.2]];
+export function arkanLot(b){
+  for(const [i,[x,z]] of arkanWarnings.entries()){
+    b.at(place(x,0,z,i?Math.PI/2:-Math.PI/2));
+    b.cyl('metal',0,0,0,.045,.045,2.43,10,0xa8a7a2);
+    for(const [r,d,c] of [[.53,-.055,0xb5362e],[.413,-.064,0xf7f6ed]]){
+      b.quad('plain',[r,2.3-r*.56,d],[-r,2.3-r*.56,d],[-.006,2.3+r*1.12,d],[.006,2.3+r*1.12,d],c);
+    }
+    for(let j=-10;j<=10;j++)b.face('plain',j*.026-.014,j*.026+.014,2.15,2.2+.15*Math.exp(-j*j*.045),-.075,0x232325);
+    b.at(null);
+  }
+  for(let i=0;i<104;i++){
+    const x=-201+Math.sin(i*3.7)*7,z=-58+Math.cos(i*1.3)*10,r=.04+(i%7)*.024;
+    b.box('stone',x-r,x+r,0,r*.68,z-r,z+r,[0xcbbea4,0x948472,0xe2dad0][i%3]);
+  }
+}

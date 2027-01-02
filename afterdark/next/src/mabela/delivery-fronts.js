@@ -75,12 +75,18 @@ for(const [id,shops] of Object.entries(layouts)){
 
 // Street View sequence. Each list reads left to right from across the road.
 const strip={
+  abuZaki:['ABU ZAKI TRADING','أبو زكي للتجارة','ebe9e0','202f83'],
+  rakCeramics:['RAK CERAMICS','سيراميك رأس الخيمة','242631','f1f1ef'],
+  saleKitchen:['20%    Big Discount    70%','تنزيلات','e5bf61','992f25'],
+  sommur:['AL SOMMUR LAND','أرض السمر','171619','f3bd4c'],
+  bdoor:['AL BDOOR CERAMICS','البدور للسيراميك','171619','ffd277'],
+  upvc:['CERAMICS & SANITARY   UPVC','السيراميك والأدوات الصحية','a6292a','fffafa'],
   arkan:['ARKAN DOORS','أركان للأبواب','8d2924','fff4eb'],
-  kitchens:['KITCHENS','للمطابخ','343438','e4b94b'],
+  kitchens:['AL FALAH KITCHENS','الفلاح للمطابخ','343438','e4b94b'],
   marbleSale:['CERAMICS & MARBLE','السيراميك والرخام','302e32','ecc880'],
   sas:['SAS DOORS','أبواب ساس','af2925','ffffff'],
   tile:['TILES & MARBLE','بلاط ورخام','eeece4','32714b'],
-  prime:['PRIME','برايم','d4d3cf','733932'],
+  prime:['MARBLE & GRANITE','رخام وجرانيت','aba6a0','733932'],
   material:['BUILDING MATERIALS','مواد البناء','edeae0','794931'],
   asya:['ASYA UPVC','أبواب ونوافذ','b2322a','fff5f1'],
   sanitary:['SANITARY, DOORS & WINDOWS','الأدوات الصحية والأبواب والنوافذ','342f2a','f6c261'],
@@ -96,7 +102,7 @@ const strip={
 };
 const coords={},colors={},graphics={};
 for(const [i,[key,[en,ar,bg,ink]]] of Object.entries(strip).entries()){
-  coords[key]=[i%3*682,Math.floor(i/3)*170,678,166];
+  coords[key]=[i%3*682,Math.floor(i/3)*128,678,124];
   colors[key]='#'+bg;
   graphics[key]=(g,w,h)=>{
     if(key==='modern'){fill(g,en,'sA',w*.5,h*.52,w*.7,h*.72,'#'+ink);return;}
@@ -104,7 +110,7 @@ for(const [i,[key,[en,ar,bg,ink]]] of Object.entries(strip).entries()){
     fill(g,en,'sA',w*.5,h*.75,w*.94,h*.38,'#'+(key==='kitchens'?'d14133':ink));
   };
 }
-const streetSheet=kit(coords,colors,graphics,{},'westShop');
+export const streetSheet=kit(coords,colors,graphics,{},'westShop');
 for(const [id,dir,names] of [
   [3273,1,['marbleSale','kitchens','arkan']],
   [56,-1,['sas','tile','prime','material']],
@@ -151,6 +157,13 @@ for(const [id,dir,names] of [
           const x=a+.36+j*.47;
           b.box('stone',x,x+.43,.01,.6+(j%3)*.21,-1.2-j*.08,-1.06-j*.08,[0x94877b,0xcdbfae,0x535155,0xe4dfdc,0xa9927b][j]);
         }
+    }
+    if(id===56){
+      for(let i=0;i<names.length;i++){
+        const m=(i+.5)*step;
+        for(let j=-3;j<=3;j++)b.box('metal',m+j*.42-.023,m+j*.42+.023,5.94,7.27,-.1,-.06,0xf1ede3);
+        for(let j=1;j<4;j++)b.box('metal',m-step*.23,m+step*.23,5.94+j*.33,5.98+j*.33,-.11,-.06,0xf1ede3);
+      }
     }
     if(garage){
       for(const x of [1,w-1])b.box('wall',x-.25,x+.25,0,9.45,-.26,0,0xd7bb95);

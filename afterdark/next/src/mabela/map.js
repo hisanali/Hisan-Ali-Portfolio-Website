@@ -1,4 +1,4 @@
-import {binSites,warning,separators} from './west-street.js';
+import {arkanWarnings,binSites,warning,separators} from './west-street.js';
 // What stands and lies on the land of Al Ma'bela apart from the buildings: paving, poles, trees, bins, dumped rubble. Worked out from the real streets and outlines, so nothing stands on tarmac or in a doorway.
 import { COURTS, YARDS, BEDS, STOP, masjid, PLOTS as REAL } from './plan.js';
 import { SHADE } from './inland.js';
@@ -17,6 +17,7 @@ const gatePads = [
   [845,868,-23,-16],[996,1018,-21,-14],[338,359,-13,-6]
 ];
 export const PADS = [
+  {p:[[-222,-77],[-217,-77],[-217,-42],[-222,-42]],tone:TONE.grey},
   {p:[[-1510,807],[-1490,807],[-1490,888],[-1510,887]],tone:TONE.grey},
   {p:[[-1539,889],[-1521,889],[-1522,944],[-1542,944]],tone:TONE.grey},
   {p:[[-1464,377],[-1478,364],[-1497,382],[-1484,396]],tone:TONE.grey},
@@ -63,6 +64,7 @@ for (let i = TREES.length - 1; i >= 0; i--) {
   const [x, z] = TREES[i];
   if (x > 56 && x < 137 && z > -17.8 && z < 14) TREES.splice(i, 1);
 }
+TREES.push([-149.9,-17.5],[-149.1,-12.8]);
 TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 // Western side lane and the planted strip behind the compound wall.
 TREES.push([-1095,47],[-1098,53],[-1103,58],[-1107,62],[-1089,50],[-1199,112],[-1206,117],[-1211,121]);
@@ -74,7 +76,7 @@ SKIPS.push(...binSites,[-1120,68,-2.37,1,'full'],[-1010,-62,.1,1,'grey']);
 box(-1483.6,-1483.1,888,948,3.4);
 for(const z of [911,932])box(-1505,-1493,z-1.24,z+1.24,1.35);
 ring([[-1128.94,51.45],[-1130.69,53.15],[-1139.06,44.55],[-1137.31,42.85]],2.61);
-for(const [x,z] of [warning,...separators])post(x,z,.052);
+for(const [x,z] of [warning,...arkanWarnings,...separators])post(x,z,.052);
 box(-56,-52.4,-48,-46.2,1.18);
 box(-844.1,-802.5,-67.5,-65.9,1.8);
 for(let z=630;z<=671;z+=4.1)post(-1528.24,z,.1);

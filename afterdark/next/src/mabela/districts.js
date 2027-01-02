@@ -1,4 +1,4 @@
-import {shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
+import {arkanLot,shadesAndSign,rubbleSkip,playCorner,truckCourt,container} from './west-street.js';
 import {roadParking} from "./halban-north.js";
 // Building the block around the player: what is close is drawn in full, a square at a time; everything else is one light copy of the same walls, colours and windows.
 import * as THREE from 'three';
@@ -43,7 +43,20 @@ for(const h of mappedBumps)(cell(h[0],h[1]).humps ||= []).push(h);
 const HUMPS = []; { const r = rng(88); for (const w of WAYS) if (w.k === 'r') for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < 55 || r() > .42) continue; const t = r.r(.35, .65), x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (!onDelivery(x,z) && x > -692 && x < 330 && Math.abs(z) < 330 && HUMPS.every(h => hyp(h[0] - x, h[1] - z) > 60)) { HUMPS.push([x, z, (b[0] - a[0]) / l, (b[1] - a[1]) / l]); (cell(x, z).humps ||= []).push(HUMPS.at(-1)); } } }
 
 const ribbon = (b, m, x, z, dx, dz, l, w, y, c) => { const p = dx * l / 2, q = dz * l / 2, u = -dz * w / 2, v = dx * w / 2; b.quad(m, [x - p + u, y, z - q + v], [x + p + u, y, z + q + v], [x + p - u, y, z + q - v], [x - p - u, y, z - q - v], c); };
-function hump(b, [x, z, dx, dz, W=3.45]) { const N = W>4?13:9; for (const [o, h0, e, h1] of [[-1.5, .006, -.7, .075], [-.7, .075, .7, .075], [.7, .075, 1.5, .006]]) for (let i = 0; i < N; i++) { const u0 = -W + 2 * W * i / N, u1 = u0 + 2 * W / N, P = (s, u, y) => [x + dx * s - dz * u, y, z + dz * s + dx * u]; b.quad('stone', P(o, u1, h0), P(e, u1, h1), P(e, u0, h1), P(o, u0, h0), i % 2 ? (W>4?0xb89853:z===667?0x948360:0xcfa43c) : 0x4a4844); } }
+function hump(b, [x, z, dx, dz, W=3.45]) { if(x===-292.5){
+    // Clip each faded diagonal stripe to the width of the asphalt.
+    for(const [a,h,c,k] of [[-1.5,.006,-.7,.075],[-.7,.075,.7,.075],[.7,.075,1.5,.006]]){
+      const p=(s,v,y)=>[x+dx*s-dz*v,y,z+dz*s+dx*v];
+      b.quad('stone',p(a,W,h),p(c,W,k),p(c,-W,k),p(a,-W,h),0x69655e);
+      const edge=(s,u,y)=>p(s,Math.max(-W,Math.min(W,u+s*.68)),y+.003);
+      for(let u=-W-1.1;u<W+1.1;u+=.72){
+        if(u+.31+c*.68<=-W||u+a*.68>=W)continue;
+        b.quad('paint',edge(a,u+.31,h),edge(c,u+.31,k),edge(c,u,k),edge(a,u,h),0xc6a356);
+      }
+    }
+    return;
+  }
+  const N = W>4?13:9; for (const [o, h0, e, h1] of [[-1.5, .006, -.7, .075], [-.7, .075, .7, .075], [.7, .075, 1.5, .006]]) for (let i = 0; i < N; i++) { const u0 = -W + 2 * W * i / N, u1 = u0 + 2 * W / N, P = (s, u, y) => [x + dx * s - dz * u, y, z + dz * s + dx * u]; b.quad('stone', P(o, u1, h0), P(e, u1, h1), P(e, u0, h1), P(o, u0, h0), i % 2 ? (W>4?0xb89853:z===667?0x948360:0xcfa43c) : 0x4a4844); } }
 /** a galvanised street light with a thin tapering pole, hand hole, bracket and flat lantern */
 function post(b, [x, z, dx, dz, h, arm], n) { b.at(place(x, 0, z, Math.atan2(dx, dz))); const c = n % 7 === 3 ? 0x8f9695 : 0xa9afae; b.box('stone', -.28, .28, 0, .09, -.28, .28, 0xa79f90, 'b'); b.cyl('metal', 0, .09, 0, .16, .16, .03, 12, c); b.cyl('metal', 0, .1, 0, .095, .05, h - .3, 12, c); b.box('metal', -.05, .05, .7, 1.05, .07, .1, 0x7f8685); for (const [u, v] of [[.12, .12], [-.12, .12], [.12, -.12], [-.12, -.12]]) b.cyl('metal', u, .1, v, .014, .014, .06, 6, 0x6d6c68); let p = [0, h - .3], N = 6; for (let i = 1; i <= N; i++) { const t = i / N, q = [arm * t, h - .3 + .3 * Math.sin(t * PI / 2)], l = hyp(q[0] - p[0], q[1] - p[1]), g = new THREE.CylinderGeometry(.035, .035, l + .01, 8).rotateX(Math.atan2(q[0] - p[0], q[1] - p[1])); b.geo('metal', g, c, place(0, (p[1] + q[1]) / 2, (p[0] + q[0]) / 2)); p = q; } b.box('metal', -.13, .13, h - .05, h + .05, arm - .15, arm + .5, 0x8a9190); b.box('glow', -.1, .1, h - .062, h - .05, arm - .02, arm + .42, 0xffffff, 't'); if (n % 5 === 2) { b.box('plain', -.17, .17, 2.1, 2.55, .085, .1, [0x1d4f86, 0xd8d3c6, 0x9a2f27][n % 3]); b.box('plain', -.13, .13, 2.15, 2.5, .1, .104, 0xf1eee4); } b.at(null); }
 /** the municipality's wheeled skip: dented green steel, black lid ajar, bags beside it */
@@ -75,6 +88,7 @@ function* detail(W, c, tier, g) {
   if (c.trees.length) g.add(palmMesh(c.trees, W.m, tier)); yield;
   for (const Y of c.yards) { yard(b, Y); b.at(null); b.edge = null; yield; }
   if(c.plots.some(l=>l.id===3213)){ b.at(null); roadParking(b); shadesAndSign(b); }
+  if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
   if(c.plots.some(l=>l.id===3224)){b.at(null);truckCourt(b);}
   if(c.plots.some(l=>l.id===3058)){b.at(null);container(b);}
   if(c.plots.some(l=>l.id===2099)){b.at(null);playCorner(b);}
