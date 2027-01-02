@@ -95,3 +95,4 @@ for(const [id,{start,end,bays}] of Object.entries(arcades)){
   }
   if(id==='3224')box(-1490,-1489.94,end-(end-start)/2,end,3.5);
 }
+box(-147,-109.6,-34.61,-34.41,2.26); // temporary site fence

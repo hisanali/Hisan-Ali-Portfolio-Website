@@ -940,3 +940,35 @@ for(const id of [2206,2407])northWalls[id]=[(b,L,q,far)=>{
   const corners=[[m-2.8,2.85,-4.8],[m+2.8,2.85,-4.8],[m+2.8,2.85,-10.2],[m-2.8,2.85,-10.2]];
   for(let i=0;i<4;i++)b.quad('fabric',corners[i],corners[(i+1)%4],[m,3.76,-7.5],[m,3.76,-7.5],0xe8c791);
 },e=>e.n.every(v=>v>.5)];
+
+// Unfinished frame opposite Mamlkah, as photographed in July 2024.
+northWalls[3270]=(b,L,q,far)=>{
+  const w=q.len,front=q.e.n[1]>.95,concrete=0xada99d,block=0x99958b;
+  const n=front?6:Math.ceil(w/5);
+  b.face('plain',0,w,0,L.h,0,0x39352f);
+  for(let f=0;f<7;f++){
+    const y=f*3.5;
+    b.box('render',0,w,y,y+.28,-.85,0,concrete);
+    for(let i=0;i<n;i++){
+      const a=i*w/n,e=(i+1)*w/n;
+      b.box('render',a,a+.36,y,y+3.5,-.78,0,concrete);
+      if(f===0||f===2||f===6)continue;
+      const low=f===1?1.64:1.15;
+      b.box('stone',a+.36,e,y+.28,y+low,-.73,0,block);
+      if(f>=3){
+        b.box('stone',a+.36,a+1.42,y+low,y+3.5,-.73,0,block);
+        b.box('stone',e-1.1,e,y+low,y+3.5,-.73,0,block);
+        b.box('stone',a+1.42,e-1.1,y+2.8,y+3.5,-.73,0,block);
+      }
+    }
+  }
+  b.box('render',0,w,24.2,24.5,-1,0,concrete);
+  if(!front)return;
+  for(let x=0;x<w;x+=.8)b.box('metal',x,x+.06,21,24.34,-.87,-.8,0x896a50);
+  for(let i=0;i<34;i++){
+    const x=i*1.1;
+    b.box('metal',x,x+1.075,0,2.24+.04*Math.sin(i),-8.5,-8.39,0xe3dfd6);
+    if(!far)for(let j=0;j<6;j++)b.box('metal',x+j*.18,x+j*.18+.026,0,2.21,-8.53,-8.5,0xc5c0b6);
+    if(i%2===0)b.box('metal',x,x+.07,0,2.39,-8.59,-8.53,0x907455);
+  }
+};

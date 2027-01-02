@@ -338,3 +338,10 @@ test('west route keeps open plots clear and the Road 14 arcade recessed',()=>{
   assert.ok(solid(-1489.8,1,808.06));
   assert.equal(solid(-1489.8,1,810),false);
 });
+
+test('unfinished building opposite the hardware corner keeps its fence off the lane',()=>{
+  const site=byId.get(3270);
+  assert.equal(site.floors,7);
+  assert.ok(solid(-130,1,-34.5));
+  assert.equal(solid(-130,1,-29),false);
+});
