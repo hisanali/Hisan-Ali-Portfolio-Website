@@ -102,15 +102,54 @@ const strip={
 };
 const coords={},colors={},graphics={};
 for(const [i,[key,[en,ar,bg,ink]]] of Object.entries(strip).entries()){
-  coords[key]=[i%3*682,Math.floor(i/3)*128,678,124];
+  coords[key]=[i%3*682,Math.floor(i/3)*113,678,109];
   colors[key]='#'+bg;
   graphics[key]=(g,w,h)=>{
+    if(key==='rakCeramics'||key==='abuZaki'){
+      const rak=key==='rakCeramics',color='#'+ink;
+      fill(g,en,'sA',w*.266,h*.5,w*(rak?.34:.4),h*(rak?.29:.49),color);
+      fill(g,ar,'sG',w*.74,h*.5,w*(rak?.33:.39),h*(rak?.38:.55),color);
+      if(rak)for(const x of [.037,.5,.963]){
+        g.fillStyle='#e7e6e0';g.fillRect(w*x-21,7,42,h-14);
+        fill(g,'RAK','sA',w*x,h*.47,38,30,'#22252c');
+        fill(g,'CERAMICS','sA',w*x,h*.68,38,10,'#22252c');
+      }else{
+        for(let i=0;i<4;i++){
+          g.fillStyle=['#3c4850','#cc973e','#c49642','#383c49'][i];
+          g.fillRect(w*.5-17+(i%2)*18,h*.5-30+Math.floor(i/2)*31,16,29);
+        }
+      }
+      return;
+    }
     if(key==='modern'){fill(g,en,'sA',w*.5,h*.52,w*.7,h*.72,'#'+ink);return;}
     fill(g,ar,'sG',w*.5,h*.26,w*.92,h*.41,'#'+ink);
     fill(g,en,'sA',w*.5,h*.75,w*.94,h*.38,'#'+(key==='kitchens'?'d14133':ink));
   };
 }
-export const streetSheet=kit(coords,colors,graphics,{},'westShop');
+// Window promotions in the July panorama. Keep the vinyl flat against the glass.
+const vinyl={};
+for(const [i,pct] of [25,40,20].entries()){
+  const key='offer'+pct;
+  coords[key]=[i*100,906,92,114];
+  vinyl[key]=(g,w,h)=>{
+    g.fillStyle='#b1352c';g.fillRect(0,0,w,h);
+    fill(g,'تنزيلات','sG',w/2,21,w*.85,22,'#fff6da');
+    fill(g,pct+'%','sA',w/2,61,w*.93,44,'#ffdf9c');
+    g.fillStyle='#fff1d8';g.fillRect(9,92,w-18,3);
+  };
+}
+coords.medallion=[310,906,116,116];
+vinyl.medallion=(g,w,h)=>{
+  g.beginPath();
+  for(let i=0;i<160;i++){
+    const a=i*Math.PI/80,r=50+4*Math.cos(8*a);
+    g.lineTo(w/2+r*Math.cos(a),h/2+r*Math.sin(a));
+  }
+  g.closePath();g.fillStyle='#672a37';g.fill();g.strokeStyle='#dda952';g.lineWidth=4;g.stroke();
+  fill(g,'تنزيلات','sG',58,43,73,23,'#fff4db');
+  fill(g,'SALE','sA',58,73,65,19,'#fff4db');
+};
+export const streetSheet=kit(coords,colors,graphics,vinyl,'westShop');
 for(const [id,dir,names] of [
   [3273,1,['marbleSale','kitchens','arkan']],
   [56,-1,['sas','tile','prime','material']],
@@ -120,6 +159,24 @@ for(const [id,dir,names] of [
 ]){
   deliveryWalls[id]=[(b,L,q,far)=>{
     const w=q.len,garage=id===3900,step=w/names.length,openings=[];
+    if(id===3273&&q.e.n[0]>.95){
+      // Red sign wraps around the corner above the coloured door display.
+      wall(b,L,w,[],0xeeeae1,far);
+      streetSheet.sign(b,'arkan',w-6.4,w+.35,3.36,5.32,.37,0x8d2924,far);
+      b.at(q.M);
+      b.face('plain',w-6.4,w,0,3.36,-.04,0x3e403d);
+      for(const [i,c] of [0xa72a22,0xcb8834,0xe5bf42,0xeee8d6,0x864135].entries()){
+        const x=w-5.6+i*.93;
+        b.box('metal',x,x+.89,.07,2.78,-.22,-.05,c);
+        b.box('metal',x+.77,x+.81,1.07,1.34,-.28,-.22,0xc5c6be);
+      }
+      for(let i=0;i<2;i++){
+        const x=.4+i*2.75;
+        b.face('plain',x,x+2.45,.1,3.28,-.04,0x484947);
+        b.face('glass',x,x+2.45,.1,3.28,-.08,0xd3d6d4);
+      }
+      return;
+    }
     for(let i=0;i<names.length;i++){
       const a=i*step;
       openings.push(cut(a+.21,a+step-.21,0,3.28));
@@ -169,5 +226,5 @@ for(const [id,dir,names] of [
       for(const x of [1,w-1])b.box('wall',x-.25,x+.25,0,9.45,-.26,0,0xd7bb95);
       streetSheet.sign(b,'repair',.08,5.5,2.73,4.03,1.07,0x19325a,far);
     }
-  },e=>dir?e.n[1]*dir>.94&&e.len>14:e.n[0]<-.94&&e.len>24];
+  },e=>(id===3273&&e.n[0]>.95)||(dir?e.n[1]*dir>.94&&e.len>14:e.n[0]<-.94&&e.len>24)];
 }

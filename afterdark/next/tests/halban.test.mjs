@@ -352,3 +352,9 @@ test('Arkan gravel lot stays open between the showroom and the return wing',()=>
   for(let z=-45;z>=-72;z--)assert.equal(solid(-203,1,z),false);
   for(const [x,z] of [[-206.5,-36.6],[-195.5,-22.2]])assert.notDeepEqual(collide(x+.1,z,.35),[x+.1,z]);
 });
+
+test('showroom display stands and U rails stop pedestrians but leave an entrance',()=>{
+  for(const [x,z] of [[-171.1,-10.5],[-163.3,-11],[-284.9,-39.6],[-283.6,-42.6]])
+    assert.ok(solid(x,.4,z));
+  assert.equal(solid(-289.94,.4,-39.6),false);
+});

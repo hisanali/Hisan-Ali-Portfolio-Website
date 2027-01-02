@@ -992,6 +992,26 @@ northWalls[3912]=(b,L,q,far)=>{
 for(const id of [3804,3272])northWalls[id]=(b,L,q,far)=>{
   const w=q.len,rak=id===3272,c=0xf3f1e8;
   wall(b,L,w,[],c,far);
+  if(q.e.n[0]>.95||(!rak&&q.e.n[0]<-.95)){
+    // The return faces the gap between the two showrooms.
+    for(const [y,t] of rak?[[.4,3.38],[5.12,7.92]]:[[2.13,2.87]]){
+      for(let j=0;j<3;j++){
+        const x=q.e.n[0]>0?w-5.15-j*4.95:.83+j*4.95;
+        b.face('plain',x,x+4.32,y,t,-.036,rak?0x293344:0x57615d);
+        b.face('glass',x,x+4.32,y,t,-.06,0xabb3bd);
+        for(let k=1;k<4;k++)b.face('metal',x+k*1.08,x+k*1.08+.035,y,t,-.09,0x242832);
+      }
+    }
+    if(!far&&!rak&&q.e.n[0]>.95){
+      for(let j=0;j<4;j++){
+        const y=j*.22;
+        for(const x of [w-2.6,w-1.45])b.box('wood',x,x+.1,y,y+.21,-1.13,-.09,0x856547);
+        for(let i=0;i<5;i++)b.box('wood',w-2.68,w-1.27,y+.18,y+.22,-1.14+i*.22,-.97+i*.22,0xb69568);
+      }
+    }
+    if(rak)b.box('metal',w-.27,w,0,L.h,-.22,0,0x242732);
+    return;
+  }
   if(q.e.n[1]<.95)return;
   const n=rak?3:4,t=rak?8.5:3.64;
   for(let i=0;i<n;i++){
@@ -999,6 +1019,14 @@ for(const id of [3804,3272])northWalls[id]=(b,L,q,far)=>{
     b.face('plain',a,e,.1,t,-.035,rak?0x26303a:0x464945);
     b.face('glass',a,e,.1,t,-.07,0x9da9af);
     for(let x=a;x<=e;x+=(e-a)/3)b.box('metal',x,x+.04,.1,t,-.13,0,0x2d3136);
+    const mid=(a+e)/2;
+    if(!far&&rak&&i!==1)streetSheet.print(b,'westShopup','medallion',mid+.78,mid-.78,1.52,3.08,-.19);
+    if(!far&&!rak&&i===2)streetSheet.print(b,'westShopup','offer20',mid+.34,mid-.34,1.51,2.45,-.17);
+    if(i===1&&rak){
+      b.box('metal',mid-1.52,mid+1.52,3.26,3.35,-.23,0,0x22272b);
+      for(const d of [-1.5,0,1.5])b.box('metal',mid+d-.04,mid+d+.04,.3,3.26,-.23,0,0x25292d);
+      for(const d of [-.14,.14])b.box('metal',mid+d-.02,mid+d+.02,1.08,2.1,-.31,-.21,0xaaa798);
+    }
     if(rak)for(let y=1.5;y<t;y+=1.5)b.face('plain',a,e,y,y+.04,-.14,0x171925);
   }
   streetSheet.sign(b,rak?'rakCeramics':'abuZaki',.1,w-.1,t+.12,L.h-.21,.26,rak?0x242631:0xebe9e0,far);

@@ -106,9 +106,17 @@ function ceramicFront(b,L,q,far,bays){
   for(const [a,e,key] of [[0,m,'bdoor'],[m,w,'sommur']]){
     streetSheet.sign(b,key,a+.09,e-.09,3.27,5.21,.36,0x171619,far);
     b.at(q.M);
-    if(!far&&key==='bdoor')for(const x of [a+1,a+3.6,a+6.2]){
-      b.face('plain',x,x+.9,1,2.65,-.13,0xb73d31);
-      for(const y of [1.48,1.6,2.33])b.face('plain',x+.1,x+.8,y,y+.045,-.14,0xffeadd);
+    if(!far&&key==='bdoor'){
+      for(const [x,n] of [[1.55,25],[3.03,40],[5.49,25],[7.36,40]])
+        streetSheet.print(b,'westShopup','offer'+n,x+.39,x-.39,1.33,2.61,-.16);
+      // Paired stone sample racks, clear of both entrances.
+      for(const x of [.65,8.48]){
+        b.box('metal',x-.51,x+.51,.03,.17,-2.12,-1.4,0x484647);
+        for(let j=0;j<4;j++){
+          const z=-2.1+j*.17;
+          b.box('stone',x-.43,x+.43,.17,.83+j*.14,z,z+.075,[0xbeb7a4,0x59575a,0xe9dfd0,0x817568][j]);
+        }
+      }
     }
   }
   for(const x of [1,w-2])for(const y of [6,9.1])jali(b,x+.5,y,y+1.65,1,0xa39889,far);

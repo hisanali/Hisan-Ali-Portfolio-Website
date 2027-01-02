@@ -46,7 +46,7 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
-  if ((x>-11 && x<9 && z>34 && z<39)|| (x>-238 && x<-222 && z>-39 && z<-33)) POSTS.splice(i,1);
+  if ((x>-155&&x<-152&&z>-23&&z<-20)|| (x>-11 && x<9 && z>34 && z<39)|| (x>-238 && x<-222 && z>-39 && z<-33)) POSTS.splice(i,1);
 }
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
@@ -98,3 +98,13 @@ for(const [id,{start,end,bays}] of Object.entries(arcades)){
   if(id==='3224')box(-1490,-1489.94,end-(end-start)/2,end,3.5);
 }
 box(-147,-109.6,-34.61,-34.41,2.26); // temporary site fence
+
+// Abu Zaki safety rails and tile sample stands outside Al Bdoor.
+for(let i=0;i<9;i++){
+  if(i===4)continue;
+  const x=-284.2-.7-i*1.26;
+  box(x-.36,x+.36,-39.66,-39.54,.67);
+}
+box(-171.64,-170.6,-10.85,-10.1,1.42);
+box(-163.84,-162.8,-11.38,-10.63,1.42);
+box(-284.11,-283.06,-43.28,-41.87,.88);

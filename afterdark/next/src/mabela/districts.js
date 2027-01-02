@@ -29,7 +29,11 @@ const span = L => L.box ||= [Math.min(...L.p.map(q => q[0])), Math.max(...L.p.ma
 /** white lines: [x, z, along x, z, length, width, how worn]; broken wherever another street crosses */
 { const cross = (w, x, z, dx, dz, m) => WAYS.some(o => o !== w && Math.abs(o.p[0][0] - x) < 900 && o.p.some((p, i) => { if (!i) return 0; const a = o.p[i - 1], l = hyp(p[0] - a[0], p[1] - a[1]) || 1; return Math.abs((p[0] - a[0]) / l * dx + (p[1] - a[1]) / l * dz) < .9 && toSeg(x, z, a, p)[0] < o.w + m; }));
   for (const w of WAYS) { if (w.k !== 't' && w.k !== 'r' && w.w < 3.6) continue; const big = w.k === 't' || w.w >= 5.4, lines = big ? [[0, 3, 9], [-w.w + .35, 0, 3], [w.w - .35, 0, 3]] : [[0, 1.6, 7.5]]; let s0 = 0; const r = rng(w.id * 31 + 5), faint = r() < .55; if (!big && faint) continue;
-    for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < .2) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (const [o, dash, step] of lines) { const len = dash || step; for (let s = dash ? (step - s0 % step) % step : 0; s < l - .3; s += step) { const m = Math.min(l, s + len), c = (s + m) / 2, x = a[0] + dx * c - dz * o, z = a[1] + dz * c + dx * o; if (x < -1640 || x > 1500 || z < -345 || z > (x < -556 ? 1250 : x < -260 ? 498 : 345) || cross(w, x, z, dx, dz, dash ? 1 : 1.5) || hyp(x - RING.x, z - RING.z) < 24) continue; if (o && near(x - dz * Math.sign(o) * .9, z + dx * Math.sign(o) * .9).d < -.05) continue; cell(x, z).paint.push([x, z, dx, dz, m - s, big ? .13 : .1, r.r(.62, .95) * (big ? 1 : .8)]); } } s0 += l; } } }
+    for (let i = 1; i < w.p.length; i++) { const [a, b] = [w.p[i - 1], w.p[i]], l = hyp(b[0] - a[0], b[1] - a[1]); if (l < .2) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (const [o, dash, step] of lines) { const len = dash || step; for (let s = dash ? (step - s0 % step) % step : 0; s < l - .3; s += step) { const m = Math.min(l, s + len), c = (s + m) / 2, x = a[0] + dx * c - dz * o, z = a[1] + dz * c + dx * o; if (x < -1640 || x > 1500 || z < -345 || z > (x < -556 ? 1250 : x < -260 ? 498 : 345) || cross(w, x, z, dx, dz, dash ? 1 : 1.5) || hyp(x - RING.x, z - RING.z) < 24) continue; if (o && near(x - dz * Math.sign(o) * .9, z + dx * Math.sign(o) * .9).d < -.05) continue; const intensity=r.r(.62,.95)*(big?1:.8);
+      // Worn centre marks and no solid shoulder stripes past Arkan and Abu Zaki.
+      const shops=x<-145&&x>-321&&Math.abs(z-(-24.3+.025*x))<6.4&&Math.abs(dx)>.98;
+      if(shops&&(o||Math.abs(x+292.5)<3.2))continue;
+      cell(x,z).paint.push([x,z,dx,dz,m-s,big?.13:.1,shops?intensity*.65:intensity]); } } s0 += l; } } }
 /** speed humps where homes line the street, and give-way bars at the main road */
 import { within } from './ground.js';
 import { byId } from './plan.js';
@@ -88,6 +92,10 @@ function* detail(W, c, tier, g) {
   if (c.trees.length) g.add(palmMesh(c.trees, W.m, tier)); yield;
   for (const Y of c.yards) { yard(b, Y); b.at(null); b.edge = null; yield; }
   if(c.plots.some(l=>l.id===3213)){ b.at(null); roadParking(b); shadesAndSign(b); }
+  if(c.plots.some(l=>l.id===34)){
+    b.at(null);
+    for(let i=0;i<8;i++)ribbon(b,'paint',-149.7-i*2.77,-18.55+i*.16,.066,.998,4.7,.065,.048,0xe2dcd0);
+  }
   if(c.plots.some(l=>l.id===3273)){b.at(null);arkanLot(b);}
   if(c.plots.some(l=>l.id===3224)){b.at(null);truckCourt(b);}
   if(c.plots.some(l=>l.id===3058)){b.at(null);container(b);}
