@@ -108,3 +108,11 @@ for (const [x,z,yaw,types] of [
 if(survey5)for(const i of [0,1,3,4,5,8]){
   YARDCARS.push([1449.43+i*2.86,2558.36-i*.05,Math.PI+.02,i===4?'suv':'sedan',[WHT,SIL,INK,WHT,STEEL,SIL][i%6]]);
 }
+
+// June 2024 dealership forecourts. Leave the service lanes and pedestrian starts open.
+if(survey5){
+  for(const [i,z] of [1013,1016,1019,1025,1028,1031].entries())
+    YARDCARS.push([1530.6+.055*(z-1010),z,-Math.PI/2-.055,i===1||i===4?'suv':'sedan',[WHT,INK,SIL,WHT,STEEL,WHT][i]]);
+  for(const [i,x] of [1451,1454,1464,1467,1471,1477,1480].entries())
+    YARDCARS.push([x,1110-(x-1460)*.052,Math.PI+.052,i===2?'suv':'sedan',[SIL,WHT,WHT,SIL,INK,WHT,STEEL][i]]);
+}

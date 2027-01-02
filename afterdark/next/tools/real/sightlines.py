@@ -89,6 +89,14 @@ if d['places'][306][2] != 'Saud Bahwan Automotive' or d['buildings'][71][1][9] !
     raise ValueError('Recheck Toyota frontage against the new extract')
 if 306 not in reviewed:
     d['labels'].append([306, 71, 9])
+# June 2024 Honda Service & Parts, 23.658379, 58.1089816.
+# These two starts use collision-tested road samples near the panoramas.
+if d['buildings'][595][1][1] != [1460, 1100.2] or 'هوندا' not in d['places'][41][2]:
+    raise ValueError('Recheck Honda against the new extract')
+if 41 not in reviewed:
+    d['labels'].append([41, 595, 1])
+d['entries'][41] = [1476, 1122.8, 1.5526]
+d['entries'][306] = [1548.1, 1027.2, 3.1299]
 d['aims'] = aims
 d['obstructed'] = blocked
 path.write_text(json.dumps(d, separators=(',', ':'), ensure_ascii=False))

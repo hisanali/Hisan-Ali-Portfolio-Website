@@ -59,7 +59,7 @@ test('street review covers each candidate and fits the sign texture',async()=>{
       slots++;
     }
   }
-  assert.ok(slots>0&&slots<=128);
+  assert.ok(slots>0&&slots+1<=128);
 });
 test('entrances avoid enclosed edges across the radius',()=>{
   assert.equal(d.buildings.length,d.elevations.length);

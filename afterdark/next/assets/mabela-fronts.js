@@ -7,6 +7,10 @@ const row=(date,height,style,signs,note='')=>({date,height,style,signs,note});
 const hidden=(date,note)=>({date,note,signs:[]});
 const missing=()=>hidden(null,'No Street View panorama at this approach');
 export const field={
+  41:row(jun,6.5,'honda',[
+    ['HONDA','','c9cbcb','ab242b'],
+    ['SERVICE & PARTS','خدمة وقطع الغيار','edeae1','202029']
+  ],'Service depot, return fascia, freestanding pylon and white canopy. Kapsen across the side drive.'),
   306:row(jun,8.4,'toyota',[
     ['TOYOTA','سعود بهوان للسيارات','d9d8d3','a72c32'],
     ['Service','الخدمة','d9d8d3','343434']

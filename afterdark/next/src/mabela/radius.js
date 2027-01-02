@@ -14,12 +14,14 @@ function street(b,[w,[x,z],[X,Z],k]){
   b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
   const y=.023+w*.002;
   b.flat('road',-w*.45,l+w*.45,-w,w,y,k==='track'?0xd5b28c:0xf7f5ed);
-  if(w<4)return;
+  // Unstriped road past the Honda service frontage.
+  if(w<4||((z+Z)/2>1116&&(z+Z)/2<1133&&(x+X)/2>1400&&(x+X)/2<1512))return;
   for(const d of [-w+.28,w-.28])b.flat('paint',0,l,d-.06,d+.06,y+.009,0xe4d8ae);
   for(let j=1;j<l-1;j+=9)b.flat('paint',j,Math.min(l,j+3),-.055,.055,y+.01,0xece6d5);
 }
 
 // The lettering is newly typeset. Public listings give names, not logo artwork.
+let tyreUV;
 const observed=new Map();
 function lettering(world){
   const c=document.createElement('canvas'),g=c.getContext('2d');
@@ -53,6 +55,12 @@ function lettering(world){
       sides.set(edge,list);
     }
   }
+  // A separate board for the tyre shop beside Honda, without a listing pin.
+  const x=slot%4*512,y=Math.floor(slot/4)*64;
+  g.fillStyle='#eda632';g.fillRect(x,y,512,64);
+  g.fillStyle='#232734';g.font='italic bold 41px Arial';
+  g.fillText('KAPSEN',x+142,y+32);g.fillText('كابسن',x+371,y+32);
+  tyreUV=[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/c.width,1-v/c.height]);
   const map=new THREE.CanvasTexture(c);
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   world.m.surveySign=new THREE.MeshStandardMaterial({map,roughness:.73});
@@ -82,14 +90,66 @@ function dealership(b,l,h,i,signs){
     b.cyl('metal',x,.12,-2.25,.043,.043,3.8,8,0x999998);
     b.face('wall',x,x+.65,.65,3.91,-2.26,0xbc2631);
   }
-  b.flat('pave',0,l,-9,0,.096,0xbeb2a0);
-  for(let x=.1;x<l-.49;x+=.5)b.box('wall',x,x+.5,.1,.24,-9,-8.74,x%1<.5?0xf1eee4:0x373737);
-  for(const x of [1.2,6,l-6,l-1.2]){
-    b.cyl('wall',x,.1,-8.12,.31,.39,.57,12,0xe6e0ce);
+  b.flat('pave',-9,l+13,-10,0,.038,0xbeb2a0);
+  for(const x of [l+3,l+11])b.cyl('metal',x,.04,-6,.055,.055,3.6,8,0x92252a);
+  b.box('metal',l+2.8,l+11.2,2.5,4,-6.1,-5.9,0x952a2c);
+  b.face('surveySign',l+3,l+11,2.55,3.95,-6.12,0xffffff,signs[1].uv);
+  b.box('metal',-8,-5.7,.04,6.4,-6.3,-5.8,0xc7c8c7);
+  b.face('surveySign',-7.99,-5.71,5.4,6.02,-6.32,0xffffff,signs[1].uv);
+  for(let x=.1;x<l-.49;x+=.5)b.box('wall',x,x+.5,.038,.24,-9,-8.74,x%1<.5?0xf1eee4:0x373737);
+  for(const x of [.8,9.6,l-9.6,l-.8]){
+    b.cyl('wall',x,.038,-8.12,.31,.39,.632,12,0xe6e0ce);
     b.cyl('wall',x,.67,-8.12,.34,.34,.025,12,0x543b26);
     b.cyl('wall',x,.66,-8.12,.055,.04,.58,8,0x685037);
     for(let j=0;j<6;j++)b.geo('wall',new THREE.DodecahedronGeometry(.36),j%2?0x576d33:0x748343,
       place(x+.21*Math.cos(j),1.24+.09*Math.sin(j*4),-8.12+.21*Math.sin(j)));
+  }
+}
+function serviceCentre(b,l,i,signs){
+  const [parts,brand]=signs;
+  b.face('wall',0,l,.05,6.5,-.03,0xeeeade);
+  b.box('metal',0,l,4.46,6.51,-.42,0,0xc9cbcb);
+  b.face('metal',0,l,4.48,4.58,-.44,0xb0292e);
+  for(let x=.3;x<l;x+=1.5)b.face('metal',x,x+.02,4.62,6.5,-.43,0x898e90);
+  b.face('surveySign',1,9,4.82,6.18,-.45,0xffffff,brand.uv);
+  if(i===2){
+    for(let x=11;x<l-5;x+=7)shutter(b,x,x+4.8,3.86);
+    return;
+  }
+  for(let y=4.66;y<6.4;y+=.14)b.face('metal',10,15,y,y+.055,-.46,0x6e7173);
+  b.face('surveySign',11,20,2.63,4.13,-.14,0xffffff,parts.uv);
+  shutter(b,1,5.7,3.9);
+  b.flat('pave',-27,l,-17,0,.038,0xc8bbab);
+  b.box('metal',.25,6.5,3.7,3.83,-5.8,0,0xf6f4e9);
+  for(const x of [.37,6.36])b.cyl('metal',x,.04,-5.6,.075,.075,3.7,10,0xece9db);
+  b.box('wall',-27,-3,.02,2.56,-.26,0,0xf1ecdf);
+  b.cyl('wall',-20,.04,-2,.15,.095,2.7,10,0x64442b);
+  for(let k=0;k<18;k++){
+    const r=1.25*Math.sin(k*1.9);
+    b.geo('wall',new THREE.DodecahedronGeometry(.84,1),[0x657539,0x46582d,0x78873c][k%3],
+      place(-20+r*Math.cos(k),2.68+.85*Math.cos(k*1.9),-2+r*Math.sin(k)));
+  }
+  for(const x of [-23,-15,-7,1,9]){
+    b.cyl('metal',x,.04,-13,.085,.085,1.04,10,0x292623);
+    for(const y of [.25,.72])b.cyl('metal',x,y,-13,.088,.088,.2,10,0xe3ac42);
+  }
+  b.box('wall',-26,-23,.03,.4,-10,-8.9,0x383832);
+  b.box('metal',-25.7,-23.3,.4,6.7,-9.85,-9.3,0xb7bbbe);
+  b.face('surveySign',-25.68,-23.32,5.4,6.05,-9.86,0xffffff,brand.uv);
+}
+function tyres(b,l){
+  b.face('wall',0,l,.05,5.5,-.03,0xece7da);
+  b.box('wall',0,l,3.7,5.5,-.46,0,0xeda632);
+  b.face('surveySign',.2,l-.2,3.86,5.34,-.48,0xffffff,tyreUV);
+  b.flat('pave',0,l,-7,0,.039,0xb9af9e);
+  for(let x=.42;x<l-4;x+=5){
+    b.face('wall',x,x+4.55,.08,3.7,-.12,0x272729);
+    b.face('metal',x,x+.32,.06,3.7,-.18,0xeba932);
+  }
+  for(let j=0;j<10;j++)for(let k=0;k<3+j%4;k++){
+    const u=j<6?1+j*.82:l-1-(j-6)*.84;
+    b.cyl('wall',u,.04+k*.225,-1.5,.37,.37,.217,16,j>6?0x44678d:0x252629);
+    b.cyl('wall',u,.255+k*.225,-1.5,.19,.19,.004,16,0x131419);
   }
 }
 function shutter(b,a,e,h){
@@ -204,7 +264,7 @@ function block(b,[h,p,kind,seed,sides]){
     if(l<.02)continue;
     b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
     b.face('wall',0,l,-.05,h,0,color);
-    if(l<2.3||h<3)continue;
+    if(l<2.3||(h<3&&seed!==22211))continue;
     b.face('wall',0,l,h-.25,h,-.035,0xbda98e);
     b.face('wall',0,l,0,.36,-.022,0xa89985);
     const front=sides?.get(i),pin=observed.get(seed+':'+i);
@@ -237,7 +297,25 @@ function block(b,[h,p,kind,seed,sides]){
       for(let u=.48;u<4.55;u+=.24)b.face('metal',u,u+.04,.12,1.86,-.67,0xc49c50);
       for(let y=.18;y<1.9;y+=.73)b.face('metal',.4,4.56,y,y+.045,-.68,0xd7b969);
     }
-    if(blocked.includes(i))continue;
+    if(blocked.includes(i)&&!(seed===441&&i===4))continue;
+    if(seed===22211||seed===22110){
+      b.face('wall',0,l,.02,h,-.08,0xece9dd);
+      b.box('wall',0,l,h-.15,h,-.17,0,0xf2efe6);
+      if(seed===22110&&i===0)b.face('wall',1,2.1,1,2.2,-.12,0x454541);
+      continue;
+    }
+    if(seed===441&&i===4){
+      b.face('wall',0,l,.05,5.5,-.03,0xeeeade);
+      b.box('wall',0,10,3.7,5.5,-.46,0,0xeda632);
+      b.face('surveySign',.2,9.8,3.86,5.34,-.48,0xffffff,tyreUV);
+      continue;
+    }
+    if(seed===441&&i===3){tyres(b,l);continue}
+    const honda=sides?.get(1);
+    if(honda?.[0].style==='honda'&&(i===1||i===2)){
+      serviceCentre(b,l,i,honda);
+      continue;
+    }
     const dealer=sides?.get(9);
     if(dealer?.[0].style==='toyota'&&i>=7){
       dealership(b,l,h,i,dealer);
@@ -347,7 +425,7 @@ export class SurveyStream{
     survey5.buildings.forEach((lot,i)=>{
       const [h,p]=lot;
       const area=Math.abs(p.reduce((v,[x,z],j)=>{const [a,b]=p[(j+1)%p.length];return v+x*b-z*a;},0))/2;
-      lot[0]=h>1?Math.min(h,100):({2783:8.4,115:4.6,546:5.7})[i]||survey5.elevations[i][0]||(area<90?4.1:area>780?8.6:7.55);
+      lot[0]=i===441?5.5:i===22211?2.56:i===22110?3.4:h>1?Math.min(h,100):({2783:8.4,115:4.6,546:5.7})[i]||survey5.elevations[i][0]||(area<90?4.1:area>780?8.6:7.55);
       lot[3]=i;
       tile(...p[0]).lots.push(lot);
     });
