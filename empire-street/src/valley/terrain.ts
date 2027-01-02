@@ -6,6 +6,7 @@ import { Lots } from './lots';
 import { BOUNDS, COAST, PADS, SEA_LEVEL, railAt, railY } from './plan';
 import { KERB, Network, riverAt, type Hit } from './network';
 import type { Paving } from './paving';
+import { garageFloor } from './garage-plan';
 import { DECKS, POND, deckAt, deckY, pondAt } from './parkland';
 
 export const GRID = 3;
@@ -182,6 +183,8 @@ export class Terrain {
   /** Where feet and wheels rest, on whatever is there: carriageway, pavement, deck, verge or open ground. */
   ground(x: number, z: number, hit: Hit | undefined = this.net.query(x, z)) {
     if (hit && hit.d <= 0) return hit.y;
+    const storey = garageFloor(x, z);
+    if (storey !== undefined) return storey;
     const lot = this.lots.height(x, z);
     if (lot !== undefined) return lot;
     const deck = deckAt(x, z);

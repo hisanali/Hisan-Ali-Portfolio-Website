@@ -7,6 +7,7 @@ import { COAST_DECKS } from './coast';
 import { RAIL_DECKS } from './rails';
 import { UPLAND_DECKS } from './upland';
 import { PORT_DECKS } from './wharf';
+import { G } from './garage-plan';
 
 export { deckY, type Deck };
 
@@ -50,6 +51,8 @@ export const DECKS: Deck[] = [
   // The bandstand's floor. Its shape is round, so only `hw` counts.
   deck('bandstand', 'stage', -9, -56, 0, 3.0, 3.0, { from: [-9, -56], lift: 0.62 }),
   ...COAST_DECKS, ...UPLAND_DECKS, ...RAIL_DECKS, ...PORT_DECKS,
+  // The airport car park and the tarmac in front of it.
+  deck('garage', 'platform', (G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2 + 3, 0, (G.x1 - G.x0) / 2 + 0.3, (G.z1 - G.z0) / 2 + 3.3, { y: G.street }),
 ];
 /** Every deck by the 8 metre squares it touches, so that a look-up reads only the few nearby. */
 const near = new Map<number, Deck[]>(), CELL = 8, GROW = 3, cell = (i: number, j: number) => (i + 200) * 1000 + j + 200;
