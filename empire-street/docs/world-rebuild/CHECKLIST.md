@@ -832,3 +832,6 @@ Asked for: "THE TRAIN SMOKE NEED TO BE REALISTIC, AND PLAYER NEED MORE HOUSES, H
 - [x] `valley visits` walks in and out of every one, sits down, lets the door shut, and follows the lens in a sample of them.
 - [ ] Neighbours' upstairs rooms are not open.
 - [ ] Not tried on a real phone or iPad.
+- [x] Fixed on the way: a front step beside a footpath was too high to walk over (found by `valley walk`).
+- [x] `test:people` counted people off the side of the picture, whom the game leaves still on purpose; it now counts those in it.
+- Known and the same in 0.77: 6 of 284 front doors have no way to them for the residents (`valley life`).
