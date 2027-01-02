@@ -32,7 +32,12 @@ export class Elbow {
   /** Moves `at` a step aside where it has to, and hands back the pose to draw there. */
   step(at: At, ry: number, look: object, pose: Pose): Pose {
     // A child goes wherever the hand it holds goes.
-    if (pose.link === 1 && this.led) { const l = this.led; this.shift(at, l.ox, l.oz); this.note(look, at, ry, pose, l.ox, l.oz, true).led = l; return l.stepped > 0.15 && !pose.stride ? { ...pose, stride: 0.4 } : pose; }
+    if (pose.link === 1 && this.led) {
+      // Just taken: from where they were themselves, in a step or two, and not at a bound.
+      const l = this.led, was = this.bodies.get(look); let x = l.ox, z = l.oz;
+      if (was && was.seen >= this.frame - 1 && Math.hypot(at.x - was.bx, at.z - was.bz) < 1.2) { const dx = x - was.ox, dz = z - was.oz, d = Math.hypot(dx, dz), most = 2 * this.dt; if (d > most) { x = was.ox + dx * most / d; z = was.oz + dz * most / d; } }
+      this.shift(at, x, z); this.note(look, at, ry, pose, x, z, true).led = l;
+      return l.stepped > 0.15 && !pose.stride ? { ...pose, stride: 0.4 } : pose; }
     const seated = !!(pose.sitting || pose.groundSit), aboard = !!(pose.carSeat || pose.riding || pose.passenger || pose.pedal !== undefined || pose.water || pose.lying);
     if (aboard) return pose;
     // Hands on something in its own place: these do not move.
@@ -82,7 +87,7 @@ export class Elbow {
     if (!fresh) { const dx = gx - ox, dz = gz - oz, d = Math.hypot(dx, dz), back = Math.hypot(gx, gz) < Math.hypot(ox, oz), most = (fixed ? 2 : back ? 0.45 : walking ? 1.15 : 0.7) * this.dt, k = d > most ? most / d : 1; nx = ox + dx * k; nz = oz + dz * k; if (d < 0.015) { nx = ox; nz = oz; } }
     if (seated || this.steady) nx = nz = 0;
     const gone = Math.hypot(nx - ox, nz - oz) / Math.max(0.001, this.dt), moved = fresh ? 0 : gone;
-    this.shift(at, nx, nz); b = this.note(look, at, ry, pose, nx, nz, fixed, seated); b.walking = walking; b.stepped += (moved - b.stepped) * 0.25;
+    this.shift(at, nx, nz); b = this.note(look, at, ry, pose, nx, nz, fixed, seated); b.led = undefined; b.walking = walking; b.stepped += (moved - b.stepped) * 0.25;
     b.guest = this.steady; if (pose.link === -1) this.led = b;
     // The feet go with it: a shuffle, and not a slide.
     if (!walking && b.stepped > 0.12) return { ...pose, stride: Math.min(0.5, b.stepped), phase: pose.phase + this.frame * this.dt * 5 };
