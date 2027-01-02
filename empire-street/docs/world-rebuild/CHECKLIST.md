@@ -835,3 +835,5 @@ Asked for: "THE TRAIN SMOKE NEED TO BE REALISTIC, AND PLAYER NEED MORE HOUSES, H
 - [x] Fixed on the way: a front step beside a footpath was too high to walk over (found by `valley walk`).
 - [x] `test:people` counted people off the side of the picture, whom the game leaves still on purpose; it now counts those in it.
 - Known and the same in 0.77: 6 of 284 front doors have no way to them for the residents (`valley life`).
+
+- [x] **0.78 live.** Merged to `main` as `ac49ed5d0`, Cloudflare production run `53267412018` succeeded, and all 45 files on hisanali.com match the tested build. Houses were entered on the live site by day and night.
