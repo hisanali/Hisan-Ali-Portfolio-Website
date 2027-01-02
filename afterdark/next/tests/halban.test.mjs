@@ -284,3 +284,21 @@ test('warehouse paving, shop fronts and roundabout follow the mapped layout',asy
   const [a,b]=collide(x+r-1,z,1);
   assert.ok(Math.hypot(a-x,b-z)>=r+.99);
 });
+
+test('western compounds stay distinct and Road 14 has buildings on both sides',async()=>{
+  const {PLOTS,residentialYards}=await import('../src/mabela/plan.js');
+  const {within}=await import('../src/mabela/ground.js');
+  assert.equal(new Set(PLOTS.map(l=>l.id)).size,PLOTS.length);
+  assert.ok(residentialYards.length>=250);
+  for(const {L,sides} of residentialYards){
+    assert.equal(L.kind,'twin');
+    const front=sides.filter(s=>s.front);
+    assert.equal(front.length,1);
+    const [{gate,door,len}]=front;
+    assert.ok(gate[0]>0&&gate[1]<door[0]&&door[1]<len);
+    assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
+  }
+  for(const [x,z] of [[-1440,700],[-1590,780],[-866,303]]){
+    assert.ok(PLOTS.some(l=>within(l.p,x,z)),`missing building ${x},${z}`);
+  }
+});

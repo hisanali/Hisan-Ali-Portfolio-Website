@@ -372,3 +372,7 @@ The destination is Bella's [warehouse QR](https://maps.app.goo.gl/23SaCvmAFXHbcG
 ### Alternate warehouse drives
 
 The delivery picker restarts the drive. The via parameter supports main, west, central, industrial, rear and back. Check both departure points and the Way 7749 junction. OSRM lines use intermediate waypoints, with coincident alternatives collapsed. Overture road and building geometries are clipped to the playable area, with 18 existing distant proxies promoted near Way 7749. Widths, heights and speed bump profiles are estimates. OSM way 271062225 is tagged asphalt. Traffic calming nodes 8644525869–72 are on the western approach and its side road, outside the original Al Emaar drive.
+
+### Housing and warehouse coverage
+
+The expanded Overture 2026-12-16 building survey covers 58.083–58.106 E and 23.630–23.653 N. The game retains 149 additional mapped footprints and 178 estimated roof extents from visual comparison with Esri World Imagery. No imagery tiles are bundled. The western residential pass substitutes 198 structures for 159 formerly merged or misclassified parcels. Individual divisions, gate positions, floors and exterior design are estimates. Compare both directions along Road 14, the Way 7749 turn, Al Emaar approaches and the diagonal western road. Keep open ground where no evidence supports another structure.

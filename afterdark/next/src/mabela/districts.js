@@ -5,7 +5,7 @@ import { rng } from '../build-rng.js';
 import { D, lay } from '../decals.js';
 import { palmMesh } from '../props.js';
 import { farTrees } from '../trees.js';
-import { PLOTS, YARDS, MOSQUE, masjid } from './plan.js';
+import { PLOTS, YARDS, residentialYards, MOSQUE, masjid } from './plan.js';
 import { promoted, oldRoad } from './safa-plan.js';
 import { FAR, FARROADS } from './data.js';
 import { EMAAR, mappedBumps, WAYS, HALF, toSeg, near, pairs } from './ground.js';
@@ -20,7 +20,7 @@ import { hotel, hotelFar, hotelWash, HOTEL_GLOW, KITCHEN_GLOW } from './special.
 
 const CELL = 75, PI = Math.PI, hyp = Math.hypot, cells = new Map();
 const cell = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i + ',' + j; let c = cells.get(k); if (!c) cells.set(k, c = { k, x: (i + .5) * CELL, z: (j + .5) * CELL, plots: [], yards: [], posts: [], trees: [], skips: [], heaps: [], paint: [] }); return c; };
-for (const L of PLOTS) if (L.kind !== 'bella') cell(L.x, L.z).plots.push(L); for (const Y of YARDS) cell(Y.L.x, Y.L.z).yards.push(Y);
+for (const L of PLOTS) if (L.kind !== 'bella') cell(L.x, L.z).plots.push(L); for (const Y of [...YARDS,...residentialYards]) cell(Y.L.x, Y.L.z).yards.push(Y);
 for (const p of POSTS) cell(p[0], p[1]).posts.push(p); for (const t of TREES) cell(t[0], t[1]).trees.push(t); for (const s of SKIPS) cell(s[0], s[1]).skips.push(s); for (const h of HEAPS) cell(h[0], h[1]).heaps.push(h);
 const span = L => L.box ||= [Math.min(...L.p.map(q => q[0])), Math.max(...L.p.map(q => q[0])), Math.min(...L.p.map(q => q[1])), Math.max(...L.p.map(q => q[1]))];
 
@@ -31,6 +31,7 @@ const span = L => L.box ||= [Math.min(...L.p.map(q => q[0])), Math.max(...L.p.ma
 /** speed humps where homes line the street, and give-way bars at the main road */
 import { within } from './ground.js';
 import { byId } from './plan.js';
+import { infill } from './housing.js';
 import { deliveryLots, deliveryRoute } from './warehouse-data.js';
 // No mapped traffic calming on the surveyed driving line. Suppress procedural bumps here.
 import { drives } from './drives.js';
@@ -92,7 +93,8 @@ const TONES = [0xe9e0cf, 0xf1ece2, 0xdccfb8, 0xe4d6bd, 0xcfc3b0, 0xf4f1ea, 0xd9c
 /** the real town beyond the block: true outlines as boxes, walls round the homes, streets, and low hills in the haze to the south */
 export function* land(W) {
   const S = W.town, b = new Build(), r = rng(5); let n = 0;
-  for (const [x, z, l, w, deg, fill] of FAR) { if ((x> -560&&x< -260&&z>338&&z<498)||(x< -755&&z> -175&&z<1150)||promoted(x,z)||deliveryLots.some(([id])=>within(byId.get(id).p,x,z))) continue; const A = l * w, big = A > 700, home = A > 110 && A < 620, h = big ? (l > 45 ? r.r(7, 10) : r.r(9, 22)) * (A > 1300 && x < -400 && z > 300 ? .55 : 1) : home ? (r() < .82 ? r.r(7.4, 9.2) : 4.4) : A < 60 ? r.r(2.8, 3.6) : r.r(4, 8), c = big && r() < .4 ? 0xb9c0c2 : TONES[r() * 8 | 0], d = hyp(x, z), M = place(x, 0, z, -deg * PI / 180), L = l / 2, V = w / 2 * (fill < .8 ? .85 : 1); b.at(M); b.box('wall', -L, L, 0, h, -V, V, c, 'b'); if (home && h > 5) { b.box('wall', -L * .35, L * .3, h, h + 2.3, -V * .4, V * .45, c, 'b'); if (d < 900 && r() < .6) { const y = 1.9, p = L + r.r(2, 4), q = V + r.r(2.5, 5); for (const [x0, x1, z0, z1] of [[-p, p, -q - .1, -q + .1], [-p, p, q - .1, q + .1], [-p - .1, -p + .1, -q, q], [p - .1, p + .1, -q, q]]) b.box('wall', x0, x1, 0, y, z0, z1, c, 'b'); } }
+  const promotedLots=[...deliveryLots,...infill].map(([id])=>byId.get(id));
+  for (const [x, z, l, w, deg, fill] of FAR) { if ((x> -560&&x< -260&&z>338&&z<498)||(x< -755&&z> -175&&z<1150)||promoted(x,z)||promotedLots.some(L=>Math.abs(L.x-x)<L.r&&Math.abs(L.z-z)<L.r&&within(L.p,x,z))) continue; const A = l * w, big = A > 700, home = A > 110 && A < 620, h = big ? (l > 45 ? r.r(7, 10) : r.r(9, 22)) * (A > 1300 && x < -400 && z > 300 ? .55 : 1) : home ? (r() < .82 ? r.r(7.4, 9.2) : 4.4) : A < 60 ? r.r(2.8, 3.6) : r.r(4, 8), c = big && r() < .4 ? 0xb9c0c2 : TONES[r() * 8 | 0], d = hyp(x, z), M = place(x, 0, z, -deg * PI / 180), L = l / 2, V = w / 2 * (fill < .8 ? .85 : 1); b.at(M); b.box('wall', -L, L, 0, h, -V, V, c, 'b'); if (home && h > 5) { b.box('wall', -L * .35, L * .3, h, h + 2.3, -V * .4, V * .45, c, 'b'); if (d < 900 && r() < .6) { const y = 1.9, p = L + r.r(2, 4), q = V + r.r(2.5, 5); for (const [x0, x1, z0, z1] of [[-p, p, -q - .1, -q + .1], [-p, p, q - .1, q + .1], [-p - .1, -p + .1, -q, q], [p - .1, p + .1, -q, q]]) b.box('wall', x0, x1, 0, y, z0, z1, c, 'b'); } }
     if (d < 760 && h > 3.8) { const F = Math.min(6, Math.floor(h / 3.6)); for (const [q, len] of [[0, L], [1, V], [2, L], [3, V]]) { b.at(M.clone().multiply(place(0, 0, 0, q * PI / 2))); const m = Math.min(9, Math.floor(len * 2 / 3.7)), o = q % 2 ? L : V; for (let f = 0; f < F; f++) for (let i = 0; i < m; i++) if (r() < .72) { const u = (i + .5) / m * len * 2 - len, y = 1.1 + f * 3.6; b.pane(u - .6, u + .6, y, y + 1.4, -o - .03, r() < .25 ? 1 : 0, r() * 64 | 0); } } } if (++n % 120 === 0) yield; }
   b.at(null); for (const [k, f] of [...FARROADS.filter(w=>!oldRoad(w)&&!(w[1][0]<-755&&w[1][1]>-175&&w[1][1]<1150)&&!(w[0]==="t"&&w[1][0]<=-317&&w[1][1]>430&&w[1][1]<460)), ...BEYOND()]) { const p = pairs(f), w = HALF[k] || 3; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], l = hyp(c[0] - a[0], c[1] - a[1]); if (l > .3) ribbon(b, 'road', (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (c[0] - a[0]) / l, (c[1] - a[1]) / l, l + w * .5, w * 2, .02 + (k === 't' ? .012 : 0), 0xffffff); } } yield;
   b.done(S, W.m, { cell: 640, cast: false }); yield; W.farTrees = farTrees(TREES); S.add(W.farTrees); yield;
