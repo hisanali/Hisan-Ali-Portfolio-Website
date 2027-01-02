@@ -46,6 +46,8 @@ for(const [,p] of [...d.ways,...d.roads])for(let i=1;i<p.length;i++){
     grid.get(k).push([x,z,yaw]);
   }
 }
+// Reuse collision-tested car and player positions for the sightline pass.
+if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify([...grid.values()].flat()));
 const nearStart=([,p])=>{
   const x=p.reduce((v,q)=>v+q[0]/p.length,0),z=p.reduce((v,q)=>v+q[1]/p.length,0);
   const k=at(x,z);

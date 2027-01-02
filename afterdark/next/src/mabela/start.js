@@ -20,7 +20,8 @@ function arrive(){
   if(approach){
     const p=(data.buildings[plot]||data.core[Number(plot)-data.buildings.length])[1];
     const mid=k=>p.reduce((s,q)=>s+q[k]/p.length,0);
-    return [x,z,Math.atan2(mid(0)-x,mid(1)-z)];
+    const [u,v]=data.aims?.[plot]||[mid(0),mid(1)];
+    return [x,z,Math.atan2(u-x,v-z)];
   }
   let [u,v]=data.places[id];
   const label=data.labels.find(([pin])=>pin===id);

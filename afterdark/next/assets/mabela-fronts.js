@@ -7,6 +7,10 @@ const row=(date,height,style,signs,note='')=>({date,height,style,signs,note});
 const hidden=(date,note)=>({date,note,signs:[]});
 const missing=()=>hidden(null,'No Street View panorama at this approach');
 export const field={
+  306:row(jun,8.4,'toyota',[
+    ['TOYOTA','سعود بهوان للسيارات','d9d8d3','a72c32'],
+    ['Service','الخدمة','d9d8d3','343434']
+  ],'Silver panels and red flags. Service bay on the recessed right wing.'),
   197:hidden(jul,'Blue glazing across the street. Pin falls behind another building'),
   516:row(jul,4.6,'shutter',[['DEXOL','ديكسول','183c80','eeeeef','AUTOMATIC TRANSMISSION SPECIALISTS']]),
   205:hidden(jul,'Corrugated fence and upper vents on this side'),

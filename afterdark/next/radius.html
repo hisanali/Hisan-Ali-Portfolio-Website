@@ -17,7 +17,7 @@ main{position:relative;overflow:hidden;background:#e4dbc7;color:#153839}canvas{w
 <meta property="og:url" content="https://hisanali.com/afterdark/next/radius">
 <meta property="og:image" content="https://hisanali.com/afterdark/oman/mabela.webp">
 </HEAD>
-<aside><header>DARB OMAN  /  LOCAL PREVIEW</header><h1>Al Ma’bela · 5 km</h1>
+<aside><header>DARB OMAN  /  MABELAH MAP</header><h1>Al Ma’bela · 5 km</h1>
 <input aria-label="Find a place" id="search" type="search" placeholder="Find a shop, school or landmark">
 <small id="count">Loading survey…</small><section id="list"></section>
 <footer>Zoom in and tap any building. Façades are estimated. Listings may be outdated. Street View opens the nearest available panorama.<br>© OpenStreetMap contributors · Overture Maps · <a href="CREDITS.txt">Credits</a></footer></aside>
@@ -26,7 +26,7 @@ main{position:relative;overflow:hidden;background:#e4dbc7;color:#153839}canvas{w
 <script type="module">
 import {field} from './assets/mabela-fronts.js';
 const $=id=>document.getElementById(id),c=document.querySelector('canvas'),g=c.getContext('2d');
-const {buildings,roads,ways,places,entries,core,labels,access}=await (await fetch('assets/mabela-5km.json')).json();
+const {buildings,roads,ways,places,entries,core,labels,access,aims,obstructed}=await (await fetch('assets/mabela-5km.json')).json();
 const u=Math.sin(21.35*Math.PI/180),v=Math.cos(21.35*Math.PI/180);
 const rotate=([x,z])=>[u*x+v*z,-v*x+u*z];
 const shapes=rows=>rows.map(([k,p])=>{
@@ -56,7 +56,10 @@ function draw(){
  }
 }
 function choose(p,focus=true){
- selected=p;$('selected').textContent=p.name;$('play').href='mabela.html?radius=5'+(p.plot!=null?'&plot='+p.plot:p.id<0?'':'&pin='+p.id);
+ selected=p;
+ const hidden=obstructed?.access.includes(p.plot)||obstructed?.entries.includes(p.id);
+ $('selected').textContent=(hidden?'Limited view · ':'')+p.name;
+ $('play').href='mabela.html?radius=5'+(p.plot!=null?'&plot='+p.plot:p.id<0?'':'&pin='+p.id);
  const [a,b]=rotate(access[p.plot]||entries[p.id]||[-4,-28]);
  $('street').href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+(23.649679-b/110900)+','+(58.0934382+a/(111320*Math.cos(23.649679*Math.PI/180)))+'&heading='+((360+Math.atan2(p.a-a,b-p.b)*180/Math.PI)%360);
  if(focus){X=p.a;Y=p.b;zoom=Math.max(zoom,17)}
@@ -94,7 +97,7 @@ c.onpointerup=e=>{
    g.restore();
    if(j>=0){
      const poly=plots[j][1],mid=k=>poly.reduce((s,q)=>s+q[k]/poly.length,0);
-     const pos=position(mid(0),mid(1)),[u,v]=rotate(access[j]);
+     const pos=position(...(aims?.[j]||[mid(0),mid(1)])),[u,v]=rotate(access[j]);
      const name=(j<buildings.length?'Survey building ':'Original plot ')+(j<buildings.length?j+1:plots[j][0]);
      choose({...pos,plot:j,id:-2,name:name+' · '+Math.round(Math.hypot(pos.a-u,pos.b-v))+' m from start'},false);
    }

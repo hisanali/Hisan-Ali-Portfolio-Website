@@ -67,3 +67,15 @@ test('entrances avoid enclosed edges across the radius',()=>{
     assert.ok(h>=0&&door>=-1&&door<d.buildings[i][1].length&&!blocked.includes(door));
   });
 });
+
+test('alternate aim points are on the selected footprint and never marked obstructed',()=>{
+  const limited=new Set(d.obstructed.access);
+  for(const [key,[x,z]] of Object.entries(d.aims)){
+    const i=Number(key),p=(d.buildings[i]||d.core[i-d.buildings.length])[1];
+    assert.ok(!limited.has(i));
+    assert.ok(p.some(([a,b],j)=>{
+      const [u,v]=p[(j+1)%p.length];
+      return Math.hypot((a+u)/2-x,(b+v)/2-z)<.01;
+    }),key);
+  }
+});

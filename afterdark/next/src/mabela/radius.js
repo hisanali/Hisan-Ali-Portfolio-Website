@@ -41,6 +41,7 @@ function lettering(world){
         g.fillText('DANUBE',x+193,mid);
         g.fillStyle='#303336';g.fillText('HOME',x+348,mid);
       }else g.fillText(name.toUpperCase(),x+(ar?141:256),mid,ar?262:482);
+      if(style==='toyota')g.fillStyle='#363636';
       if(ar)g.fillText(ar,x+394,mid,213);
       if(sub){
         if(style==='safa')g.fillStyle='#237649';
@@ -55,6 +56,41 @@ function lettering(world){
   const map=new THREE.CanvasTexture(c);
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
   world.m.surveySign=new THREE.MeshStandardMaterial({map,roughness:.73});
+}
+// June 2024 dealership. The main glazing and the service door sit on
+// separate parallel walls. The short return between them is clad too.
+function dealership(b,l,h,i,signs){
+  b.face('metal',0,l,.08,h,-.08,0xd9d8d3);
+  for(let x=1.48;x<l;x+=1.48)b.face('metal',x,x+.018,.12,h,-.095,0x85868a);
+  for(let y=1.4;y<h;y+=1.4)b.face('metal',0,l,y,y+.02,-.10,0x86878a);
+  if(i===8)return;
+  if(i===7){
+    shutter(b,.75,l-.75,5.45);
+    b.face('surveySign',.48,l-.48,5.62,6.77,-.14,0xffffff,signs[0].uv);
+    return;
+  }
+  b.face('surveySign',.4,l-.4,5.75,7.65,-.16,0xffffff,signs[1].uv);
+  b.box('metal',0,l,5.32,5.56,-1.52,0,0xbfc0bf);
+  for(let k=0;k<12;k++){
+    const a=l*k/12,e=l*(k+1)/12;
+    b.pane(a,e,.15,5.32,-.18,0,k);
+    b.face('metal',a,a+.075,.15,5.32,-.22,0xb2b6b7);
+    b.face('metal',a,e,3.14,3.23,-.23,0xb5b8bc);
+  }
+  for(const x of [1,5,l-5,l-1]){
+    b.cyl('metal',x,.12,-1.18,.22,.22,5.2,12,0xb7babe);
+    b.cyl('metal',x,.12,-2.25,.043,.043,3.8,8,0x999998);
+    b.face('wall',x,x+.65,.65,3.91,-2.26,0xbc2631);
+  }
+  b.flat('pave',0,l,-9,0,.096,0xbeb2a0);
+  for(let x=.1;x<l-.49;x+=.5)b.box('wall',x,x+.5,.1,.24,-9,-8.74,x%1<.5?0xf1eee4:0x373737);
+  for(const x of [1.2,6,l-6,l-1.2]){
+    b.cyl('wall',x,.1,-8.12,.31,.39,.57,12,0xe6e0ce);
+    b.cyl('wall',x,.67,-8.12,.34,.34,.025,12,0x543b26);
+    b.cyl('wall',x,.66,-8.12,.055,.04,.58,8,0x685037);
+    for(let j=0;j<6;j++)b.geo('wall',new THREE.DodecahedronGeometry(.36),j%2?0x576d33:0x748343,
+      place(x+.21*Math.cos(j),1.24+.09*Math.sin(j*4),-8.12+.21*Math.sin(j)));
+  }
 }
 function shutter(b,a,e,h){
   b.box('metal',a,e,.03,h,-.19,0,0x979897,'s');
@@ -202,6 +238,11 @@ function block(b,[h,p,kind,seed,sides]){
       for(let y=.18;y<1.9;y+=.73)b.face('metal',.4,4.56,y,y+.045,-.68,0xd7b969);
     }
     if(blocked.includes(i))continue;
+    const dealer=sides?.get(9);
+    if(dealer?.[0].style==='toyota'&&i>=7){
+      dealership(b,l,h,i,dealer);
+      continue;
+    }
     if(front){
       shopfront(b,l,front,h);
       if(['motor','danube','redglass','safa','blue'].includes(front[0].style))continue;
@@ -215,7 +256,7 @@ function block(b,[h,p,kind,seed,sides]){
       if(i===entrance&&l>3)shutter(b,l*.5-Math.min(3,l*.41),l*.5+Math.min(3,l*.41),Math.min(4.4,h-1.35));
       continue;
     }
-    if(h===8.4&&sides&&!front){
+    if(h===8.4&&sides&&!front&&dealer?.[0].style!=='toyota'){
       b.box('wall',0,l,3.54,h-.3,-.42,0,0xd7d5ce,'s');
       for(let u=.12;u<l;u+=2.5)b.face('wall',u,u+.038,3.55,h-.32,-.44,0x989998);
       for(let y=4;y<h-.3;y+=1.44)b.face('wall',0,l,y,y+.035,-.45,0x999c9f);
