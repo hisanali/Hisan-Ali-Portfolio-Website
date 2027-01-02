@@ -786,3 +786,18 @@ Left as it is:
 - [x] Steering wheel 205 px on an 1180 x 820 tablet (was 262); 90 px of thumb turns it fully to either side on three screens (`drive wheel`).
 - [x] Suites: lens, float, flicker, sharp, stairs, city (shops, people, drive), drive inside, wheel, arrows and buttons, valley plan, walk, shops, floors 1of3, screen, spawn, drive, traffic, transit, rescue.
 - Remaining: `valley life` fails now and then on a car at a crossing, in 0.74 as well (1 run in 6 there). Not tried on a real iPad.
+
+Published: main merge `68b4475ee`, Cloudflare production run 53196410950, all 45 live files the same as the build.
+
+## Version 0.76: inside the railway tunnel
+
+Asked for: "inside the train, the tunnel inside is not feeling good and it is invisible."
+
+- [x] Cause: there was no tunnel. The game hid the train and laid a black sheet over the picture for about fourteen seconds.
+- [x] A brick vault with stone ribs, lanterns, a cable, track and ballast (`src/valley/bore.ts`), lit by its lamps; daylight near each mouth by day, hardly any by night.
+- [x] The train, the player and the passengers stay in view, and the train keeps moving underground.
+- [x] The join between the two sides is covered by steam, fully for 0.6 s.
+- [x] Ground and grass are cut away round the vault while somebody rides, and no plant takes root over the shallow Westgate end, where flowers hung through the ceiling.
+- [x] The eye stays inside the vault; the views from above look along the train underground.
+- [x] `valley rail` checks all of that in both directions.
+- [ ] Not tried on a real phone or iPad.

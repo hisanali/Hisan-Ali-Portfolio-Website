@@ -953,9 +953,9 @@ try {
       for (let k = 0; k < 2; k++) {
         const i = until(() => R.train.doors > 0.5 && R.train.phase < 6 && R.train.at === k, 260) ? k : -1; const q = spot(k);
         put(q.x, q.z); p.y = v.terrain.ground(q.x, q.z); sim(0.1); const g = R.gate(k); put(g.x + 0.8, g.z); p.y = v.terrain.ground(p.x, p.z); sim(0.1);
-        const label = R.spot()?.label; v.useVehicle(); const riding = R.riding, saved = R.exit(); let far = 0, dark = false, jump = 0, x = p.x, z = p.z, y = p.y, lastDark = false;
-        until(() => { const step = Math.hypot(p.x - x, p.y - y, p.z - z); if (!R.dark && !lastDark) jump = Math.max(jump, step); lastDark = R.dark; x = p.x; y = p.y; z = p.z; dark ||= R.dark; far = Math.max(far, step); return R.train.at === 1 - k && R.train.doors > 0.5; }, 200);
-        v.useVehicle(); sim(0.4); out.trips.push({ i, label, riding, saved: !!saved, dark, jump: +jump.toFixed(2), off: !R.riding, onto: +Math.hypot(p.x - spot(1 - k).x, p.z - spot(1 - k).z).toFixed(1), sunk: +(p.y - v.terrain.ground(p.x, p.z)).toFixed(2), rest: !!p.restSpot });
+        const label = R.spot()?.label; v.useVehicle(); const riding = R.riding, saved = R.exit(); let far = 0, dark = false, jump = 0, blind = 0, lost = 0, hidden = 0, high = 0, n = 0, was = R.train.at, bare = 0, x = p.x, z = p.z, y = p.y, lastDark = false;
+        until(() => { const step = Math.hypot(p.x - x, p.y - y, p.z - z); if (R.train.at !== was) { was = R.train.at; if (R.sight.steam < 1) bare++; } else jump = Math.max(jump, step); if (n++ % 6 === 0) { v.draw(0.2, 33); const q = R.sight, t = R.tunnel; if (!q.train) lost++; if (R.dark) { blind++; if (!q.lined) lost++; const c = v.stage.camera.position; if (t.deep === 1 && (c.y > t.top + 0.01 || Math.abs(c.x - t.x) > t.wide + 0.01)) high++; } if (q.steam > 0.9) hidden++; } x = p.x; y = p.y; z = p.z; dark ||= R.dark; far = Math.max(far, step); return R.train.at === 1 - k && R.train.doors > 0.5; }, 200);
+        v.useVehicle(); sim(0.4); out.trips.push({ i, label, riding, saved: !!saved, dark, inside: +(blind / 5).toFixed(1), hidden: +(hidden / 5).toFixed(1), lost, high, bare, jump: +jump.toFixed(2), off: !R.riding, onto: +Math.hypot(p.x - spot(1 - k).x, p.z - spot(1 - k).z).toFixed(1), sunk: +(p.y - v.terrain.ground(p.x, p.z)).toFixed(2), rest: !!p.restSpot });
       }
       out.missed = v.scenery.rail.missed;
       return out;
@@ -963,7 +963,9 @@ try {
     check(!r.missed.length, `everything at the stations found its place ${r.missed}`);
     check(r.ways.every(w => w[1] > 0), `both platforms can be reached on foot from the road ${JSON.stringify(r.ways)}`);
     check(r.trips.every(t => t.label === 'Board the train' && t.riding && t.saved), 'the player boards at either end');
-    check(r.trips.every(t => t.dark && t.jump < 1.2), `the train runs smoothly and the join is hidden in the tunnel ${r.trips.map(t => t.jump)}`);
+    check(r.trips.every(t => t.dark && t.jump < 1.2), `the train runs smoothly all the way ${r.trips.map(t => t.jump)}`);
+    check(r.trips.every(t => t.inside > 8 && !t.lost && !t.high), `the passenger sees the lining of the tunnel and their own train all the way through ${JSON.stringify(r.trips.map(t => [t.inside, t.lost, t.high]))}`);
+    check(r.trips.every(t => !t.bare && t.hidden <= 1.2), `a short cloud of steam is all that hides the join ${r.trips.map(t => t.hidden)}`);
     check(r.trips.every(t => t.off && t.onto < 30 && Math.abs(t.sunk) < 0.1 && !t.rest), `and gets off on the other platform ${JSON.stringify(r.trips)}`);
     await page.close();
   }

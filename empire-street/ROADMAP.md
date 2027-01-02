@@ -692,6 +692,11 @@ Fitted cabins in every driven car, taxi, pickup, van and lorry, a view from the 
 
 Redrawn bodies and paint, cabins and drivers in every car, front wheels that steer on everybody's cars, a real steering column, and larger driving controls on tablets. Cabins for buses, the fire engine and the scooters could follow.
 
+## Inside the railway tunnel (built, version 0.76)
+
+- A real tunnel for passengers in place of the black sheet: brick vault, stone ribs, lanterns, track and daylight at each end, by day and by night.
+- Every view looks along the train while it is underground, and goes back to the player's own choice outside.
+
 ## Patty Palace as the flagship (built, version 0.75)
 
 A new front, sides and roof for the first shop, by day and by night.

@@ -765,11 +765,15 @@ export class Valley {
     this.audio.setMood(this.shops.home.inside() ? 'home' : this.shops.activeSite.def.district ?? 'neighborhood', this.shops.dayPhase() === 'night');
   }
 
+  private trailing = false;
   private readonly lens = new Lens((x, z, r) => this.scenery.solids.near(x, z, r), (x, z, r) => this.shops.hollows(x, z, r));
 
   // ---- drawing -----------------------------------------------------------------------------------
   draw(dt: number, frameMs: number) {
     const { stage, player: p, chars, shops } = this, sky = this.weather ?? shops.weather, wet = sky === 'rain' || sky === 'drizzle' || sky === 'squall';
+    // In the tunnel everybody looks along the train, whatever view they chose: from above there is only the hill.
+    stage.tunnel = this.railway.tunnel;
+    if (stage.tunnel && !stage.chase) { this.trailing = true; stage.chase = true; stage.snapTo(p.x, p.z); } else if (this.trailing && !stage.tunnel) { this.trailing = false; shops.setView(this.save.view); }
     stage.setWeather(sky, dt); stage.setPower(shops.event?.kind !== 'powercut', dt); stage.setShelter(this.airport.away ? undefined : this.roofed(), dt); stage.setTime(this.save.clock);
     waterWeather(this.time, stage.scene, wet);
     setNight(stage.night, stage.haloScale);
@@ -777,7 +781,7 @@ export class Valley {
     const lantern = this.lanterns ??= this.scenery.group.getObjectByName('lanterns'); if (lantern) lantern.visible = stage.night > 0.25;
     const { holiday } = this.airport, view = holiday.riding ? holiday.focus : this.airport.watching ? this.airport.focus : undefined;
     if (view) stage.follow(view.x, view.z, dt, view.y, 'scope');
-    else if (stage.chase) { stage.seat = this.seatView; stage.lens = holiday.ashore ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
+    else if (stage.chase) { stage.seat = this.seatView; stage.lens = holiday.ashore || stage.tunnel ? undefined : this.lens; stage.followBehind(p, dt, holiday.ashore ? holiday.obstacles : [], undefined as never); }
     else stage.follow(p.x, p.z, dt, p.y);
     stage.camera.updateMatrixWorld();
     sight.eye.value.copy(stage.camera.position); sight.who.value.set(p.x, p.y + 1, p.z); sight.radius.value = stage.chase ? p.carSeat ? 1.7 : 0.32 : 2.7;
@@ -800,7 +804,7 @@ export class Valley {
     for (const f of this.friends.list) f.unseen = !!shops.within && !!f.actor.shopExit !== !!p.shopExit && Math.abs(f.actor.y - p.y) > 2;
     this.friends.wheel = !!this.input.pedals; this.friends.draw(chars, dt, this.spot, holiday.away); this.room?.draw(holiday.away);
     this.airport.draw(this.time);
-    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
+    if (!holiday.away) { this.railway.draw(chars, this.time, stage.chase, stage.night); this.port.draw(chars, this.time); this.transit.draw(chars, this.time, wet); this.carparks.draw(chars, this.time, wet); this.rescue.draw(chars, this.time, wet); }
     this.waiting?.step?.who.draw(chars, dt); this.borrow.draw(chars, dt);
     this.adrift.update(this.time, dt, p, this.air, { hour: this.save.clock * 24, night: stage.night, wet, outside: !holiday.away && !shops.within && !shops.home.inside(), winter: this.winter, sun: this.sun, camera: stage.camera });
     this.listen(wet);

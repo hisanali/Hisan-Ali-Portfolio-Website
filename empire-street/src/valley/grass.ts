@@ -2,6 +2,7 @@
 // Everything is one draw. A tuft takes the colour of the painted ground it grows from, so the lawn, the
 // meadow and the far hills stay one picture, and it shrinks into that ground with distance instead of popping.
 
+import { HOLLOW_GLSL, hollow } from './bore';
 import * as THREE from 'three';
 import { waterClock } from '../gfx/open-water';
 import { lightStreetSurfaces } from '../gfx/night';
@@ -35,7 +36,7 @@ function grassMaterial(range: { value: number }) {
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   mat.customProgramCacheKey = () => 'valley-grass';
   mat.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uWho: sight.who, uRange: range, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...AIR_UNIFORMS });
+    Object.assign(shader.uniforms, { uWho: sight.who, uRange: range, uBreeze: waterClock.seconds, uGust: waterClock.wind, ...hollow, ...AIR_UNIFORMS });
     const vary = 'varying vec3 vSnowW; varying vec3 vSnowN; varying vec4 vBlade; varying float vTint;\n';
     shader.vertexShader = vary + 'attribute vec4 aRoot, aTone; attribute vec3 aGrow; uniform vec3 uWho; uniform float uRange, uBreeze, uGust;\n' + GUST + shader.vertexShader
       // Lit like the ground it stands on.
@@ -52,12 +53,12 @@ function grassMaterial(range: { value: number }) {
         flat2 += normalize(from + .001) * near * up * .22;
         vec3 transformed = vec3(aRoot.x + flat2.x, aRoot.y - .03 + up * grown * (1. - .55 * near) + dot(flat2, aGrow.xy), aRoot.z + flat2.y);
         vTint = .86 + .28 * fract(aRoot.w * 7.31); vSnowW = transformed; vSnowN = vec3(0., 1., 0.); vBlade = vec4(aTone.rgb, up); vBlade.w = up + (aGrow.z > .5 ? 2. * aGrow.z : 0.);`);
-    shader.fragmentShader = vary + AIR_PARS + `
+    shader.fragmentShader = vary + HOLLOW_GLSL + AIR_PARS + `
       float tHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
       float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
         return mix(mix(tHash(i), tHash(i+vec2(1,0)), f.x), mix(tHash(i+vec2(0,1)), tHash(i+vec2(1,1)), f.x), f.y); }
       ` + shader.fragmentShader
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      .replace('#include <normal_fragment_begin>', 'if (hollowed(vSnowW)) discard; float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       .replace('#include <color_fragment>', `
         float bloom = floor(vBlade.w * .5), up = vBlade.w - 2. * bloom;
         diffuseColor.rgb = vBlade.rgb * mix(vec3(.62, .7, .62), vec3(1.3, 1.26, .94), up) * vTint;
