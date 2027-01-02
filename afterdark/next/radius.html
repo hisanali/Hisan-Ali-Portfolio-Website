@@ -15,6 +15,7 @@ main{position:relative;overflow:hidden;background:#e4dbc7;color:#153839}canvas{w
 <main><canvas aria-label="North-up map of Al Ma’bela"></canvas><div><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Reset map">⌂</button></div>
 <nav><strong id="selected">Bella Bathwares</strong><a id="street" target="_blank" rel="noopener">Street View ↗</a><a id="play" href="mabela.html?radius=5">Start here →</a></nav></main>
 <script type="module">
+import {field} from './assets/mabela-fronts.js';
 const $=id=>document.getElementById(id),c=document.querySelector('canvas'),g=c.getContext('2d');
 const {buildings,roads,ways,places,entries,core,labels,access}=await (await fetch('assets/mabela-5km.json')).json();
 const u=Math.sin(21.35*Math.PI/180),v=Math.cos(21.35*Math.PI/180);
@@ -52,14 +53,16 @@ function choose(p,focus=true){
  if(focus){X=p.a;Y=p.b;zoom=Math.max(zoom,17)}
  draw();for(const el of $('list').children)el.setAttribute('aria-pressed',el.dataset.id==p.id)
 }
-const signed=new Set(labels.map(([i])=>i));
+const signed=new Set(labels.filter(([i])=>field[i]?.signs.length).map(([i])=>i));
 function filter(){
- const q=$('search').value.trim().toLowerCase(),rows=pins.filter(p=>[p.name,p.ar,p.type].join(' ').toLowerCase().includes(q));
+ const q=$('search').value.trim().toLowerCase(),rows=pins.filter(p=>[p.name,p.ar,p.type,...(field[p.id]?.signs.flatMap(s=>s.slice(0,2))||[])].join(' ').toLowerCase().includes(q));
  $('list').replaceChildren();$('count').textContent=rows.length+(rows.length===1?' location':' locations')+' · distance from Bella';
  for(const p of rows){
   const item=document.createElement('button'),hint=document.createElement('small');
+  const review=field[p.id];
+  if(review)item.title=[review.date,review.note,...review.signs.map(s=>s[0])].filter(Boolean).join(' · ');
   item.dataset.id=p.id;item.setAttribute('aria-pressed',p===selected);item.textContent=p.name;
-  hint.textContent=(p.d/1000).toFixed(2)+' km · '+(p.id<0?'Showroom':signed.has(p.id)?'Survey sign':'Map listing');
+  hint.textContent=(p.d/1000).toFixed(2)+' km · '+(p.id<0?'Showroom':signed.has(p.id)?'Street View '+field[p.id].date+' · estimated':field[p.id]?.date?'Unclear frontage':'Map listing');
   item.append(hint);item.onclick=()=>choose(p);$('list').append(item);
  }
 }

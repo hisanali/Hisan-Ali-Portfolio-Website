@@ -43,3 +43,27 @@ test('every footprint has an unobstructed road approach within the survey',()=>{
     }
   }
 });
+
+test('street review covers each candidate and fits the sign texture',async()=>{
+  const {field}=await import('../assets/mabela-fronts.js');
+  assert.deepEqual(new Set(Object.keys(field).map(Number)),new Set(d.labels.map(row=>row[0])));
+  let slots=0;
+  for(const [i,j,k] of d.labels){
+    const record=field[i];
+    if(!record.signs.length){assert.ok(record.note);continue}
+    assert.ok(record.date&&record.height>3.8);
+    assert.ok(!d.elevations[j][3].includes(k));
+    for(const [name,,bg,ink] of record.signs){
+      assert.ok(name);
+      assert.match(bg+ink,/^[a-f0-9]{12}$/i);
+      slots++;
+    }
+  }
+  assert.ok(slots>0&&slots<=128);
+});
+test('entrances avoid enclosed edges across the radius',()=>{
+  assert.equal(d.buildings.length,d.elevations.length);
+  d.elevations.forEach(([h,,door,blocked],i)=>{
+    assert.ok(h>=0&&door>=-1&&door<d.buildings[i][1].length&&!blocked.includes(door));
+  });
+});

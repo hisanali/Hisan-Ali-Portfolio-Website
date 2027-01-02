@@ -6,11 +6,15 @@ Open radius.html through the local server. Choose a listing or zoom in and click
 
 The circular extract uses 23.649679, 58.0934382 and the rotation in tools/real/plan.py. It contains 1,435 existing plots and 27,673 additional footprint models. A model can represent multiple units, an outbuilding, or a fragment. Numbers do not establish how many physical buildings or businesses exist. Open data can miss construction and newer businesses. The radius also includes unmapped land. Outer road widths, elevations, shop bays, rooflines, windows, surface materials, lighting and tree species are approximate. The existing pedestrian and traffic network stays in the original area. The survey assumes flat ground and has no complete system of bridges, signals, boundaries, private entrances or interiors.
 
-The 563 listings combine named map points with a few visual corrections. 77 signs are drawn in 67 buildings. A name on a footprint is a candidate identification. Most signs have estimated layouts. June 2024 Street View evidence at 23.6535766,58.1221344 shows New World and Sadaf below green glazing, with vehicles parked perpendicular to the frontage. At 23.6379016,58.1133779 the photographed supermarket reads Al Marwa despite an Al Safa listing, with Golden Ice opposite. Both sign dates and exact business extents may have changed. These references support visible frontage details only. No photographic verification of all surrounding buildings has taken place.
+The 563 listings combine named map points with a few visual corrections. The 77 candidate approaches cover 67 footprints. Of those approaches, 30 have reconstructed frontages with 61 typeset panels. The other 47 lack a reliable sign match. They include missing panoramas, indoor images, side and rear views, and neighbouring shops. Listing names remain searchable even when the visible wording differs. The map also searches panel text. See assets/mabela-fronts.js for dates and observations keyed by listing index. Wording may be translated or abbreviated. Layout, colour, dimensions and mapping to the footprint are estimates.
+
+Of the additional footprints, 17,961 have estimated heights from 2018 GHSL neighbourhood averages adjusted for land use and size. A grid cell spans many buildings. The geometry pass marks 5,953 wall sections close to other footprints and picks an edge other than the first for 6,511 potential entrances. These tests cannot locate a door precisely or detect missing buildings. The original 1,435 plots are outside this pass.
+
+ June 2024 Street View evidence at 23.6535766,58.1221344 shows New World and Sadaf below green glazing, with vehicles parked perpendicular to the frontage. At 23.6379016,58.1133779 the photographed supermarket reads Al Marwa despite an Al Safa listing, with Golden Ice opposite. Both sign dates and exact business extents may have changed. These references support visible frontage details only. No photographic verification of all surrounding buildings has taken place.
 
 ## Rebuild
 
-Use Node with the project's dependencies, Python with requests, shapely 2, pyarrow, numpy and mapbox-earcut. Run from afterdark/next. Pickles must be locally generated and trusted. The map release is pinned in fetch.py. Overpass features change over time. Keep the input files for exact reruns.
+Use Node with the project's dependencies, Python with requests, shapely 2, rasterio, pyarrow, numpy and mapbox-earcut. Run from afterdark/next. Pickles must be locally generated and trusted. The map release is pinned in fetch.py. Overpass features change over time. Keep the input files for exact reruns.
 
 ```sh
 R=$(mktemp -d)
@@ -22,6 +26,7 @@ python3 tools/real/services.py "$R"
 python3 tools/real/radius.py "$R"
 python3 tools/real/surroundings.py "$R"
 node tools/real/safe-starts.mjs
+python3 tools/real/elevations.py "$R"
 node build.mjs mabela
 node --test tests/*.test.mjs
 ```
