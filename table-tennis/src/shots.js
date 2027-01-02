@@ -102,3 +102,20 @@ export function feed(m, tx, ty, speed, spin) {
   }
   return best
 }
+
+// A serve: struck down on to your own half, over the net, and on to the other half. Up brushes topspin, down cuts under it.
+export function serve(p, ux, uz) {
+  const pow = Math.min(1, Math.hypot(ux, uz) / 5), spin = [clamp(-uz * 9, -32, 26) * 2 * Math.PI, 0, clamp(-ux * 5, -18, 18) * 2 * Math.PI]
+  const want = 4.1 + pow * 1.9, ty = 0.72 + pow * 0.3, tx = clamp(p[0] * 0.1 + ux * 0.16, -0.55, 0.55); let best = null, az = Math.atan2(tx - p[0], ty - p[1])
+  for (let pass = 0; pass < 2; pass++) {
+    best = null
+    for (const sp of pass ? [want, want - 0.7, want + 0.7, want - 1.2, want + 1.4] : [want]) for (let el = -34; el <= 6; el += pass ? 2 : 4) {
+      if (best && pass && sp !== best.sp && best.cost < 0.5) break // good enough already
+      const c = Math.cos(el * D), v = [sp * c * Math.sin(az), sp * c * Math.cos(az), sp * Math.sin(el * D)], f = flight(p, v, spin, { bounces: 1 }), q = f.b.p
+      if (f.first?.name !== 'table' || f.first.p[1] > -0.1 || f.net === null || f.net < 0.025 || Math.abs(q[2] - TABLE.top - R) > 0.03 || q[1] < 0.25 || q[1] > TABLE.halfL - 0.1 || Math.abs(q[0]) > TABLE.halfW - 0.06) continue
+      const cost = Math.abs(q[1] - ty) + Math.abs(sp - want) * 0.25 + f.net * 0.8; if (!best || cost < best.cost) best = { cost, sp, v, x: q[0] }
+    }
+    if (best) az += clamp((tx - best.x) * 0.4, -0.2, 0.2); else az *= 0.5
+  }
+  return best ? { v: best.v, w: spin, pitch: clamp(-0.1 - uz * 0.08, -0.6, 0.5) } : serve([p[0] * 0.5, p[1], p[2]], 0, 0.5)
+}

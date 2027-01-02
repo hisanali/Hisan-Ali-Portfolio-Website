@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0c1a1d">
 <title>Table Tennis | Free 3D Ping Pong Practice Game</title>
 <meta name="claude:search" content="A realistic 3D table tennis practice game set in a sunlit training hall. A machine feeds the ball and the player returns it with mouse, swipe or keyboard. English and Arabic.">
-<meta name="description" content="Play realistic 3D table tennis in a sunlit training hall. A machine feeds the ball; return it with a mouse, a swipe or the keyboard. Free, in English and Arabic.">
+<meta name="description" content="Play realistic 3D table tennis in a sunlit training hall. Practise against a feeding machine, or send a friend a link and play a match to 11. Free, in English and Arabic.">
 <link rel="canonical" href="https://hisanali.com/table-tennis/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Table Tennis | Free 3D Ping Pong Practice Game">
-<meta property="og:description" content="Play realistic 3D table tennis in a sunlit training hall. A machine feeds the ball; return it with a mouse, a swipe or the keyboard. Free, in English and Arabic.">
+<meta property="og:description" content="Play realistic 3D table tennis in a sunlit training hall. Practise against a feeding machine, or send a friend a link and play a match to 11. Free, in English and Arabic.">
 <meta property="og:url" content="https://hisanali.com/table-tennis/">
 <meta property="og:image" content="https://hisanali.com/games/thumbs/table-tennis.webp">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,6 +21,7 @@
 
 <div id="hud">
   <div class="score"><span data-w="returned"></span><b><span id="good">0</span><i>/</i><span id="fed">0</span></b><span class="sub"><span data-w="row"></span> <b id="row">0</b></span></div>
+  <div class="versus"><span data-w="you"></span><b><i id="srvA"></i><span id="ptA">0</span><i class="dash">–</i><span id="ptB">0</span><i id="srvB"></i></b><span data-w="friendName"></span></div>
   <button id="pause" data-l="pause"><i></i></button>
   <div id="say" role="status" aria-live="polite"><b id="sayA"></b><span id="sayB"></span></div>
 </div>
@@ -30,13 +31,23 @@
 
 <section id="title">
   <div><h1 data-w="title">Table Tennis</h1><p class="lede" data-w="lede">A machine feeds you the ball. Send it back.</p>
-  <div class="row"><button id="play" class="main" data-w="play"></button><button class="look" data-w="look"></button><a class="more" href="/games/" data-w="more"></a></div>
+  <div class="row"><button id="play" class="main" data-w="play"></button><button class="friend" data-w="friend"></button><button class="look" data-w="look"></button><a class="more" href="/games/" data-w="more"></a></div>
   <p class="tip" id="tip"></p><p class="tip keys" data-w="tipKeys"></p></div>
 </section>
 
+<section id="lobby" role="dialog" data-l="friend"><div class="card">
+  <h2 data-w="friend"></h2>
+  <div id="lobbyStart"><p class="tip" data-w="friendText"></p><button id="create" class="main" data-w="create"></button>
+    <form id="joinForm"><label for="code" data-w="haveCode"></label><div class="row"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234" dir="ltr"><button data-w="join"></button></div></form></div>
+  <div id="lobbyWait"><p class="tip" data-w="codeText"></p><output id="roomCode" dir="ltr"></output><button id="share" class="main" data-w="share"></button><p id="lobbyState" class="tip" role="status"></p></div>
+  <p id="lobbyError" role="alert"></p><button id="lobbyBack" data-w="done"></button>
+</div></section>
+
+<section id="end" role="dialog" data-l="friend"><div class="card"><h2 id="endTitle"></h2><output id="endScore" dir="ltr"></output><div class="row"><button id="rematch" class="main" data-w="rematch"></button><button class="leave" data-w="leave"></button></div></div></section>
+
 <section id="menu" role="dialog" data-l="paused"><div class="card">
   <h2 data-w="paused"></h2>
-  <div class="row"><button id="go" class="main" data-w="go"></button><button id="again" data-w="again"></button><button class="look" data-w="look"></button></div>
+  <div class="row"><button id="go" class="main" data-w="go"></button><button id="again" data-w="again"></button><button class="leave" data-w="leave"></button><button class="look" data-w="look"></button></div>
   <fieldset data-set="help"><legend data-w="help"></legend><label><input type="radio" name="help" value="casual"><span data-w="casual"></span></label><label><input type="radio" name="help" value="professional"><span data-w="professional"></span></label><label><input type="radio" name="help" value="simulation"><span data-w="simulation"></span></label></fieldset>
   <p id="helpText" class="tip"></p>
   <fieldset data-set="pace"><legend data-w="pace"></legend><label><input type="radio" name="pace" value="easy"><span data-w="easy"></span></label><label><input type="radio" name="pace" value="medium"><span data-w="medium"></span></label><label><input type="radio" name="pace" value="fast"><span data-w="fast"></span></label></fieldset>
