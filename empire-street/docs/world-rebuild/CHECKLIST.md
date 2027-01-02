@@ -855,3 +855,5 @@ Asked for: "push live and fix the flickerings .. a. lot of flickerings in game"
 - [x] Checked and not a cause: surfaces fighting for the same depth (237 pixels of 4 million over 14 views), and standing still at night (13 pixels or fewer).
 - [x] `valley blink` is the lasting test. `valley jams` checks that a boxed-in van gets out.
 - [ ] Fine edges (railings, grass, stripes) still shimmer a little when moving on the lower picture settings.
+- [x] Feet no longer jump at the first step or a sharp turn (4 to 7 cm before), and a parent holding a child's hand starts at a horn too.
+- [x] **0.79 live.** Merged to `main` as `f057b75e8`, Cloudflare production run `53312627330` succeeded, the page and its 31 script and style files on hisanali.com match the tested build, and the city was walked in on the live site. Still open: 6 of 284 front doors residents cannot reach, and no test on a real phone.
