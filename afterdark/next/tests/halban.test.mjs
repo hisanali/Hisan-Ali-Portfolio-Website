@@ -440,3 +440,11 @@ test('bend parking is open beneath the shades, clear of the road and solid at th
   assert.ok(solid(-1003.5,.4,-69));
   for(const id of [2263,3090])assert.ok(byId.get(id).front.n[1]>.6);
 });
+
+test('date court has open parking and the container palms follow the road',async()=>{
+  const {containerPalms}=await import('../src/mabela/west-street.js');
+  const {near}=await import('../src/mabela/ground.js');
+  for(const id of [2471,2478,2421,2428])assert.ok(!byId.has(id));
+  for(const [x,z] of containerPalms)assert.ok(near(x,z).d>10);
+  for(const [x,z] of [[-1086,-16],[-1090,4]])assert.equal(solid(x,1,z),false);
+});

@@ -125,6 +125,8 @@ CUT[3615]=R4(-941.4,-929.6,-11,3.4);
 CUT[3614]=R4(-874.4,-861.6,-13,5.3);
 // At the bend the short end of the yellow pair faces the main route.
 set('twin',{floors:1,h:4.45,bare:true},3041);
+// The setback in the angular footprint is a court in front of the pink house.
+CUT[2228]=[-1026.2,19.2,-1041.8,32.4,-1052.7,41.6,-1042.9,53.2,-1015.7,31.6];
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -138,7 +140,8 @@ for (const L of PLOTS) { L.near = PLOTS.filter(o => o !== L && Math.hypot(o.x - 
     // the street in front, looked for straight out from the wall
     let rd = 99, cls = ''; for (let d = 1; d < 26; d += 1.5) { const q = near(m[0] + n[0] * d, m[1] + n[1] * d); if (q.d < .4) { rd = d; cls = q.s.k; break; } } let gap = 99; for (const o of L.near) if (o.id !== 5 || L.id !== 317) for (let d = .4; d < 12; d += .8) if (within(o.p, m[0] + n[0] * d, m[1] + n[1] * d)) { gap = Math.min(gap, d); break; }
     if (gap < rd) { rd = 99; cls = ''; } return { a, b, len, n, m, rd, cls, gap }; });
-  const w = { t: 0, s: 0, r: 4, v: 9, k: 14 }; let best = null; for (const e of L.edges) { e.score = e.cls && e.len > 3 ? e.rd + w[e.cls] - Math.min(12, e.len) * .3 : 99; if (!best || e.score < best.score) best = e; } if (best.score > 98) best = [...L.edges].sort((a, b) => Math.min(b.gap, 12) + b.len * .3 - Math.min(a.gap, 12) - a.len * .3)[0]; if(L.id===2263)best=L.edges.find(e=>e.n[0]>.6&&e.n[1]>.6);
+  const w = { t: 0, s: 0, r: 4, v: 9, k: 14 }; let best = null; for (const e of L.edges) { e.score = e.cls && e.len > 3 ? e.rd + w[e.cls] - Math.min(12, e.len) * .3 : 99; if (!best || e.score < best.score) best = e; } if (best.score > 98) best = [...L.edges].sort((a, b) => Math.min(b.gap, 12) + b.len * .3 - Math.min(a.gap, 12) - a.len * .3)[0]; if(L.id===2389)best=L.edges.find(e=>e.n.every(v=>v>.5));
+  if(L.id===2263)best=L.edges.find(e=>e.n[0]>.6&&e.n[1]>.6);
   best.front = 1; L.front = best;
 }
 export const byId = new Map(PLOTS.map(L => [L.id, L]));
@@ -211,7 +214,7 @@ for(const [key,f] of Object.entries(compounds)){
     return {a,b,len,n:[-dz/len,dx/len]};
   });
   const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
-  const roadSide=[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
+  const roadSide=[2228,2248,2365].includes(L.id)?sides.find(s=>s.n.every(v=>v<-.5)&&s.len>11):[2099,3614,2381,3615].includes(L.id)?sides.find(s=>s.n[1]<-.95):[3058,3059,2306,3042].includes(L.id)
     ? sides.filter(s=>s.n[1]>.5&&s.n[0]>-.1).sort((a,b)=>b.len-a.len)[0]
     : [2263,2206,2407,3701].includes(L.id)
     ? sides.find(s=>s.n.every(v=>v>.5))

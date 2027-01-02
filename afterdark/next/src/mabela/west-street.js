@@ -150,12 +150,22 @@ export function truckCourt(b){
 }
 
 // Blue freight container set end-on to the road between the two villa drives.
+export const containerPalms=[[-1116.67,31],[-1110.85,25],[-1104.73,19]];
 export function container(b){
+  for(const [x,z] of containerPalms){
+    b.at(place(x,0,z,.78));
+    b.box('stone',-.94,.94,0,.19,-.94,.94,0xc4bcb0);
+    b.box('sand',-.83,.83,.18,.21,-.83,.83,0x938068);
+  }
   b.at(place(-1123,0,39,-2.37));
   b.box('metal',-1.22,1.22,.04,2.61,-6,6,0x32496c);
   for(let t=-5.93;t<6;t+=.27)for(const x of [-1.22,1.22])
     b.box('metal',x-.044,x+.044,.13,2.54,t,t+.11,t>2?0x414f64:0x293d60);
   for(const u of [-6,6]){
+    const face=Math.sign(u)*.073+u;
+    for(const x of [-.66,.66])for(let i=0;i<3;i++)
+      b.box('metal',x-.19,x+.19,1.96-i*.085,2.002-i*.085,face-.009,face+.009,0xeae4cc);
+    b.box('metal',.51,.82,.66,.89,face-.01,face+.01,0xe6b12b);
     for(const x of [-1.18,-.92,-.23,0,.23,.92,1.18])
       b.box('metal',x-.037,x+.037,.05,2.61,u-.06,u+.06,0x89857b);
     for(const y of [.08,2.55])b.box('metal',-1.24,1.24,y,y+.07,u-.07,u+.07,0x7e513a);

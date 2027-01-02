@@ -1055,6 +1055,22 @@ for(const id of [806,826,2306,3042,3058,3059])northWalls[id]=[(b,L,q,far)=>{
   const w=q.len,m=w/2,c=id===826?0xe7d6c2:0xf6f3ed;
   wall(b,L,w,[],c,far);
   const band=(x,r,a,e,d,col)=>b.box('render',x-r,x+r,a,e,-d,0,col);
+  if(id===3059){
+    // The dark recessed loggia has five arched openings.
+    band(w*.29,w*.242,4.22,7.18,.64,0x353236);
+    for(let j=0;j<5;j++){
+      const x=w*(.105+j*.092),r=w*.037;
+      b.face('plain',x-r,x+r,4.5,6.04,-.67,0xbfb5a3);
+      for(let k=-9;k<=9;k++){
+        const a=x+r*k/9;
+        b.face('plain',a-r/17,a+r/17,6.03,6.05+.49*Math.sqrt(1-(k/9)**2),-.68,0xbfb5a3);
+      }
+    }
+    band(w*.76,w*.19,3.8,7.39,.43,0xe7e4da);
+    for(let i=0;i<3;i++)band(w*(.636+i*.124),w*.052,4.04,6.63,.47,0x45434a);
+    band(w*.76,w*.2,6.7,6.86,.92,0xf3efe8);
+    return;
+  }
   if(id===806){
     band(m,.84,0,7.63,.52,c);
     band(m,.31,1.4,6.76,.57,0x726f66);
@@ -1356,3 +1372,62 @@ northWalls[2268]=[(b,L,q,far)=>{
   b.box('metal',m-r,m+r,4.88,4.95,-1.5,-1.4,0x383737);
   b.box('render',m-w*.29,m+w*.29,8,8.58,-.21,0,white);
 },e=>e.n[1]<-.75&&e.len>8];
+
+// July 2024, next four frontages on the diagonal leg.
+for(const id of [2365,2228,2389,2248])northWalls[id]=[(b,L,q,far)=>{
+  const w=q.len,stone=id===2389,pink=id===2228&&w>15,white=0xf1eee4;
+  const paint=stone?0xc7b9a6:pink?0xe1b99a:id===2228?0xead8bc:white;
+  wall(b,L,w,[],paint,far);
+  const block=(x,r,y,t,d,c)=>b.box('render',x-r,x+r,y,t,-d,0,c);
+  const window=(x,r,y,h,arch=false)=>{
+    block(x,r+.13,y-.1,y+h+.12,.37,white);
+    b.face('plain',x-r,x+r,y,y+h,-.4,0x49535a);
+    if(arch)for(let j=-10;j<=10;j++){
+      const a=x+j*r/10;
+      b.face('plain',a-.051*r,a+.051*r,y+h-.02,y+h+.03+.56*Math.sqrt(1-(j/10)**2),-.42,0x49535a);
+    }
+    for(const u of [-.34,.34])block(x+r*u,.027,y,y+h,.44,white);
+    block(x,r,y+h*.68,y+h*.68+.046,.45,white);
+  };
+  block(w/2,w/2+.06,7.93,8.16,.29,pink?0xc19479:white);
+  if(stone){
+    if(!far)for(let i=0;i<30;i++)for(let j=0;j<16;j++){
+      const a=(j+(.5*(i%2)))*w/16;
+      if(a>w-.4)continue;
+      b.face('plain',a,Math.min(w,a+w/16-.015),i*.26,i*.26+.245,-.05,[0xd8cdbc,0xb5aa9c,0xc7bfb1][(j*i+j+i)%3]);
+    }
+    for(const x of [w*.17,w*.5,w*.83]){
+      block(x,1.28,3.88,7.31,.12,0x685f53);
+      block(x,1.18,4.01,7.19,.16,0xddd5c8);
+      for(const y of [1.1,4.56])window(x,.85,y,1.73,true);
+      for(let u=x-1;u<x+1;u+=.16)block(u,.022,4.1,4.91,.55,0x302c27);
+      block(x,1.06,4.91,4.97,.58,0x302c27);
+    }
+  }else if(pink){
+    block(w/2,2.3,0,7.03,.25,0xd5a987);
+    for(const y of [1,4.62]){
+      for(const x of [w*.18,w*.82])window(x,.8,y,1.47);
+      window(w*.5,1.32,y,1.98);
+      block(w/2,2.34,y+2.02,y+2.24,.73,0xb47460);
+    }
+  }else if(id===2365){
+    block(w*.51,w*.118,0,7.75,.25,0x8f6449);
+    block(w*.94,.26,0,8.59,.33,0x965733);
+    for(const y of [1.08,4.44])for(const x of [w*.22,w*.77])window(x,1.68,y,1.96);
+    for(let x=w*.61;x<w*.94;x+=.33)block(x,.056,6.99,7.13,1.26,0x664637);
+    block(w*.76,w*.18,6.9,7.05,1.2,0x694734);
+    block(w/2,w*.44,3.73,3.91,.84,white);
+  }else{
+    const m=w/2;
+    block(m,1.55,0,8.18,.31,id===2228?0xbc9a75:0xe6dfd1);
+    if(id===2248&&w<17){
+      block(w*.75,w*.21,0,10.97,.32,white);
+      block(w*.75,w*.23,10.96,11.18,.53,0xe2dcca);
+      block(w*.67,.68,4.3,5.8,.37,0x504b40);
+      window(w*.22,1.04,4.22,1.7,true);
+    }else{
+      for(const y of [1,4.44])for(const x of [w*.19,w*.81])window(x,1.06,y,1.71,id===2248);
+      window(m,.62,4.38,1.98,true);
+    }
+  }
+},e=>e.len>8&&e.n.every(v=>id===2389?v>.5:v<-.5)];

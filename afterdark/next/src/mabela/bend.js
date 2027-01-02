@@ -3,7 +3,7 @@ import {place} from '../build.js';
 import * as THREE from "three";
 
 const iron=0x494947, ivory=0xd7cfba;
-const shades=[[-1000,-18,.91,2.12],[-1013,-8,.87,2.12],[-1047.5,-40.5,Math.PI/4,3.8]];
+const shades=[[-1000,-18,.91,2.12],[-1013,-8,.87,2.12],[-1047.5,-40.5,Math.PI/4,3.8],[-1086,-16,.77,2.1],[-1090,4,.77,2.1]];
 export const shadeFeet=shades.flatMap(([x,z,a,r])=>[-r,r].flatMap(u=>
   [-2.7,2.7].map(v=>[x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)])));
 

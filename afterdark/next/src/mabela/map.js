@@ -1,3 +1,4 @@
+import {containerPalms} from './west-street.js';
 import {shadeFeet} from "./bend.js";
 import {arkanWarnings,binSites,warning,separators} from './west-street.js';
 // What stands and lies on the land of Al Ma'bela apart from the buildings: paving, poles, trees, bins, dumped rubble. Worked out from the real streets and outlines, so nothing stands on tarmac or in a doorway.
@@ -18,6 +19,9 @@ const gatePads = [
   [845,868,-23,-16],[996,1018,-21,-14],[338,359,-13,-6]
 ];
 export const PADS = [
+  {p:[[-1012,3],[-1023,13],[-1040,-5],[-1029,-15]],tone:TONE.grey},
+  {p:[[-1042,17],[-1057,30],[-1067,19],[-1052,6]],tone:TONE.mix},
+  {p:[[-1098,-18],[-1088,-27],[-1076,-14],[-1086,-5]],tone:TONE.grey},
   {p:[[-632,-67],[-612,-67],[-612,-47],[-632,-47]],tone:TONE.grey},
   {p:[[-611,-67],[-591,-67],[-591,-54.5],[-596,-54.5],[-596,-44],[-611,-44]],tone:TONE.grey},
   {p:[[-511,-65],[-490,-65],[-490,-44],[-511,-44]],tone:TONE.grey},
@@ -52,6 +56,7 @@ export const POSTS = []; for (const [x0, x1, z0 = -334, z1 = 334] of [[SOUTH, 33
 // The corner restaurant has trees along the terrace and a clear parking apron.
 for (let i=POSTS.length-1;i>=0;i--) {
   const [x,z] = POSTS[i];
+  if(Math.hypot(x+1058.3,z+8.96)<.4||Math.hypot(x+1092.26,z-23.53)<.4){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+1007.22,z+54.94)<.3||Math.hypot(x+1024.33,z+41.44)<.3){POSTS.splice(i,1);continue;}
   if(Math.hypot(x+602.31,z+46.04)<.5 || Math.hypot(x+442.64,z+41.88)<.5 || Math.hypot(x+512.81,z+43.54)<.5){POSTS.splice(i,1);continue;}
   if ((Math.abs(x+1109.58)<.2&&Math.abs(z-40.26)<.2)||
@@ -84,7 +89,10 @@ for(let i=TREES.length-1;i>=0;i--){
   else if(x>-610&&x<-600&&z>-51&&z<-47)TREES.splice(i,1);
   else if(x>-740&&x<-719&&z>-70&&z<-64)TREES.splice(i,1);
 }
-TREES.push([-747,-61],[-1120,36],[-972.6,-64],[-1330.87,231],[-800,-66]);
+// Short date palms along the gravel court and three separate planters by the container.
+TREES.push([-1057.61,33],[-1062.52,37],[-1066.67,32],[-1068.97,39],[-1073.76,35],
+  [-1063.7,44],[-1059.7,39],...containerPalms);
+TREES.push([-747,-61],[-972.6,-64],[-1330.87,231],[-800,-66]);
 TREES.push([-149.9,-17.5],[-149.1,-12.8]);
 TREES.push(...SHADE, [-12.35,34.68], [-15,34.72], [-18.43,34.7]);
 // Western side lane and the planted strip behind the compound wall.
