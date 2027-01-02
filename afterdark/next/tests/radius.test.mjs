@@ -109,3 +109,26 @@ test('mapped concrete barriers stop movement',()=>{
     assert.ok(Math.hypot(a-x,b-z)>.8);
   }
 });
+
+test('Liaqat faces its paved forecourt with the rear workshop separate',async()=>{
+  const {byId}=await import('../src/mabela/plan.js');
+  const {PADS}=await import('../src/mabela/map.js');
+  const {within}=await import('../src/mabela/ground.js');
+  const tower=byId.get(145);
+  assert.equal(tower.floors,9);
+  assert.equal(byId.get(1736).floors,1);
+  assert.deepEqual(d.core.find(([id])=>id===145)[1],tower.p);
+  assert.match(d.places[563][2],/Liaqat Residence Building 15/);
+  for(const z of [44,54,65]){
+    assert.ok(near(339.2,z).d>19);
+    for(const x of [342,348,355,358])assert.ok(PADS.some(({p})=>within(p,x,z)));
+  }
+  for(let x=342;x<360;x++)assert.ok(!solid(x,1,54));
+  assert.ok(solid(338,15,54));
+  assert.equal(surface(352,54),'pave');
+  assert.equal(surface(363.48,49.3),'road');
+});
+test('the printing and laundry bays finish before the asphalt',()=>{
+  const [a,b]=d.buildings[1098][1];
+  for(const [x,z] of [a,b])assert.ok(near(x,z).d>7.35);
+});

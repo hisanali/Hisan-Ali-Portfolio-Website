@@ -69,6 +69,11 @@ export const KERB = [], YARDCARS = [];
   }
   YARDCARS.push(...WRECKS, ...NOSEIN, ...STANDING); }
 
+// Building 15: cars across the long axis of the paved forecourt.
+for(const [x,z,type,paint] of [[344,46,'sedan',WHT],[347,46,'sedan',SIL],[353,46,'sedan',WHT],
+  [344,64,'suv',WHT],[347.4,64,'sedan',STEEL],[351,64,'sedan',SIL],[356,64,'sedan',INK]])
+  YARDCARS.push([x,z,z<50?3.16:.03,type,paint]);
+
 // Madina Ceramic side parking. Keep the open forecourt and slab displays clear.
 for (const [z, yaw, type, paint] of [[17,1.52,'sedan',NAVY],[20.3,1.59,'suv',INK],[23.6,1.51,'sedan',SIL],[30,1.62,'pickup',WHT]])
   YARDCARS.push([139,z,yaw,type,paint]);

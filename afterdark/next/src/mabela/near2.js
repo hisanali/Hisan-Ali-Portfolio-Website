@@ -57,7 +57,7 @@ const STUCK = {
   green(g, w, h) { g.fillStyle = '#1b7a42'; g.fillRect(0, 0, w, h); fill(g, 'مطعم باكستاني', 'sL', w * .5, h * .34, w * .78, h * .4, W1); fill(g, 'PAKISTANI KITCHEN', 'sA', w * .5, h * .76, w * .76, h * .18, W1); }
 };
 const { materials, print, raised } = kit(S, GROUND, LETTERS, STUCK, 'nigh');
-export const nighMaterials = W => { materials(W); dull(W, 'nigh'); junctionMaterials(W); rearMaterials(W); wrapsMaterials(W); safaMaterials(W); northMaterials(W); apronMaterials(W); };
+export const nighMaterials = W => { materials(W); liaqatMaterials(W); dull(W, 'nigh'); junctionMaterials(W); rearMaterials(W); wrapsMaterials(W); safaMaterials(W); northMaterials(W); apronMaterials(W); };
 const put = (b, n, a, e, p, q, z, far, off = .06) => far ? print(b, 'nigh', n, a, e, p, q, z - .015) : raised(b, n, a, e, p, q, z - .004, off);
 const paper = (b, n, a, e, p, q, z) => print(b, 'nighdull', n, a, e, p, q, z);
 
@@ -182,7 +182,9 @@ export const FRONT_GLOW = [...GLOW1, [109.4, 1.8, -55, 6.5, .5], [132, 1.6, -75.
 /* ---- which wall is whose ---- */
 const zm = e => e.n[1] < -.9, zp = e => e.n[1] > .9, xp = e => e.n[0] > .9, xm = e => e.n[0] < -.9, f3 = [5.6, 8.9], f2 = [5.6];
 const pick = (...L) => (b, l, q, far) => (L.find(([t]) => t(q.e, q)) ?? L[L.length - 1])[1](b, l, q, far), any = () => true;
+import {residence,liaqatMaterials} from './liaqat.js';
 const HERE = {
+  145: residence,
   ...northWalls, ...apronWalls,
   1600: pick([zp, restaurant], [any, side(0xe1dbcc)]),
   1601: pick([zm, mall], [xm, mallSide], [any, side(0xede4d1)]),

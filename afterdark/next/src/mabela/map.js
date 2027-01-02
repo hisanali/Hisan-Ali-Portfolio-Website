@@ -19,6 +19,8 @@ const gatePads = [
   [845,868,-23,-16],[996,1018,-21,-14],[338,359,-13,-6]
 ];
 export const PADS = [
+  // The staggered parking rows leave a through aisle between them.
+  {p:[[338.8,41.9],[360.1,41.9],[359.45,67.3],[339.2,67.3]],tone:TONE.brown},
   {p:[[-1012,3],[-1023,13],[-1040,-5],[-1029,-15]],tone:TONE.grey},
   {p:[[-1042,17],[-1057,30],[-1067,19],[-1052,6]],tone:TONE.mix},
   {p:[[-1098,-18],[-1088,-27],[-1076,-14],[-1086,-5]],tone:TONE.grey},

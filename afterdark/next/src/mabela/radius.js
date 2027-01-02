@@ -10,6 +10,11 @@ const cell=x=>Math.floor(x/pitch);
 const key=(x,z)=>x*1024+z;
 const stucco=[0xe6d6bb,0xcab294,0xd5c7b1,0xe9e3d8,0xdac298,0xede2c8,0xc7beb1];
 
+// 200 x 100 mm interlock. The material tile has eight courses on each axis.
+function interlock(b,x0,x1,z0,z1,y,tint){
+  b.flat('pave',x0,x1,z0,z1,y,tint,[[x0,z1],[x1,z1],[x1,z0],[x0,z0]].map(([x,z])=>[2*x,-4*z]));
+}
+
 function street(b,[w,[x,z],[X,Z],k,material,offset,paint]){
   const l=Math.hypot(X-x,Z-z);
   b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
@@ -454,9 +459,18 @@ function block(b,[h,p,kind,seed,sides]){
         b.cyl('wall',14,2.4,-3,.08,1.8,.52,8,0xefe7d6);
         continue;
       }
-      if(pin===139||pin===137||pin===473){
-        b.flat('pave',0,l,-12,0,.039,0xa39b91);
-        if(pin!==139)for(let x=1;x<l;x+=2.85)b.flat('paint',x,x+.08,-7,-1.6,.047,0xe8e3d4);
+      if([139,137,473,551].includes(pin)){
+        const depth=pin===473?7.35:pin===137?19:pin===551?14:12;
+        interlock(b,0,l,-depth,0,.039,0xc4c2bf);
+        if(pin!==139)for(let x=1;x<l;x+=2.85)b.flat('paint',x,x+.08,-7,-1.6,.052,0xeee9df);
+        if(pin===473){
+          for(let i=0;i<l;i++)b.box('wall',i,Math.min(i+1,l),.04,.16,-1.64,-1.48,i%2?0xe5ca73:0x282623);
+          for(const x of [14,17]){
+            b.box('metal',x-.18,x+.18,.05,.09,-4.4,-4.04,0x383536);
+            b.cyl('wall',x,.09,-4.22,.15,.035,.58,10,0xd75b33);
+            b.cyl('wall',x,.41,-4.22,.094,.079,.08,10,0xffffff);
+          }
+        }
       }
       if([879,4191,121,309,680,444,3703,302,356].includes(seed)){
         const depth=seed===302?4.1:seed===879?5:7.4;
@@ -572,7 +586,7 @@ function outdoor(b,[k,p]){
     const [y,color]=surfaces[k];
     const [a,c,d]=p.map(([x,z])=>[x,y,z]);
     b.at(null);
-    b.quad(k==='parking'?'pave':'wall',a,d,c,c,color);
+    b.quad(k==='parking'?'pave':'wall',a,d,c,c,color,k==='parking'?[a,d,c,c].map(([x,,z])=>[2*x,-4*z]):undefined);
     return;
   }
   const [[x,z],[X,Z]]=p,l=Math.hypot(X-x,Z-z);

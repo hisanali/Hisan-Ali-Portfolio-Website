@@ -142,6 +142,11 @@ export function indexSurvey(){
     for(let i=1;i<p.length;i++)wall(p[i-1],p[i],.2,k==='fence'?1.68:2.05);
   }
   let id=WAYS.length;
+  // Level paved aisle, with clearance to the curved road edge.
+  patch({x0:339.2,x1:359.4,z0:42,z1:67.3,y:0,kind:'pave'});
+  patch({x0:1186.4,x1:1193.5,z0:4510,z1:4545,y:.039,kind:'pave'});
+  // Liaqat display racks below the centre of the Al Hossam sign.
+  box(339.35,340.86,50.15,55.42,1.65);
   // Coffee terrace on the east wall of the block at pin 436.
   for(const z of [2503.5,2509.6])wall([1299.6,z],[1305,z-.2],.12,.92);
   for(const z of [2503.3,2507.4])wall([1305,z],[1305,z+2],.12,.92);
