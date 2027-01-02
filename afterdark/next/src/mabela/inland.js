@@ -12,7 +12,7 @@ const WHT = [1.3, 1.31, 1.3], INK = [.028, .030, .034], SIL = [.50, .52, .54], N
 /** cars left on the gravel before the shops: [x, z, heading, kind, paint] */
 /** trees standing among the sheds, and one before the shops on the cross road */
 export const SHADE = [[-671.1, 458.8], [-673.2, 500], [-634.4, 524.3], [-656.6, 535.6], [-769.6, 548], [-769.9, 565.9], [-779, 566.9], [-701.5, 570.9], [-717.6, 692.9]];
-export const STANDING = [[-719.4, 345.2, .1, 'sedan', WHT], [-717, 369.6, 1.45, 'sedan', WHT], [-716.4, 391, .16, 'sedan', WHT], [-728.4, 384.6, .2, 'sedan', INK],
+export const STANDING = [[-1540.5,924.8,-1.58,'sedan',WHT], [-719.4, 345.2, .1, 'sedan', WHT], [-717, 369.6, 1.45, 'sedan', WHT], [-716.4, 391, .16, 'sedan', WHT], [-728.4, 384.6, .2, 'sedan', INK],
   [-722.4, 450.4, 1.5, 'suv', WHT], [-722.6, 456.2, 1.7, 'sedan', WHT], [-725.4, 459.8, 1.5, 'suv', INK], [-733.4, 458.6, 1.62, 'sedan', WHT], [-739, 462.4, 1.5, 'sedan', NAVY], [-744.6, 459, 1.55, 'suv', WHT], [-739.4, 451.6, 1.4, 'pickup', WHT], [-711, 449.6, 1.5, 'sedan', WHT], [-683, 452.6, 1.62, 'sedan', WHT], [-731.6, 465.2, 1.7, 'suv', SIL],
   [-707, 557.4, 1.55, 'sedan', WHT], [-713.4, 557, 1.5, 'sedan', SIL], [-720.4, 517.6, .1, 'sedan', WHT], [-729.4, 518.4, 1.5, 'suv', WHT], [-730.4, 527, 1.6, 'sedan', INK], [-723.6, 538, 1.4, 'sedan', WHT], [-722.8, 533, 1.5, 'pickup', WHT], [-719.6, 505, .1, 'sedan', WHT], [-738.6, 488.4, 1.5, 'sedan', WHT], [-726.6, 488.6, 1.6, 'suv', INK], [-735, 476, 1.5, 'sedan', SIL], [-738.4, 501, 1.55, 'sedan', WHT], [-733, 503.6, 1.6, 'sedan', NAVY],
   [-738.4, 611.6, 1.15, 'sedan', [.16, .22, .26]], [-733.6, 626.6, 1.3, 'sedan', INK],
@@ -28,8 +28,12 @@ for (const [, x, z, a, l] of LORRIES2) { const s = Math.sin(a), c = Math.cos(a),
 /** [x0, x1, z0, z1, top] */
 export const CABINS = [[-732.6, -724.6, 602.4, 605.4, 2.7], [-730.6, -725.4, 610.6, 613.4, 2.6]], WALLS2 = [[-725, -698, 567.2, 567.42, 2], [-725.2, -725, 567.2, 574, 2], [-724.4, -716.4, 599.6, 599.85, 2.3]], POLES2 = [[-732, 534], [-742, 533.5], [-736, 485.8], [-742.6, 486.1], [-733, 622], [-744.6, 622.6]];
 /** past the shops: [x0, x1, z0, z1, top] of the covered car, the turquoise box, a box trailer, the scrap left by the glass front, the white trailer and the orange skip by the cabin; the lorry there, saplings, and the poles along the forecourts */
+export const DEPOT_TRUCKS = [
+  ['box',-1537,939.9,1.52,8,0xeaeae7,0xf3f2eb],
+  ['box',-1537,943.4,1.52,8,0xeaeae7,0xf3f2eb],
+];
 export const LORRIES3 = [['flat', -752.6, 811.4, 1.53, 12.4, 0xe9e7e0, 0xe3b62a]], THINGS = [[-721, -716.2, 659.7, 661.7, 1.4], [-719.1, -717.5, 666, 667.6, 2.3], [-716, -713, 687.6, 690, 2.2], [-729.6, -725.6, 743.6, 746.4, 1.4], [-748, -742.6, 803.4, 805.4, .9], [-729.8, -727.4, 815.8, 818, 1.5]], SAPLINGS = [[-723.6, 693.2], [-726.3, 693.5], [-729.8, 692.4]], POLES3 = [[-734.4, 726.9], [-724.4, 758.6], [-733, 786], [-733.4, 812]];
-for (const [, x, z, a, l] of LORRIES3) { const s = Math.sin(a), c = Math.cos(a), P = (u, v) => [x + s * v + c * u, z + c * v - s * u]; ring([P(-1.25, -l / 2), P(1.25, -l / 2), P(1.25, l / 2), P(-1.25, l / 2)], 3); } for (const [a, e, p, q, h] of THINGS) ring([[a, p], [e, p], [e, q], [a, q]], h); for (const [x, z] of SAPLINGS) post(x, z, .1); for (const [x, z] of POLES3) post(x, z, .17);
+for (const [, x, z, a, l] of [...LORRIES3,...DEPOT_TRUCKS]) { const s = Math.sin(a), c = Math.cos(a), P = (u, v) => [x + s * v + c * u, z + c * v - s * u]; ring([P(-1.25, -l / 2), P(1.25, -l / 2), P(1.25, l / 2), P(-1.25, l / 2)], 3); } for (const [a, e, p, q, h] of THINGS) ring([[a, p], [e, p], [e, q], [a, q]], h); for (const [x, z] of SAPLINGS) post(x, z, .1); for (const [x, z] of POLES3) post(x, z, .17);
 for (const [a, e, p, q, h] of [...CABINS, ...WALLS2]) ring([[a, p], [e, p], [e, q], [a, q]], h); for (const [x, z] of [...POLES2]) post(x, z, .17);
 /** Shrooq Al Shadi's yard on the lane: gate line, back, sides; the stacked ceiling boards, the crate of offcuts, the gate posts and the walls either side */
 export const YARD5 = { x0: -628, x1: -609.6, z0: 323.7, z1: 332.8, gate: [-622.6, -613.4], stack: [-615.9, -613.6, 325.6, 328.6], crate: [-622.4, -620.6, 324.6, 326.2] };

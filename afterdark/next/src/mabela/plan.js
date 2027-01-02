@@ -97,6 +97,13 @@ for (const [id,a,b,c,d,floors,h] of northLots) {
   MORE.push([id,R4(a,b,c,d)]);
   set(floors===1?'row':'mixed',{floors,h:id===1601?13:id===1600?6.8:h,bare:1},id);
 }
+import { infill, replaced, compounds } from './housing.js';
+import { blocks } from './links.js';
+import { deliveryLots } from './warehouse-data.js';
+for(const [id,f,kind,floors,h] of [...deliveryLots,...blocks].filter(([id])=>!replaced.has(id)).concat(infill)){
+  MORE.push([id,f]);
+  set(kind,{floors,h,bare:kind==='mixed'||kind==='twin'?0:1},id);
+}
 export const PLOTS = [...OUTLINES, ...MORE].filter(([id]) => !TWICE.has(id)).map(([id, f]) => {
   const p = pairs(CUT[id] || f);
   if (SHIFT[id]) for (const v of p) { v[0] += SHIFT[id][0]; v[1] += SHIFT[id][1]; }
@@ -126,7 +133,7 @@ export const BEDS = [[-6.4, 15.6, 4.6, 2.6], [-6.9, 21.2, 4.2, 2.3], [-7.0, 26.4
 export const STOP = [-88.6, -17.7]; post(...STOP, .06);
 /** boundary walls of the homes: a ring set out from the house towards its streets and halfway to its neighbours, with a car gate and a door gate */
 export const YARDS = [];
-{ const homes = PLOTS.filter(L => L.kind === 'villa' || L.kind === 'twin'), take = homes.map(L => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of L.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { L, x0, x1, z0, z1 }; });
+{ const homes = PLOTS.filter(L => L.kind === 'villa' || (L.kind === 'twin' && L.id<1900)), take = homes.map(L => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of L.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { L, x0, x1, z0, z1 }; });
   const clear = (q, side) => { let g = 3.2; const o = { x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1 }; for (; g > .5; g -= .3) { const s = { ...o }; s[side] += side.endsWith('0') ? -g : g; let ok = 1; for (let i = 0; i <= 8 && ok; i++) { const u = i / 8, x = side[0] === 'x' ? s[side] : s.x0 + (s.x1 - s.x0) * u, z = side[0] === 'z' ? s[side] : s.z0 + (s.z1 - s.z0) * u; if (near(x, z).d < 1.6) ok = 0; for (const n of q.L.near) if (ok && (within(n.p, x, z) || n.p.some((a, k) => toSeg(x, z, a, n.p[(k + 1) % n.p.length])[0] < 1.1))) ok = 0; } if (ok) return g; } return .35; };
   for (const q of take) { const g = {}; for (const s of ['x0', 'x1', 'z0', 'z1']) g[s] = clear(q, s); const Y = { L: q.L, id: q.L.id, x0: q.x0 - g.x0, x1: q.x1 + g.x1, z0: q.z0 - g.z0, z1: q.z1 + g.z1 }; YARDS.push(Y); }
   // a wall between two yards is one wall: pull back whichever overlaps
@@ -152,3 +159,38 @@ for (const [id] of northLots) {
 }
 
 for(const [,,x,z,len] of northTrucks) box(x-len/2,x+len/2,z-1.2,z+1.2,3.1);
+
+// Short aprons between a mapped front and its road. Keep the shoulder exposed.
+for(const L of PLOTS){
+  if(L.id<1900||L.id===2000||L.kind==='twin'||L.kind==='hut')continue;
+  for(const e of L.edges){
+    const storefront=[2615,2056,2087].includes(L.id)&&e.n[1]>.95&&e.len>20;
+    if(storefront&&e.gap>7){
+      COURTS.push({L,e,d:Math.min(e.rd-1.2,10),mat:L.id===2056?'concrete':'mix'});
+      continue;
+    }
+    if(!e.cls||e.len<6||e.rd<3||e.gap<e.rd||e.rd>24)continue;
+    if(!e.front&&L.kind!=='mixed')continue;
+    COURTS.push({L,e,d:Math.min(e.rd-1.2,L.kind==='shed'?10:7),mat:L.kind==='shed'?'concrete':L.id%2?'grey':'mix'});
+  }
+}
+
+// Keep the oblique streets' compound walls aligned to their actual lot edges.
+export const residentialYards=[];
+for(const [key,f] of Object.entries(compounds)){
+  const L=byId.get(+key),p=pairs(f);
+  const sides=p.map((a,i)=>{
+    const b=p[(i+1)%p.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    return {a,b,len,n:[-dz/len,dx/len]};
+  });
+  const score=s=>s.n[0]*L.front.n[0]+s.n[1]*L.front.n[1];
+  const front=sides.filter(s=>s.len>=11).sort((a,b)=>score(b)-score(a))[0];
+  if(!front)continue;
+  const offset=(front.len-8)/2;
+  front.front=1;
+  front.gate=[offset,offset+3.9];
+  front.door=[offset+5.7,offset+6.85];
+  const h=1.75+(L.id%5)*.09;
+  ring(p,h);
+  residentialYards.push({L,id:L.id,h,sides,open:false});
+}

@@ -352,3 +352,27 @@ Use `?start=shops` to begin at the grocery row with the SUV facing north. The st
 - [Kapci and auto electrician](https://www.google.com/maps/@23.659557,58.0984118,3a,90y,291h,95t/data=!3m4!1e1!3m2!1sSTursFxiIY6Qj9oOzl6VZA!2e0) precede [Alhelou](https://www.google.com/maps/@23.6597482,58.0985029,3a,90y,291h,95t/data=!3m4!1e1!3m2!1sNEk16Bhi2mf_lXTb6PhFsg!2e0).
 - [Epics Garage](https://www.google.com/maps/@23.6599331,58.0985797,3a,90y,291h,95t/data=!3m4!1e1!3m2!1s1OuIBieR8FStCwiup9vAtQ!2e0) sits between sign making and polishing. [Opposite row](https://www.google.com/maps/@23.6600946,58.0986376,3a,90y,111h,95t/data=!3m4!1e1!3m2!1sGl8X2zp-TXBbYiyWDuONzQ!2e0) has workshops below apartments.
 - [Street plan](https://www.google.com/maps/@23.65982,58.0985,19z) informed the staggered turns. East arm stops at the current map boundary. Dimensions, signage and shop divisions are estimates.
+
+### Cross street beyond Alhelou
+- [Wheel turning and key cutting](https://www.google.com/maps/@23.6596866,58.098826,3a,90y,21h,95t/data=!3m4!1e1!3m2!1saG4KHUnMynxxWIBcJcNMGg!2e0) occupy opposite apartment rows.
+- [Garage Berlin and Gear Auto](https://www.google.com/maps/@23.6595556,58.0991975,3a,90y,21h,95t/data=!3m4!1e1!3m2!1sgQRldiWyCUqwC7RKIgCOpA!2e0) face [the gated yard](https://www.google.com/maps/@23.6595556,58.0991975,3a,90y,201h,95t/data=!3m4!1e1!3m2!1sgQRldiWyCUqwC7RKIgCOpA!2e0). Shaji lettering is brought forward to the gate for visibility.
+- [Rim repairs](https://www.google.com/maps/@23.6594422,58.099482,3a,90y,201h,95t/data=!3m4!1e1!3m2!1sYaKuQ_DsKOjZN_gysajClQ!2e0) approach the [next junction](https://www.google.com/maps/@23.65952,58.09924,19z). Road width, elevations, individual bays and translated trade labels are estimates. The connecting road beyond the junction is outside this section.
+
+### Four nearby areas, 2 January
+- [Bella service yard](https://www.google.com/maps/@23.6493557,58.093688,3a,90y,141h,95t/data=!3m4!1e1!3m2!1sU5jajVb61nDLpRHDu0vZrA!2e0) establishes the barber, upholstery, wash and restaurant order. The yard start faces this row. Bay equipment and stickers are illustrative.
+- [Light Stone and Future](https://www.google.com/maps/@23.6591121,58.097364,3a,90y,291h,95t/data=!3m4!1e1!3m2!1sN5rlXJIy5ih5tPyfkxV0gg!2e0) show the long shared steps. The later restaurant reference still takes precedence over the old TOP sign.
+- [Beyond Garage Berlin](https://www.google.com/maps/@23.6593667,58.0996691,3a,90y,111h,95t/data=!3m4!1e1!3m2!1sQiA0cl_ysVdNMjr0Jr118g!2e0) shows the apartment workshops, gap, utility building and grocery corner. The cross road ends at the local boundaries. Widths and unreadable trade labels are approximate.
+- [Mall south wall and Golden Stone](https://www.google.com/maps/@23.661119,58.0982841,3a,90y,111h,95t/data=!3m4!1e1!3m2!1srDYKzXHUoxcu4okignKZpA!2e0) inform the loading door, corner glazing and striped facade. Smaller tenants remain uncertain.
+
+### Bella Warehouse drive
+
+Open mabela.html?start=delivery to begin behind the showroom SUV. Check the prompts at Way 7753, Al Emaar and Road 14. Use ?start=warehouse to inspect the gate directly.
+The destination is Bella's [warehouse QR](https://maps.app.goo.gl/23SaCvmAFXHbcGSi8). The driving line uses OSRM, snapped to the street by the pin. The building and road layer uses Overture 2026-12-16.0. KFC (1900) is estimated inside the service lanes. Bank Muscat (2084), Al Marwa (2024) and Al Warith Mosque (2036) use OSM ways 386744002, 550378331 and 550378330 respectively. Their elevations are illustrative. The Bella frontage uses the company's archived warehouse photo. Other elevations, building uses and markings need field review. No tagged traffic calming found within 8 m of the driving line in the January 2 OSM check. This does not establish an absence of real humps.
+
+### Alternate warehouse drives
+
+The delivery picker restarts the drive. The via parameter supports main, west, central, industrial, rear and back. Check both departure points and the Way 7749 junction. OSRM lines use intermediate waypoints, with coincident alternatives collapsed. Overture road and building geometries are clipped to the playable area, with 18 existing distant proxies promoted near Way 7749. Widths, heights and speed bump profiles are estimates. OSM way 271062225 is tagged asphalt. Traffic calming nodes 8644525869–72 are on the western approach and its side road, outside the original Al Emaar drive.
+
+### Housing and warehouse coverage
+
+The expanded Overture 2026-12-16 building survey covers 58.083–58.106 E and 23.630–23.653 N. The game retains 149 additional mapped footprints and 178 estimated roof extents from visual comparison with Esri World Imagery. No imagery tiles are bundled. The western residential pass substitutes 198 structures for 159 formerly merged or misclassified parcels. Individual divisions, gate positions, floors and exterior design are estimates. Compare both directions along Road 14, the Way 7749 turn, Al Emaar approaches and the diagonal western road. Keep open ground where no evidence supports another structure.
