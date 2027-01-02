@@ -692,6 +692,11 @@ Fitted cabins in every driven car, taxi, pickup, van and lorry, a view from the 
 
 Redrawn bodies and paint, cabins and drivers in every car, front wheels that steer on everybody's cars, a real steering column, and larger driving controls on tablets. Cabins for buses, the fire engine and the scooters could follow.
 
+## Neighbours' houses and train smoke (built, version 0.78)
+
+108 houses open their doors, each furnished for one of ten households. The train's smoke is soft, lit and carried by the
+wind. Not done: neighbours' upstairs rooms, and one house whose door cannot be reached on foot.
+
 ## A new airport front and car park (built, version 0.77)
 
 - A glass terminal under a sweeping roof, a new control tower, and a forecourt with bollards and planters.

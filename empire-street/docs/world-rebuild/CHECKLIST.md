@@ -818,3 +818,20 @@ Asked for: "Airport exterior need to be more real and nice ..including undergrou
 - [ ] Not tried on a real phone or iPad.
 - Known and older than this version: a queue of a few cars on Orchard Street can wait a little over 45 s (`valley traffic`, 1 run in 4 on 0.76 and on 0.77), and once in seven runs of `valley rescue` a rescue vehicle was held for 80 s.
 - The windows upstairs in the terminal are still small panes on the inside.
+
+- [x] **0.77 live.** Merged to `main` as `5bde47f3b`, Cloudflare production run `53255644135` succeeded, and all 45 files on hisanali.com match the tested build. `/` and `/lantern-quarter/` answer 200.
+
+## Version 0.78: train smoke, and houses to walk into
+
+Asked for: "THE TRAIN SMOKE NEED TO BE REALISTIC, AND PLAYER NEED MORE HOUSES, HE CAN ENTER MOST OF THE HOUSES IN THE GAME- BUT HIS OWN AS ONE"
+
+- [x] Smoke: soft, lit puffs that roll, spread and drift.
+- [x] 108 of 109 houses can be entered; the last has no way to its door on foot. The player's own home is still one.
+- [x] Ten households, with hosts at their work, seats to use, real windows, and lamps clear of the view.
+- [x] Fixed on the way: a door that shut behind the player pushed them out; grass grew through a floor; window frames hung in the air from above; furniture could squeeze somebody out through a wall.
+- [x] `valley visits` walks in and out of every one, sits down, lets the door shut, and follows the lens in a sample of them.
+- [ ] Neighbours' upstairs rooms are not open.
+- [ ] Not tried on a real phone or iPad.
+- [x] Fixed on the way: a front step beside a footpath was too high to walk over (found by `valley walk`).
+- [x] `test:people` counted people off the side of the picture, whom the game leaves still on purpose; it now counts those in it.
+- Known and the same in 0.77: 6 of 284 front doors have no way to them for the residents (`valley life`).

@@ -830,6 +830,17 @@ Cars that look and behave more like real ones, build 190.
 - Doors on a slope have stone steps under them.
 - `node scripts/drivetest.mjs others` tests other people's cars.
 
+## Version 0.78
+
+- The steam train leaves real-looking smoke: soft puffs that are lit by the sun, roll, spread and drift with the wind.
+- 108 houses in the city can be walked into. The front door swings open as you come up to it and shuts behind you.
+  Ten kinds of household live there (reader, painter, musician, gardener, sailor, baker, traveller, family, tailor,
+  clockmaker), each with its own furniture, things and somebody at home. Seats can be used. From above, the roof and the
+  near walls lift away. Your own home stays your one home; neighbours' upstairs rooms stay private.
+- Code: `src/valley/visits.ts` (doors, walls, which house is furnished), `src/valley/rooms/cottage.ts` (the rooms),
+  `src/valley/ajar.ts` (opens the house's outside), `src/valley/steam.ts` (smoke).
+- `node scripts/valleytest.mjs visits` walks in and out of every one of them.
+
 ## Version 0.77
 
 The airport of the new city has a new outside and a car park that works.

@@ -38,13 +38,13 @@ try {
 
     const idle = () => { for (const [, { m }] of here()) if (m.habitK > 0.5) habits.add(m.habit); }, habits = new Set();
     // ---- half a minute of ordinary life ----
-    const shut = new Map(), eyes = new Map(); let together = 0, jump = 0, frames = 0; const last = new Map();
+    const shut = new Map(), eyes = new Map(); let together = 0, jump = 0, frames = 0; const last = new Map(), spent = new Map(), off = new Set();
     each = () => { let closed = 0; plant(); idle(); const now = here(); frames++;
-      for (const [look, s] of now) { const m = s.m; if (m.lid > 0.7) { closed++; shut.set(look, (shut.get(look) || 0) + 1); }
+      for (const [look, s] of now) { const m = s.m; if (!s.feet.length) { off.add(look); continue; } /* off the picture: the game leaves those as they are */ spent.set(look, (spent.get(look) || 0) + 1); if (m.lid > 0.7) { closed++; shut.set(look, (shut.get(look) || 0) + 1); }
         const was = last.get(look); if (was) { for (let i = 0; i < m.v.length; i++) jump = Math.max(jump, Math.abs(m.v[i] - was.v[i])); if (Math.abs(m.eyeX - was.eye) > 0.02) eyes.set(look, (eyes.get(look) || 0) + 1); }
         last.set(look, { v: Float32Array.from(m.v), eye: m.eyeX }); }
       if (now.length >= 4 && closed > now.length / 2) together++; };
-    step(900); out.frames = frames; out.blinked = shut.size; out.together = together; out.jump = +jump.toFixed(3); out.eyes = eyes.size; out.known = last.size; each = () => {};
+    step(900); out.frames = frames; out.blinked = shut.size; out.together = together; out.jump = +jump.toFixed(3); out.eyes = eyes.size; out.known = last.size; out.off = [...off].filter(l => !last.has(l)).length; out.spent = [...spent.values()].map(n => `${(n / 30).toFixed(0)} s`); each = () => {};
 
     // ---- a horn, and getting over it ----
     const calm = here().filter(([, s]) => Math.hypot(s.x - p.x, s.z - p.z) < 13); M.alarm(p.x, p.z, 1); step(12); const after = calm.filter(([l]) => ['surprise', 'fear'].includes(M.mindOf(l).feel)).length; out.near = calm.length; out.startled = after;
@@ -58,6 +58,7 @@ try {
   });
   console.log(JSON.stringify(r));
   check('there are people to look at', r.people >= 6, `${r.people} within 16 m of ${r.at}`);
+  console.log(`     in the picture for ${r.spent.join(', ')}; ${r.off} near by but never in it`);
   check('people blink', r.blinked >= r.known * 0.6, `${r.blinked} of ${r.known} in half a minute`);
   check('nobody blinks in time with everybody else', r.together <= r.frames * 0.01, `${r.together} of ${r.frames} frames`);
   check('eyes move by themselves', r.eyes >= r.known * 0.6, `${r.eyes} of ${r.known}`);
