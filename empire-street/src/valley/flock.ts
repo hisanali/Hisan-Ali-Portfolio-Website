@@ -28,7 +28,7 @@ export const SIGHT_CUT = `
       if (uSight > 0.) {
         vec3 ray = uWho - uEye; float reach = length(ray); ray /= reach;
         vec3 rel = vSnowW - uEye; float along = dot(rel, ray);
-        if (along < reach - .9 && vSnowW.y > uWho.y - .5) {
+        if (along > 0. && along < reach - .9 && vSnowW.y > uWho.y - .5) {
           float off = length(rel - ray * along) / (uSight * (.35 + .65 * along / reach));
           sightLeft = smoothstep(.72, 1.22, off);
           if (sightLeft < .02) discard;

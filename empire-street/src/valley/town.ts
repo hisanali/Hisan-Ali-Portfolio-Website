@@ -1,6 +1,7 @@
 // Dresses the two towns: a round building on the main corners, houses facing the squares, tables
 // and stalls in them, and everything people leave outside their doors.
 
+import { terminalTrees } from './terminal';
 import type { Racks } from './racks';
 import { Builder } from '../gfx/builder';
 import type { NightBuilder } from '../gfx/night';
@@ -164,12 +165,17 @@ export function squares(t: Town) {
     } else if (p.key === 'skyline') {
       // In front of the terminal: trees in tubs, seats to wait on, a clock, and people meeting off the train.
       put(252.4, 24.6, Math.PI / 4, 0.3, 0.3, (b, lit) => F.streetClock(b, lit), true);
-      planted(256.6, 27.4, 'blossom', 1); planted(249.4, 22.2, 'street2', 0.95); planted(241.4, 40, 'street1', 0.95); planted(240.6, 59, 'blossom', 0.95); planted(243.2, 72, 'street3', 0.95);
+      planted(256.6, 27.4, 'blossom', 1); planted(249.4, 22.2, 'street2', 0.95); planted(243.2, 72, 'street3', 0.95);
       for (const z of [36.6, 44.6, 60.2, 66]) seat(z < 50 ? 241.6 : 241.9, z, Math.PI / 2);
       put(254.6, 22.4, -2.3, 0.95, 0.55, F.flowerCart); seat(253.6, 28.2, 0); seat(247, 26.4, -Math.PI / 2 + 0.4);
       put(244.9, 76.2, -Math.PI / 2, 1.15, 0.5, b => F.luggage(b, 6)); put(243, 55.4, 0.4, 0.6, 0.4, b => F.luggage(b, 3)); put(256.9, 23.8, 0.2, 0.6, 0.4, b => F.luggage(b, 2));
       talk(243.6, 48, 0.7, 3); talk(243.4, 63.2, 1.9); talk(250.8, 27.2, 2.6);
-      if (post(241.2, 34.6, 4.6) && post(239.6, 47.6, 4.6) && post(241.6, 64, 4.6)) { string(241.2, 34.6, 239.6, 47.6, 4.5, 0.8); string(239.6, 47.6, 241.6, 64, 4.5, 0.9); }
+      // The steel trees that carry the roof over the drop-off.
+      for (const q of terminalTrees(40)) solids.add(solid(248 - q.z, 52 + q.x - 20, 0.42, 0.42));
+      // Lit bollards between the pavement and the forecourt, open in front of the doors.
+      for (let z = 34.4; z < 71; z += 2.2) if (Math.abs(z - 52) > 3) for (let x = 234; x < 243.5; x += 0.1) if ((t.net.query(x, z)?.d ?? 9) > 0.25) {
+        put(x, z, 0, 0.1, 0.1, (b, lit) => { b.cyl(0.09, 0.1, 0.86, 0x33444e, 0, 0, 0, { seg: 12 }); b.cyl(0.1, 0.1, 0.05, 0xf3f1ea, 0, 0.86, 0, { seg: 12 }); lit.cyl(0.112, 0.112, 0.12, 0xffe2ae, 0, 0.7, 0, { seg: 12 }); }); break;
+      }
     } else {
       put(cx, cz - 6.4, 0, 0, 0, (b, lit) => F.pergola(b, lit, 6, 3)); for (const x of [-3, 0, 3]) for (const s of [-1, 1]) solids.add(solid(cx + x, cz - 6.4 + s * 1.5, 0.18, 0.18));
       for (const x of [-1.5, 1.5]) table(cx + x, cz - 6.4, x, 2, CANVAS[2], false);

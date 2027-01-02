@@ -2,6 +2,7 @@
 // bends, giving way at junctions and stopping for people. A car keeps its own trip for its whole
 // life; those far from the camera go on driving without being drawn.
 
+import { apart } from './garage-plan';
 import { recast, rollingOf, type Rolling } from './rolling';
 import * as THREE from 'three';
 import { fleetMesh } from '../gfx/city-fleet';
@@ -1033,5 +1034,5 @@ export class Traffic {
   }
 
   /** Solid boxes of the cars near a point, for people and for the player's own car. */
-  boxes(x: number, z: number, r: number) { return [...this.cars, ...this.parked].filter(c => Math.abs(c.x - x) < r && Math.abs(c.z - z) < r).map(c => c.box); }
+  boxes(x: number, z: number, r: number) { return [...this.cars, ...this.parked].filter(c => Math.abs(c.x - x) < r && Math.abs(c.z - z) < r && !apart(c)).map(c => c.box); }
 }
