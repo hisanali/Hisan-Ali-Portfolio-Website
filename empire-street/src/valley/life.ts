@@ -488,6 +488,8 @@ export class Life {
         if (r.wave <= 0 && Math.abs(turn) > 0.25) { this.flank(r); this.eyes.x = this.trail.x; this.eyes.z = this.trail.z; this.eyes.y = y + 1.35 * r.pal!.scale; if (Math.sin(t * 1.3 + r.id) > -0.3) pose.lookAt = this.eyes; if (turn > 0) pose.talk = 1; else pose.listen = true; pose.mood = 'happiness'; pose.moodK = 0.5; }
         if (two > 1) { pose.link = -1; pose.deed = 'join'; pose.deedAt = [0.33, 0.77, 0.04]; pose.deedK = 0.16 * Math.sin(r.phase); pose.umbrella = false; }
       }
+      // One umbrella for two, and the other one has it, between them.
+      if (r.pal) pose.umbrella = false;
       chars.draw(x, y, z, r.rot, r.look, pose);
       if (r.child) {
         // The little one walks at their right hand, with quicker steps.
