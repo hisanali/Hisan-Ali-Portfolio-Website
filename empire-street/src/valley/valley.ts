@@ -166,7 +166,7 @@ export class Valley {
     this.hills = new Hilllife(this.scenery.heights, this.terrain, this.net, this.scenery.solids); scene.add(this.hills.group);
     const p = this.player = new Player(this.items); p.strolls = true;
     this.visits = new Visits(this.terrain, this.scenery.solids, this.scenery.shops); scene.add(this.visits.group);
-    this.visits.onDoor = opening => { if (opening) this.audio.doorOpen(); else this.audio.doorShut(false); };
+    this.visits.onDoor = opening => { if (opening) this.audio.doorOpen(); else this.audio.doorShut(false); const { flags } = this.shops.save; if (opening && !flags['@doorHint']) { flags['@doorHint'] = true; this.say('Your neighbours keep an open door: walk in and look around', 4); } };
     this.visits.onEnter = (line, perches) => { this.seats.add(perches); this.say(line, 4); }; this.visits.onLeave = perches => this.seats.remove(perches);
     this.seats = new Seats(p, this.scenery.park.perches, (x, z) => this.terrain.ground(x, z), (x, z) => this.folk.at(x, z) || this.life.sits(x, z) || !!this.room?.sits(x, z));
     try { const id = localStorage.getItem('empire-street-character'); if (id !== null && cast[Number(id)]) p.look = { ...cast[Number(id)].look }; } catch { /* private browsing */ }

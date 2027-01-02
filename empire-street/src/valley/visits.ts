@@ -105,7 +105,11 @@ export class Visits {
   push(q: Afoot, r: number) {
     const m = this.now; if (!m || Math.hypot(q.x - m.plan.o.x, q.z - m.plan.o.z) > m.plan.o.r + 2) return false;
     if (!this.passable) return false;
-    let hit = pushOut(q, r, this.swing > 0.62 ? m.open : m.shut); for (const o of m.walls) hit = pushOut(q, r, o) || hit; return hit;
+    const p = m.plan, s = p.shape, was = this.local(p, q.x, q.z), indoors = was.u > s.x0 && was.u < s.x1 && was.w > s.z0 && was.w < s.z1 && (this.swing <= 0.62 || Math.abs(was.u - p.door) > p.half || was.w < s.z1 - r);
+    let hit = pushOut(q, r, this.swing > 0.62 ? m.open : m.shut); for (const o of m.walls) hit = pushOut(q, r, o) || hit;
+    // Whoever is indoors is never squeezed out through a wall by the furniture.
+    if (indoors && hit) { const n = this.local(p, q.x, q.z), u = Math.min(s.x1 - r, Math.max(s.x0 + r, n.u)), w = Math.min(s.z1 - r, Math.max(s.z0 + r, n.w)); if (u !== n.u || w !== n.w) { const t = this.out(p, u, w); q.x = t.x; q.z = t.z; } }
+    return hit;
   }
 
   /** Opens and furnishes the nearest house. `you` is the player, when they are on their own two feet here. */

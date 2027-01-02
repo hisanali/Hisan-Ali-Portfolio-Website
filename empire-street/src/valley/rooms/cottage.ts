@@ -131,6 +131,10 @@ const stairDoor = (st: RoomStyle): Thing => ({ hw: 0.72, hd: 0.07, stand: 'back'
 } });
 const ofPiece = (k: Piece): Thing => ({ hw: REACH[k][0], hd: REACH[k][1] / 2, stand: 'back', tall: k === 'cabinet' || k === 'dresser' || k === 'mirror' || k === 'clock' || k === 'ladder', draw(p) { p.b.push(0, 0, -REACH[k][1] / 2, 0); piece(p.b, k, p.st, p.r); p.b.pop(); }, ...(k === 'armchair' ? { seats: [{ x: 0, z: 0.0, ry: 0, out: [0, 0.82] as [number, number], high: 0.43, label: 'Sit by yourself a while' }] } : {}) });
 
+/** A padded stool, for a room too small for a chair. */
+const stool = (st: RoomStyle): Thing => ({ hw: 0.24, hd: 0.24, stand: 'back', seats: [{ x: 0, z: 0.02, ry: 0, out: [0, 0.8], high: 0.46, label: 'Sit down a while' }], draw({ b }) {
+  for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(0.05, 0.4, 0.05, st.beam, x * 0.15, 0, z * 0.15); b.box(0.4, 0.04, 0.4, st.wood, 0, 0.38, 0, { r: 0.015 }); b.box(0.36, 0.05, 0.36, st.accent, 0, 0.415, 0, { r: 0.02 });
+} });
 /** A low table on a rug, for the middle of a room. */
 const low = (st: RoomStyle): Thing => ({ hw: 0.52, hd: 0.34, stand: 'free', zone: 'front', draw(p) {
   const { b } = p; b.push(0, 0, 0, 0); rug(b, 2.1, 1.5, st); b.pop(); b.box(1.0, 0.06, 0.62, st.wood, 0, 0.38, 0, { r: 0.02 }); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(0.06, 0.38, 0.06, st.beam, x * 0.42, 0, z * 0.24); b.box(0.86, 0.03, 0.48, st.wood, 0, 0.14, 0);
@@ -201,6 +205,7 @@ export function* cottage(s: Shape, seed: number): Generator<void, Cottage> {
   if (s.more) place(stairDoor(st)); yield;
   for (const long of [3, 2.6, 2.2, 1.8]) if (long < W - 0.1 && place(kitchen(st, long, high))) break; yield;
   const own = who.own(st); let sat = own && own.by ? place(own, true) : undefined; if (own && !sat) place(own.by ? { ...own, by: undefined, keep: undefined } : own); yield;
+  if (W < 4.8) { place({ ...stool(st), zone: 'front' }) ?? place(stool(st)); yield; }
   for (const k of who.sets) { const t = k === 'desk' || k === 'piano' ? set(k, k === 'piano' ? 'Play a little' : 'Sit at the desk', 'front') : facing(set(k, '', 'back'), SETS[k].hd + 0.3); const ok = place(t, !host) ?? place({ ...t, by: undefined }); if (ok && host) sat = ok; } yield;
   place(hearth(st, high)); yield;
   place(set('sofa', 'Sit by the fire', 'back', 'front')) ?? place(ofPiece('armchair')); yield;
