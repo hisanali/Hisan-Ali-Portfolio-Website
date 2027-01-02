@@ -1,0 +1,246 @@
+// Optional map survey. Exact plan geometry where available, approximate elevations.
+// Static cells around the viewer share the main game's materials and weather.
+import * as THREE from 'three';
+import {Build,place} from '../build.js';
+import {survey5,indexSurvey} from './ground.js';
+const pitch=128;
+const cell=x=>Math.floor(x/pitch);
+const key=(x,z)=>x*1024+z;
+const stucco=[0xe6d6bb,0xcab294,0xd5c7b1,0xe9e3d8,0xdac298,0xede2c8,0xc7beb1];
+
+function street(b,[w,[x,z],[X,Z],k]){
+  const l=Math.hypot(X-x,Z-z);
+  b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
+  const y=.023+w*.002;
+  b.flat('road',-w*.45,l+w*.45,-w,w,y,k==='track'?0xd5b28c:0xf7f5ed);
+  if(w<4)return;
+  for(const d of [-w+.28,w-.28])b.flat('paint',0,l,d-.06,d+.06,y+.009,0xe4d8ae);
+  for(let j=1;j<l-1;j+=9)b.flat('paint',j,Math.min(l,j+3),-.055,.055,y+.01,0xece6d5);
+}
+
+// The lettering is newly typeset. Public listings give names, not logo artwork.
+function lettering(world){
+  const c=document.createElement('canvas'),g=c.getContext('2d');
+  c.width=2048;c.height=2048;
+
+  for(const [slot,[pin,j,edge]] of survey5.labels.entries()){
+    const [, ,name,type,,ar]=survey5.places[pin];
+    const x=slot%4*512,y=Math.floor(slot/4)*64;
+    const [bg,ink]=name==='New World'?['#201d1f','#e15d48']:
+      name==='Al Marwa Hypermarket'?['#efebdf','#ae3f2d']:
+      name==='Golden Ice'?['#e9e8df','#214989']:
+      name.startsWith('Sadaf')?['#faf6ec','#833d3a']:
+      ['restaurant','cafe','fast_food'].includes(type)?['#6d3427','#fff1cf']:['#17354a','#fff9e7'];
+    g.fillStyle=bg;g.fillRect(x,y,512,64);
+    g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 35px Arial';
+    g.fillText(name==='Sadaf Iranian Restaurant'?'SADAF':name.toUpperCase(),x+(ar?144:256),y+32,ar?264:480);
+    if(ar){
+      if(name==='Al Marwa Hypermarket'||name.startsWith('Sadaf'))g.fillStyle='#378052';
+      g.fillText(ar,x+395,y+32,207);
+    }
+    const lot=survey5.buildings[j];
+    const sides=lot[4]??=new Map();
+    const list=sides.get(edge)||[];
+    list.push({name,type,uv:[[x+2,y+62],[x+510,y+62],[x+510,y+2],[x+2,y+2]].map(([u,v])=>[u/c.width,1-v/c.height])});
+    sides.set(edge,list);
+    if(name==='New World')lot[0]=15.6;
+    if(name==='Golden Ice'||name==='Al Marwa Hypermarket')lot[0]=8.4;
+  }
+  const map=new THREE.CanvasTexture(c);
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  world.m.surveySign=new THREE.MeshStandardMaterial({map,roughness:.73});
+}
+function shopfront(b,l,list){
+  const width=l/list.length;
+  for(const [n,{uv,name,type}] of list.entries()){
+    // X runs from right to left on a street-facing wall.
+    const a=n*width,e=a+width;
+    const supermarket=name==='Al Marwa Hypermarket',gold=name==='Golden Ice';
+    const trim=name==='New World'?0xb34935:gold?0x204588:0xd9d5c9;
+    const top=supermarket||gold?7.75:3.72;
+    b.box('wall',a,e,top-1.16,top,-.3,0,trim,'s');
+    b.face('surveySign',a+.05,e-.05,top-1.12,top-.04,-.31,0xffffff,uv);
+    b.flat('stone',a,e,-1.25,0,.1,0xbcafa1);
+    const panes=Math.max(2,Math.round(width/2));
+    for(let r=0;r<panes;r++){
+      const left=a+width*r/panes,right=left+width/panes;
+      const food=['restaurant','cafe','fast_food'].includes(type);
+      b.pane(left+.05,right-.05,.12,2.62,-.08,2,n+r,food?1:supermarket?4:type==='clothes'?2:5);
+      if(name==='New World'&&r<2)b.face('wall',left,right,.23,2.55,-.1,0xbba687);
+      b.box('metal',left,left+.07,.11,2.65,-.15,0,0x625f59);
+      b.face('metal',left,right,.1,.19,-.14,0x736a5f);
+      if(r===Math.floor(panes/2))for(const t of [-.07,.07]){
+        const m=(left+right)/2+t;
+        b.box('metal',m-.018,m+.018,.96,1.63,-.24,-.1,0xb9b9b6);
+      }
+    }
+    for(const t of [a,e-.26])b.box('wall',t,t+.26,.1,2.62,-.27,0,trim);
+    if(supermarket||gold){
+      b.box('wall',a,e,2.67,3.24,-.54,0,supermarket?0x242225:0xd8d7ce);
+      for(let t=a;t<e;t+=3)b.face('wall',t,t+.035,3.3,6.55,-.16,0x898e91);
+    }
+    if(name==='New World'){
+      for(let t=a+.35;t<e;t+=2.04)b.box('wall',t,t+.13,.15,2.54,-.33,-.11,0xb55a42);
+      b.box('wall',a+.16,a+2.1,.12,1.22,-.86,-.37,0x868e77);
+    }
+    if(name==='New World')b.flat('wall',a,e,-3.3,-1.25,.048,0x556f37);
+  }
+}
+
+function block(b,[h,p,kind,seed,sides]){
+  const color=sides?0xe8e4d9:stucco[seed%stucco.length],floors=Math.min(12,Math.max(1,Math.round(h/3.7)));
+  const store=kind==='commercial'||kind==='retail'||kind==='industrial';
+  const roof=p.map(([x,z])=>new THREE.Vector2(x,z));
+  b.at(null);
+  for(const [a,c,d] of THREE.ShapeUtils.triangulateShape(roof,[])){
+    const top=i=>[p[i][0],h-.13,p[i][1]];
+    b.quad('wall',top(a),top(d),top(c),top(c),0xbdb198);
+  }
+  for(let i=0;i<p.length;i++){
+    const [x,z]=p[i],[X,Z]=p[(i+1)%p.length],l=Math.hypot(X-x,Z-z);
+    if(l<.02)continue;
+    b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
+    b.face('wall',0,l,-.05,h,0,color);
+    if(l<2.3||h<3)continue;
+    b.face('wall',0,l,h-.25,h,-.035,0xbda98e);
+    b.face('wall',0,l,0,.36,-.022,0xa89985);
+    const front=sides?.get(i);
+    if(front)shopfront(b,l,front);
+    if(h===8.4&&sides&&!front){
+      b.box('wall',0,l,3.54,h-.3,-.42,0,0xd7d5ce,'s');
+      for(let u=.12;u<l;u+=2.5)b.face('wall',u,u+.038,3.55,h-.32,-.44,0x989998);
+      for(let y=4;y<h-.3;y+=1.44)b.face('wall',0,l,y,y+.035,-.45,0x999c9f);
+      continue;
+    }
+    if(l>6&&h>5){
+      b.box('wall',0,l,h-.31,h-.16,-.17,.03,seed%2?0xc5ac87:0xe7dbc5,'s');
+      if(seed%3===1)b.face('wall',0,l,h-.58,h-.53,-.045,0xb19373);
+    }
+    const columns=Math.min(16,Math.max(1,Math.floor(l/3.7))),span=l/columns;
+    for(let j=0;j<columns;j++){
+      const m=(j+.5)*span;
+      for(let f=0;f<floors;f++){
+        const y=f*(h-.4)/floors;
+        if(!f&&front)continue;
+        if(front&&h===8.4){
+          b.pane(m-span*.44,m+span*.44,3.5,6.42,-.07,0,j);
+          continue;
+        }
+        if(!f&&!i&&store){
+          const a=m-span*.46,e=m+span*.46;
+          b.pane(a,e,.13,2.48,-.05,2,seed+j);
+          b.face('wall',a,e,2.52,Math.min(3.26,h-.2),-.06,0x424546);
+          for(const t of [a,m,e])b.face('wall',t-.04,t+.04,.08,2.5,-.075,0x93908a);
+        }else if(!i&&!f&&j===Math.floor(columns/2)){
+          b.face('wall',m-.83,m+.83,.02,2.59,-.045,0xb09a79);
+          b.face('wall',m-.68,m+.68,.04,2.43,-.065,0x574638);
+          b.face('wall',m-.018,m+.018,.06,2.4,-.075,0xa49063);
+        }else{
+          const a=m-.67,e=m+.67;
+          if(seed%4===0&&span>3.4)b.face('wall',a-.28,e+.28,y+.41,y+2.74,-.023,0xd2b996);
+          b.box('wall',a-.13,e+.13,y+.82,y+.94,-.18,0,0xddceb2,'s');
+          b.face('wall',a-.1,e+.1,y+.87,y+2.46,-.035,0xb7a48c);
+          if(h===15.6&&sides){
+            b.face('wall',a,e,y+.96,y+2.36,-.052,0x46705a);
+            b.face('wall',a,e,y+1.96,y+2,-.066,0xf6f0dd);
+          }else b.pane(a,e,y+.96,y+2.36,-.052,0,seed+j+f);
+          b.face('wall',m-.025,m+.025,y+.96,y+2.36,-.069,0xc1b9ae);
+        }
+      }
+    }
+  }
+}
+
+const surfaces={grass:[.013,0x859457],park:[.009,0xb5ad74],pitch:[.016,0x819052],parking:[.011,0xb5ada1]};
+function outdoor(b,[k,p]){
+  if(surfaces[k]){
+    const [y,color]=surfaces[k];
+    const [a,c,d]=p.map(([x,z])=>[x,y,z]);
+    b.at(null);
+    b.quad(k==='parking'?'pave':'wall',a,d,c,c,color);
+    return;
+  }
+  const [[x,z],[X,Z]]=p,l=Math.hypot(X-x,Z-z);
+  if(l<.05)return;
+  b.at(place(x,0,z,-Math.atan2(Z-z,X-x)));
+  if(k==='footway'){
+    b.flat('pave',0,l,-.82,.82,.021,0xc2b5a0);
+  }else if(k==='wall'){
+    b.box('wall',0,l,0,1.96,-.1,.1,0xd5c4aa,'b');
+    b.box('wall',0,l,1.96,2.06,-.145,.145,0xb49a7f,'b');
+    for(let t=.08;t<l-.1;t+=4.5)b.box('wall',t-.08,t+.08,0,2.12,-.13,.13,0xe2d0b7,'b');
+  }else{
+    const gate=k==='gate',h=gate?1.97:1.65;
+    for(const t of [0,l])b.box('metal',t-.07,t+.07,0,h+.09,-.07,.07,0x524e45);
+    for(const y of [.16,h-.12])b.box('metal',0,l,y,y+.07,-.046,.046,0x454840);
+    if(gate){
+      b.box('metal',0,l,.04,h,-.026,.026,0x433e39);
+      for(let t=.09;t<l;t+=.23)b.box('metal',t,t+.046,.08,h,-.065,.065,0x846c48);
+    }else for(let t=.1;t<l;t+=.34)b.box('metal',t,t+.03,.12,h,-.025,.025,0x555a56);
+  }
+}
+
+export class SurveyStream{
+  constructor(W,tier){
+    this.world=W;
+    this.range=tier?500:335;
+    this.tiles=new Map();
+    this.active=new Map();
+    const tile=(x,z)=>{
+      const a=cell(x),c=cell(z),id=key(a,c);
+      if(!this.tiles.has(id))this.tiles.set(id,{id,x:(a+.5)*pitch,z:(c+.5)*pitch,roads:[],lots:[],outdoor:[]});
+      return this.tiles.get(id);
+    };
+    lettering(W);
+    survey5.buildings.forEach((lot,i)=>{
+      const [h,p]=lot;
+      const area=Math.abs(p.reduce((v,[x,z],j)=>{const [a,b]=p[(j+1)%p.length];return v+x*b-z*a;},0))/2;
+      lot[0]=h>1?Math.min(h,100):area<90?4.1:area>780?8.6:7.55;
+      lot[3]=i;
+      tile(...p[0]).lots.push(lot);
+    });
+    for(const [w,p,k] of survey5.roads)for(let j=1;j<p.length;j++){
+      const [x,z]=p[j-1],[X,Z]=p[j],n=Math.ceil(Math.hypot(X-x,Z-z)/80);
+      const pt=t=>[x+(X-x)*t/n,z+(Z-z)*t/n];
+      for(let i=0;i<n;i++)tile(...pt(i+.5)).roads.push([w,pt(i),pt(i+1),k]);
+    }
+    for(const [k,p] of survey5.outdoors){
+      if(surfaces[k])tile(...p[0]).outdoor.push([k,p]);
+      else for(let j=1;j<p.length;j++)tile(...p[j]).outdoor.push([k,[p[j-1],p[j]]]);
+    }
+    indexSurvey();
+  }
+  update(x,z){
+    if(!this.last||Math.hypot(x-this.last[0],z-this.last[1])>24){
+      this.last=[x,z];
+      const d=t=>Math.hypot(t.x-x,t.z-z);
+      for(const [t,g] of this.active)if(d(t)>this.range+185){
+        g.removeFromParent();
+        for(const m of g.children)m.geometry.dispose();
+        this.active.delete(t);
+      }
+      const n=Math.ceil(this.range/pitch)+1;
+      this.queue=[];
+      for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+        const t=this.tiles.get(key(cell(x)+i,cell(z)+j));
+        if(t&&!this.active.has(t)&&d(t)<this.range+90)this.queue.push(t);
+      }
+      this.queue.sort((a,b)=>d(b)-d(a));
+    }
+    const t=this.queue.pop();
+    if(!t)return false;
+    const b=new Build(),g=new THREE.Group();
+    if(t.id===key(cell(1459),cell(2553))){
+      b.flat('pave',1446,1476,2552.8,2561.4,.038,0xcfc1ad);
+      for(let x=1448;x<1475;x+=2.86)b.flat('paint',x,x+.064,2556,2560.9,.049,0xe4dcc2);
+    }
+    for(const road of t.roads)street(b,road);
+    for(const item of t.outdoor)outdoor(b,item);
+    for(const lot of t.lots)block(b,lot);
+    b.done(g,this.world.m);
+    this.world.town.add(g);
+    this.active.set(t,g);
+    return true;
+  }
+}

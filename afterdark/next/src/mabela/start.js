@@ -9,7 +9,29 @@ const via=Object.hasOwn(itineraries,chosen)?chosen:'west';
 const returning=entrance==='delivery'&&via==='back';
 export const HALBAN = entrance === 'halban', JUNCTION = entrance === 'junction', REAR = ['warehouse','delivery','yard','cross','garage','workshops','safa','umarjan','route','shops'].includes(entrance) || entrance === 'rear' || entrance === 'wraps';
 // Off the carriageway, between the Al Rokn landing and the side road.
-export const START = returning ? [-1526,920,0] : entrance === 'warehouse' ? [-1510,922,-Math.PI/2] : entrance === 'delivery' ? [-3,-16,-Math.PI/2] : entrance === 'yard' ? [-28,59,-Math.PI/2] : entrance === 'cross' ? [1227,87,0] : entrance === 'garage' ? [1203,68,1.57] : entrance === 'workshops' ? [1106,68,1.57] : entrance === 'shops' ? [215,-15,1.56] : entrance === 'safa' ? [1426,11,0] : entrance === 'umarjan' ? [1090,-10,Math.PI] : entrance === 'route' ? [313,-13,1.55] : entrance === 'wraps' ? [41, 33, Math.PI] : REAR ? [-19.58, 22.42, 1.14] : JUNCTION ? [97.8, -35.4, 2.5] : HALBAN ? [32.64, -18.25, 0] : [-5.65, -19.35, .14], HOME = returning ? [-1526,923,0] : entrance === 'delivery' ? [-6,-16,-Math.PI/2] : entrance === 'shops' ? [219,-15,1.56] : entrance === 'route' ? [317,-13,1.55] : [1.2, -14.4, 0], SEASIDE = 0, PLACE = 'mabela', TILT = .05;
+const query=globalThis.mabelaSurvey && new URLSearchParams(location.search);
+const plot=query?.get('plot'),surveyPin=query?.get('pin');
+const approach=plot && globalThis.mabelaSurvey.access[Number(plot)];
+const entry=approach || (surveyPin && globalThis.mabelaSurvey.entries[Number(surveyPin)]);
+export const visiting=!!entry;
+function arrive(){
+  const id=Number(surveyPin),data=globalThis.mabelaSurvey;
+  const [a,b,h]=entry,x=a+3.9*Math.sin(h),z=b+3.9*Math.cos(h);
+  if(approach){
+    const p=(data.buildings[plot]||data.core[Number(plot)-data.buildings.length])[1];
+    const mid=k=>p.reduce((s,q)=>s+q[k]/p.length,0);
+    return [x,z,Math.atan2(mid(0)-x,mid(1)-z)];
+  }
+  let [u,v]=data.places[id];
+  const label=data.labels.find(([pin])=>pin===id);
+  if(label){
+    const [,j,k]=label,p=data.buildings[j][1];
+    const [l,m]=p[k],[r,n]=p[(k+1)%p.length];
+    u=(l+r)/2;v=(m+n)/2;
+  }
+  return [x,z,Math.atan2(u-x,v-z)];
+}
+export const START = entry ? arrive() : returning ? [-1526,920,0] : entrance === 'warehouse' ? [-1510,922,-Math.PI/2] : entrance === 'delivery' ? [-3,-16,-Math.PI/2] : entrance === 'yard' ? [-28,59,-Math.PI/2] : entrance === 'cross' ? [1227,87,0] : entrance === 'garage' ? [1203,68,1.57] : entrance === 'workshops' ? [1106,68,1.57] : entrance === 'shops' ? [215,-15,1.56] : entrance === 'safa' ? [1426,11,0] : entrance === 'umarjan' ? [1090,-10,Math.PI] : entrance === 'route' ? [313,-13,1.55] : entrance === 'wraps' ? [41, 33, Math.PI] : REAR ? [-19.58, 22.42, 1.14] : JUNCTION ? [97.8, -35.4, 2.5] : HALBAN ? [32.64, -18.25, 0] : [-5.65, -19.35, .14], HOME = entry || (returning ? [-1526,923,0] : entrance === 'delivery' ? [-6,-16,-Math.PI/2] : entrance === 'shops' ? [219,-15,1.56] : entrance === 'route' ? [317,-13,1.55] : [1.2, -14.4, 0]), SEASIDE = 0, PLACE = 'mabela', TILT = .05;
 export const inside = P => ROOMS.some(r => P.x > r.x0 - .2 && P.x < r.x1 + .2 && P.z > r.z0 - .3 && P.z < r.z1);
 export const sea = () => 0;
 // the main street points 21.35 degrees east of north; east and south as they lie in the game's own axes

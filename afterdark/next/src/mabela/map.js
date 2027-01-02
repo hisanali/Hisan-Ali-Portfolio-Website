@@ -4,7 +4,7 @@ import {arkanWarnings,binSites,warning,separators} from './west-street.js';
 // What stands and lies on the land of Al Ma'bela apart from the buildings: paving, poles, trees, bins, dumped rubble. Worked out from the real streets and outlines, so nothing stands on tarmac or in a doorway.
 import { COURTS, YARDS, BEDS, STOP, masjid, PLOTS as REAL } from './plan.js';
 import { SHADE } from './inland.js';
-import { WAYS, near, within, toSeg, post, box, ring, LAMPS, collide } from './ground.js';
+import { survey5, WAYS, near, within, toSeg, post, box, ring, LAMPS, collide } from './ground.js';
 import { RING } from './net-plan.js';
 import { rng } from '../build-rng.js';
 /** the other town's plots and streets are kept as boxes along the axes; here the real outlines are in plan.js */
@@ -66,6 +66,8 @@ for (let i=POSTS.length-1;i>=0;i--) {
       (Math.abs(x+787.98)<.2&&Math.abs(z+49.21)<.2)||
       (x>-155&&x<-152&&z>-23&&z<-20)|| (x>-11 && x<9 && z>34 && z<39)|| (x>-238 && x<-222 && z>-39 && z<-33)) POSTS.splice(i,1);
 }
+for(const [kind,x,z,u,v] of survey5?.features||[])
+  if(kind==='street_lamp'&&!POSTS.some(([a,b])=>Math.hypot(a-x,b-z)<3))POSTS.push([x,z,u,v,7,1.6]);
 for (const p of POSTS) { post(p[0], p[1], .14, 'poles'); LAMPS.push([p[0] + p[2] * p[5], p[1] + p[3] * p[5]]); }
 /** neem, ghaf and date palms: beside walls and along shop rows, thick in some yards and missing from most of the open land */
 export const TREES = []; { let r = rng(4021); const far = (x, z, d) => TREES.every(t => hyp(t[0] - x, t[1] - z) > d) && POSTS.every(t => hyp(t[0] - x, t[1] - z) > 2.2), add = (x, z, d = 3) => { if (far(x, z, d) && near(x, z).d > .5 && !REAL.some(L => within(L.p, x, z)) && !REAL.some(L => hyp(L.x - x, L.z - z) < L.r + 1.4 && L.p.some((a, i) => toSeg(x, z, a, L.p[(i + 1) % L.p.length])[0] < 1.25))) TREES.push([x, z]); };
@@ -106,6 +108,8 @@ ring([[-1.13,-4.78],[1.13,-4.78],[1.13,4.74],[-1.13,4.74]].map(([u,v])=>[-1309+(
 post(-1364,276,.54,"cabinet");
 post(-1221,131,.53,"cabinet");
 post(-1236,139,.86,"pallet");
+for(const [kind,x,z,u,v] of survey5?.features||[])
+  if(kind==='tree'&&!TREES.some(([a,b])=>Math.hypot(a-x,b-z)<2))TREES.push([x,z]);
 for (const [x, z] of TREES) post(x, z, .2, 'trees');
 /** what is put down outside: k, x, z, turned by */
 export const FURN = [], SKIPS = []; for (const [seed, zone] of [[77, ZONES[0]], [78, ZONES[1]], [79, ZONES[2]], [80, ZONES[3]], [81, ZONES[4]], [82, ZONES[5]], [83, ZONES[6]]]) { const r = rng(seed); for (const w of WAYS) if (w.k === 'r' || w.k === 's') along(w, 88, 30, (x, z, n) => { for (const s of [1, -1]) { const X = x + n[0] * s * (w.w + 1.5), Z = z + n[1] * s * (w.w + 1.5); if (open(X, Z, 1.1, zone) && !TREES.some(t => hyp(t[0] - X, t[1] - Z) < 1.6) && SKIPS.every(k => hyp(k[0] - X, k[1] - Z) > 40)) { SKIPS.push([X, Z, Math.atan2(-n[0] * s, -n[1] * s) + r.r(-.12, .12), r() < .45 ? 2 : 1]); break; } } }); }
@@ -136,6 +140,8 @@ for(const x of [-989.5,-979.5])box(x-.04,x+.04,-33,-25,.71);
 box(-844.1,-802.5,-67.5,-65.9,1.8);
 for(let z=630;z<=671;z+=4.1)post(-1528.24,z,.1);
 
+for(const [kind,x,z,u,v] of survey5?.features||[])
+  if(kind==='waste_disposal'&&!SKIPS.some(([a,b])=>Math.hypot(a-x,b-z)<3))SKIPS.push([x,z,Math.atan2(u,v),1]);
 for (const [x, z, a, n] of SKIPS) { const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = n > 1 ? 1.55 : .75; box(x - w * c - .45 * s, x + w * c + .45 * s, z - w * s - .45 * c, z + w * s + .45 * c, 1.25, 'skips'); }
 SKIPS.push([-54.2,-47.1,0,1,'rubble']);
 /** heaps of sand, gravel and broken block left on the empty plots, with a spread each */

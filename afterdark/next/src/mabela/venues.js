@@ -1,6 +1,6 @@
 // Cars standing nose-in on the forecourts, and the few things a visitor can do outdoors.
 import { COURTS, PLOTS } from './plan.js';
-import { near, collide, post, within } from './ground.js';
+import { survey5, near, collide, post, within } from './ground.js';
 import { onFront, WRECKS, NOSEIN } from './fore.js';
 import { STANDING } from './inland.js';
 import { TREES, POSTS, SKIPS } from './map.js';
@@ -103,3 +103,8 @@ for (const [x,z,yaw,types] of [
   [1371,-40,.07,['suv','sedan','sedan','pickup','suv']],
   [1407,-25,3.1,['suv','hatch','sedan','suv']]
 ]) types.forEach((type,i)=>YARDCARS.push([x+i*3.12,z,yaw+i*.012,type,[WHT,SIL,INK,WHT,STEEL][i]]));
+
+// Forecourt in front of Sadaf and New World, June 2024. Gaps for both entrances.
+if(survey5)for(const i of [0,1,3,4,5,8]){
+  YARDCARS.push([1449.43+i*2.86,2558.36-i*.05,Math.PI+.02,i===4?'suv':'sedan',[WHT,SIL,INK,WHT,STEEL,SIL][i%6]]);
+}
