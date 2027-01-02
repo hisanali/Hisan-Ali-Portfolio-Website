@@ -299,7 +299,7 @@ test('western compounds stay distinct and Road 14 has buildings on both sides',a
     const front=sides.filter(s=>s.front);
     assert.equal(front.length,1);
     const [{gate,door,len}]=front;
-    const [first,last]=[2099,2224,2229,2311,2306].includes(L.id)?[door,gate]:[gate,door];
+    const [first,last]=[2099,2224,2229,2311,2306,2407].includes(L.id)?[door,gate]:[gate,door];
     assert.ok(0<first[0]&&first[0]<first[1]&&first[1]<last[0]&&last[0]<last[1]&&last[1]<len);
     assert.ok(sides.every(s=>s.n.every(Number.isFinite)));
   }
@@ -507,4 +507,16 @@ test('low villas flank an open gravel lot and a clear paved driveway',async()=>{
   }
   for(const [x,z] of [[-1413,297],[-1429,311],[-1428,315]])
     assert.deepEqual(collide(x,z,.8),[x,z]);
+});
+
+test('paired villa gates sit at opposite ends and both shade bays stay usable',async()=>{
+  const {residentialYards}=await import('../src/mabela/plan.js');
+  for(const id of [2206,2407]){
+    const front=residentialYards.find(y=>y.id===id).sides.find(s=>s.front);
+    assert.equal(front.gate[0]<front.door[0],id===2206);
+    const [x,z]=byId.get(id).p[0];
+    const a=x+(8.39*7.5-8.79*3.4)/Math.hypot(8.79,8.39);
+    const b=z+(8.79*7.5+8.39*3.4)/Math.hypot(8.79,8.39);
+    assert.deepEqual(collide(a,b,.85),[a,b]);
+  }
 });

@@ -252,6 +252,8 @@ for(const [key,f] of Object.entries(compounds)){
   if(L.id===2306){front.gate=[front.len-5.1,front.len-.45];front.door=[front.len-11,front.len-9.7];}
   if(L.id===2381){front.gate=[8.1,10.35];front.door=[12.2,13.25];}
   if(L.id===3615){front.gate=[.65,4.45];front.door=[7,8.2];}
+  if(L.id===2206){front.gate=[.65,5.15];front.door=[6.05,7.16];}
+  if(L.id===2407){front.gate=[front.len-5.1,front.len-.6];front.door=[5.3,6.55];}
   if(L.id===2330){front.gate=[.5,4.4];front.door=[front.len-2,front.len-.62];}
   if(L.id===2280){front.gate=[.4,4.94];front.door=[8.7,10.1];}
   if(L.id===2224){front.gate=[11,16];front.door=[4,5.3];}
